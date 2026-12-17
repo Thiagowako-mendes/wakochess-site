@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wako Chess</title>
-<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre dez tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e a chegada ao Android e iOS, com botão para jogar no navegador.">
+<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e a chegada ao Android e iOS, com botão para jogar no navegador.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -122,7 +122,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <header class="hero" id="topo"><div class="wrap">
   <div>
     <h1>Xadrez de verdade em tabuleiros vivos.</h1>
-    <p class="lead">Regras oficiais, dez cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura.</p>
+    <p class="lead">Regras oficiais, doze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura.</p>
     <div class="cta"><a class="btn" href="jogar/index.html">Jogar no navegador</a><a class="btn ghost" href="#cenarios">Ver os cenários</a></div>
     <div class="soon"><b>Android em breve</b><b>iOS em breve</b></div>
   </div>
@@ -146,7 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Dez mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2></div>
+    <div><p class="kicker">Doze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2></div>
     <div class="arrows"><button id="prev" aria-label="Cenário anterior">←</button><button id="next" aria-label="Próximo cenário">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
@@ -187,11 +187,13 @@ const boards=[
  ['coliseu','Coliseu','Arena romana em mármore, com legionários e bustos de imperadores.'],
  ['floresta','Floresta','Raízes, musgo e cogumelos azuis brilhando em volta das casas.'],
  ['castelo','Castelo','Salão de piso de mármore verde iluminado por braseiros.'],
- ['fortaleza','Forja','Fortaleza sobre rios de lava, com peças de metal incandescente.'],
+ ['fortaleza','Fortaleza','Fortaleza sobre rios de lava, com peças de metal incandescente.'],
  ['cristal','Cristal','Caverna de cristais que refletem cada movimento.'],
  ['egito','Egito','Templo de pedra e ouro entre colunas e hieróglifos.'],
- ['chuva','Chuva','Ruínas de gelo sob uma chuva que não para.'],
- ['oficina','Oficina','Fábrica a vapor cheia de engrenagens e cobre.'],
+ ['gelo','Gelo','Ruínas de gelo sob uma chuva que não para.'],
+ ['industria','Indústria','Fábrica a vapor cheia de engrenagens e cobre.'],
+ ['ceu','Céu','Ilhas flutuantes de mármore acima das nuvens, com peças aladas.'],
+ ['saara','Saara','Templo no deserto, com faraós, esfinges e pirâmides no tabuleiro.'],
  ['selva','Selva','Templo antigo engolido pela mata.']];
 $('rail').innerHTML=boards.map(b=>'<article><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+'"><div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>').join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
