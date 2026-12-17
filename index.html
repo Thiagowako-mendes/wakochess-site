@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wako Chess</title>
-<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e a chegada ao Android e iOS, com botão para jogar no navegador.">
+<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -41,9 +41,6 @@ nav .btn{min-height:42px;padding:6px 16px;font-size:15px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:center}
 .hero p.lead{font-size:19px;color:var(--mute);margin:20px 0 28px;max-width:30em}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px}
-.soon{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;color:var(--mute);font-size:15px}
-.soon b{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--deep);color:var(--ink);font-weight:600}
-.soon b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sea)}
 .shot{position:relative}
 .shot>img{border-radius:20px;box-shadow:0 40px 80px #000a,0 0 0 1px #ffffff14;width:100%;aspect-ratio:16/9;object-fit:cover}
 .shot .inset{position:absolute;right:-14px;bottom:-34px;width:42%;border-radius:14px;box-shadow:0 20px 40px #000c,0 0 0 3px var(--bg);aspect-ratio:16/9;object-fit:cover}
@@ -85,13 +82,6 @@ section{padding:88px 0}
 @media(max-width:900px){.modes .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.modes .grid{grid-template-columns:minmax(0,1fr)}}
 
-.plat .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
-.plat .card{background:var(--panel);border-radius:18px;padding:24px;box-shadow:0 0 0 1px var(--line);display:grid;gap:10px;align-content:start}
-.plat .card p{color:var(--mute);font-size:16px}
-.plat .bar{height:8px;border-radius:9px;background:var(--deep);overflow:hidden}
-.plat .bar i{display:block;height:100%;background:var(--sea);border-radius:9px}
-.plat .st{font-weight:700;font-size:15px;color:var(--sea)}
-@media(max-width:820px){.plat .grid{grid-template-columns:minmax(0,1fr)}}
 
 .final{text-align:center;padding:96px 0;background:radial-gradient(700px 360px at 50% 100%,#ff6a4d40 0,transparent 70%)}
 .final img{width:84px;height:84px;margin:0 auto 22px;border-radius:20px}
@@ -105,7 +95,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
  h1,h2,h3,nav .logo{font-family:Fraunces,serif!important;font-weight:700!important}h1{font-size:clamp(40px,5.6vw,66px)!important;letter-spacing:-.02em}
  nav{background:#efe9dde6!important;border-color:#d9cfbd!important}nav .logo span{color:#1f7a55;font-style:italic}
  .btn{color:#fff!important}.btn.ghost{color:#14211c!important}.hero{background:none!important}
- .soon b{background:#e6decf!important}.clash{background:#14211c!important;color:#f4efe4!important}.clash .kicker{color:#8fd3b0!important}.clash .intro{color:#c9d3cd!important}
+ .clash{background:#14211c!important;color:#f4efe4!important}.clash .kicker{color:#8fd3b0!important}.clash .intro{color:#c9d3cd!important}
  .steps div{background:#ffffff14!important}.steps div::before{background:#1f7a55!important;color:#fff!important}.clash figcaption{color:#f4efe4}
  .modes{background:#e6decf!important}.tag{color:#fff!important}.next .tag{color:#14211c!important}
  .final{background:radial-gradient(700px 360px at 50% 100%,#1f7a5530 0,transparent 70%)!important}
@@ -115,7 +105,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#plataformas">Android e iOS</a></div>
+  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a></div>
   <a class="btn" href="jogar/index.html">Jogar agora</a>
 </div></nav>
 
@@ -124,7 +114,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <h1>Xadrez de verdade em tabuleiros vivos.</h1>
     <p class="lead">Regras oficiais, doze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura.</p>
     <div class="cta"><a class="btn" href="jogar/index.html">Jogar no navegador</a><a class="btn ghost" href="#cenarios">Ver os cenários</a></div>
-    <div class="soon"><b>Android em breve</b><b>iOS em breve</b></div>
   </div>
   <div class="shot"><img src="img/board-coliseu.webp" alt="Partida no tabuleiro do Coliseu, com as peças romanas em mármore"><img class="inset" src="img/clash.webp" alt="Tela de confronto: peão branco contra peão preto"></div>
 </div></header>
@@ -163,13 +152,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   </div>
 </div></section>
 
-<section class="plat" id="plataformas"><div class="wrap">
-  <p class="kicker">Onde jogar</p>
-  <h2>Um jogo, três lugares.</h2>
-  <p class="intro">O mesmo código roda no navegador e será empacotado como app para Android e iPhone, com ícone na tela inicial e tela cheia.</p>
-  <div class="grid" id="plat"></div>
-</div></section>
-
 <section class="final"><div class="wrap">
   <img src="brand/icon-512.png" alt="Ícone do Wako Chess">
   <h2>Sua vez de jogar.</h2>
@@ -199,11 +181,6 @@ $('rail').innerHTML=boards.map(b=>'<article><img loading="lazy" src="img/board-'
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
-const plat=[
- ['Navegador','Disponível agora','Computador, tablet ou celular, sem instalar nada.'],
- ['Android','Em preparação','App para a Google Play, feito a partir do mesmo jogo.'],
- ['iPhone e iPad','Em preparação','App para a App Store, com o mesmo visual e cenários.']];
-$('plat').innerHTML=plat.map(p=>'<div class="card"><h3>'+p[0]+'</h3><span class="st">'+p[1]+'</span><p>'+p[2]+'</p></div>').join('');
 }
 </script>
 </body>
