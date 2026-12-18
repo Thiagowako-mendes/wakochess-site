@@ -192,8 +192,10 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
       <label>Jogar com</label>
       <div class="seg" id="meSeg"><button data-v="w">Brancas</button><button data-v="b">Pretas</button></div>
     </div>
+    <label class="sec">Estilo da partida</label>
+    <div class="seg modes" id="duelSeg"><button data-v="true"><svg viewBox="0 0 24 24"><path d="M4 20 14 10M14 10l2-6 4 4-6 2M20 20 10 10M10 10 8 4 4 8l6 2"/></svg><span>Com confrontos animados</span></button><button data-v="false"><svg viewBox="0 0 24 24"><path d="M9 21h6M8 18h8M10 18l-.5-6h5L14 18M8.5 12h7M10 12V9.5M14 12V9.5M9 9.5h6M12 3v4M10.5 4.5h3"/></svg><span>Xadrez puro</span></button></div>
+    <p class="note" id="duelNote"></p>
     <button id="newG" class="big"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Novo jogo</button><div class="tools"><button class="ghost" id="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button><button class="ghost" id="flipB"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg><span>Virar</span></button><button class="ghost" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Dica</span></button></div>
-    <div class="tog">Confronto em cada captura <input type="checkbox" id="duelT" checked></div>
     <div class="tog">Som <input type="checkbox" id="sndT" checked></div>
   </div>
   <div class="box"><h3>Lances</h3><div id="moves"></div></div>
@@ -742,8 +744,8 @@ function checkOver(){
   else if(insufficient(pos.b))over={t:'mat'};
   if(over){
     if(over.t==='mate'){const k=pos.b.indexOf(pos.turn==='w'?'K':'k');const o=P[k];if(o)tween(.9,q=>{o.rot=q*1.2},k=>k*k);for(const i in P)if(sideOf(pos.b[i])===over.w){const w=P[i],h=sqH(+i);tween(1.4,q=>{w.lift=Math.abs(Math.sin(q*Math.PI*3))*h*.25})}}
-    const mc=mateClip();preVid(mc);
-    setTimeout(async()=>{if(over&&!endShown){endShown=true;const g=gid;if(mc){$('dt').textContent='Xeque-mate! O rei '+(over.w==='w'?'preto':'branco')+' se ajoelha e pede perdão';$('cine').hidden=false;await playVideo(mc);$('cine').hidden=true;if(g!==gid||!over)return}if(AM&&AM.battle)AM.battle(over).then(()=>{if(over)showEnd()});else showEnd()}},1500);
+    const mc=S.duel?mateClip():null;if(mc)preVid(mc);
+    setTimeout(async()=>{if(over&&!endShown){endShown=true;const g=gid;if(mc){$('dt').textContent='Xeque-mate! O rei '+(over.w==='w'?'preto':'branco')+' se ajoelha e pede perdão';$('cine').hidden=false;await playVideo(mc);$('cine').hidden=true;if(g!==gid||!over)return}if(S.duel&&AM&&AM.battle)AM.battle(over).then(()=>{if(over)showEnd()});else showEnd()}},1500);
   }
 }
 const NAME={w:'Brancas',b:'Pretas'};
@@ -791,8 +793,8 @@ function update(){
   let h='';for(let i=0;i<hist.length;i+=2){h+='<span class="n">'+(i/2+1)+'.</span><span'+(i===hist.length-1?' class="cur"':'')+'>'+hist[i].s+'</span><span'+(i+1===hist.length-1?' class="cur"':'')+'>'+(hist[i+1]?hist[i+1].s:'')+'</span>'}
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
-  for(const[id,k]of[['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
-  $('aiOpts').hidden=S.mode!=='ai';$('duelT').checked=S.duel;$('sndT').checked=S.snd;
+  for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
+  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;
 }
 
 /* ---------- input ---------- */
@@ -837,13 +839,12 @@ cv.addEventListener('pointercancel',()=>{if(drag){const o=P[drag.s];if(o){const 
 
 /* ---------- controls ---------- */
 function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[k]=conv(b.dataset.v);save();after?after():update()})}
-seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
+seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
 seg('thSeg','board',String,async()=>{document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update()});
 $('newG').onclick=newGame;$('again').onclick=newGame;$('look').onclick=()=>{$('endOv').hidden=true};
 $('undo').onclick=undo;
 $('flipB').onclick=()=>{if(busy)return;flip=!flip;placeAll();update()};
 $('hintB').onclick=()=>{if(!human())return;$('hintB').disabled=true;$('sub').textContent='Pensando na dica…';setTimeout(()=>{hint=bestMove(pos,2);sel=-1;update();if(hint)$('sub').textContent='Dica: '+san(pos,hint,legal(pos))},30)};
-$('duelT').onchange=e=>{S.duel=e.target.checked;save()};
 $('sndT').onchange=e=>{S.snd=e.target.checked;save()};
 $('vidIn').onchange=e=>{
   for(const f of e.target.files){const k=f.name.toLowerCase().replace(/\.(mp4|webm|mov)$/,'');if(/_kills_/.test(k)){if(videos[k])URL.revokeObjectURL(videos[k]);videos[k]=URL.createObjectURL(f)}}
