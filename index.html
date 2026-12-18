@@ -71,6 +71,11 @@ section{padding:88px 0}
 .rail img{aspect-ratio:16/9;object-fit:cover;width:100%}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
+.rail article{position:relative}
+.rail .lock img{filter:grayscale(.8) brightness(.6)}
+.rail .cad{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#10202ae6;color:#fff;font-weight:700;font-size:14px}
+.rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+.rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
 
 .modes{background:var(--deep)}
 .modes .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
@@ -135,7 +140,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Doze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2></div>
+    <div><p class="kicker">Doze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Os cenários são liberados um a um, assim que a animação de cada um fica pronta.</p></div>
     <div class="arrows"><button id="prev" aria-label="Cenário anterior">←</button><button id="next" aria-label="Próximo cenário">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
@@ -161,6 +166,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <footer><div class="wrap"><span>© 2026 Wako Chess</span><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
 
+<script src="liberados.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -175,9 +181,12 @@ const boards=[
  ['gelo','Gelo','Ruínas de gelo sob uma chuva que não para.'],
  ['industria','Indústria','Fábrica a vapor cheia de engrenagens e cobre.'],
  ['ceu','Céu','Ilhas flutuantes de mármore acima das nuvens, com peças aladas.'],
- ['saara','Saara','Templo no deserto, com faraós, esfinges e pirâmides no tabuleiro.'],
+ ['deserto','Deserto','Templo no deserto, com faraós, esfinges e pirâmides no tabuleiro.'],
  ['selva','Selva','Templo antigo engolido pela mata.']];
-$('rail').innerHTML=boards.map(b=>'<article><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+'"><div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>').join('');
+const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
+const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>';
+boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
