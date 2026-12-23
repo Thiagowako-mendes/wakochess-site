@@ -1,7 +1,29 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
 const C='wako-chess-v8';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icons/icon-192.png'])))});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n))))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==OFF).map(n=>caches.delete(n)))).then(()=>caches.open(C)).then(c=>c.addAll(['extras.js','familia.js','../liberados.js','../plano.js']))));
+// OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
+const OFF='wako-offline-1';
+self.addEventListener('fetch',e=>{
+  const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
+  // download para jogar sem internet: familia.js guarda sozinho, não duplicar aqui
+  if(r.cache==='reload'&&r.mode!=='navigate'){e.stopImmediatePropagation();return}
+  // vídeos são pedidos aos pedaços: se o arquivo inteiro está guardado, devolve o pedaço
+  if(r.headers.has('range')){e.stopImmediatePropagation();e.respondWith(pedaco(r));return}
+  // página e código vêm da rede primeiro, para as novidades chegarem na hora; sem internet, valem os guardados
+  if(r.mode==='navigate'||/\.(html|js|css)$/.test(u.pathname)){e.stopImmediatePropagation();e.respondWith(redePrimeiro(r))}
+});
+async function redePrimeiro(r){
+  const c=await caches.open(C),g=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('./'):undefined);
+  const rede=fetch(r).then(res=>{if(res.ok&&!res.redirected)c.put(r,res.clone()).catch(()=>{});return res});
+  if(!g)return rede;
+  return Promise.race([rede.catch(()=>g),new Promise(ok=>setTimeout(ok,4000,g))]);
+}
+async function pedaco(r){
+  const g=await caches.match(r.url),m=/bytes=(\d+)-(\d*)/.exec(r.headers.get('range'));if(!g||g.status!==200||!m)return fetch(r);
+  const b=await g.blob(),i=+m[1],f=m[2]?Math.min(+m[2],b.size-1):b.size-1;
+  return new Response(b.slice(i,f+1),{status:206,headers:{'Content-Type':g.headers.get('Content-Type')||'video/mp4','Content-Range':'bytes '+i+'-'+f+'/'+b.size,'Content-Length':String(f-i+1),'Accept-Ranges':'bytes'}});
+}
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   // a lista de cenários liberados e os limites do plano vêm sempre da rede primeiro, para liberar sem esperar o cache
   if(/\/(liberados|plano)\.js$/.test(e.request.url)){e.respondWith(fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return res}).catch(()=>caches.match(e.request)));return}
