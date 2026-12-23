@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprender xadrez · Wako Chess</title>
+<meta name="description" content="Aprenda xadrez do zero, de graça, em 16 lições curtas e interativas: como cada peça anda, xeque-mate, roque e os primeiros lances.">
+<meta name="theme-color" content="#efe9dd">
+<link rel="icon" href="../brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;1,700&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="aprender.css">
+</head>
+<body>
+<header>
+  <a class="marca" href="../index.html"><img src="../brand/icon-192.png" alt="">Wako <span>Chess</span></a>
+  <a class="btn claro" href="../jogar/index.html">Ir para o jogo</a>
+</header>
+
+<main id="lista">
+  <div class="abre">
+    <h1>Aprenda xadrez do zero</h1>
+    <p>São 16 lições curtas e gratuitas, para fazer no próprio tabuleiro. Você não precisa saber nada antes.</p>
+    <div class="anda"><div class="trilho"><i id="totalBarra"></i></div><span id="totalTxt"></span></div>
+    <button class="btn" id="seguir"></button>
+  </div>
+  <div id="grupos"></div>
+  <button class="link" id="zerar" hidden>Recomeçar do zero</button>
+</main>
+
+<main id="licao" hidden>
+  <div class="palco"><svg id="tab" viewBox="318 18 1262 1040" role="group" aria-label="Tabuleiro de xadrez"></svg>
+    <div class="promo" id="promo" hidden><p>O peão vai virar:</p><div></div></div>
+  </div>
+  <section class="painel">
+    <div class="topo"><button class="link" id="sair">Todas as lições</button><span id="passoTxt"></span></div>
+    <div class="pontos" id="pontos" aria-hidden="true"></div>
+    <p class="nome" id="nome"></p>
+    <h2 id="titulo" tabindex="-1"></h2>
+    <p id="texto"></p>
+    <p id="aviso" role="status" aria-live="polite"></p>
+    <div class="acoes"><button class="btn claro" id="volta">Voltar</button><button class="btn claro" id="dica">Dica</button><button class="btn" id="vai">Continuar</button></div>
+  </section>
+</main>
+<script src="motor.js"></script>
+<script src="licoes.js"></script>
+<script src="aprender.js"></script>
+</body>
+</html>

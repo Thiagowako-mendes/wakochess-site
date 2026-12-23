@@ -1,0 +1,188 @@
+{
+const $=id=>document.getElementById(id);
+const NOME={p:'peão',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'};
+const ck=p=>(isW(p)?'w':'b')+p.toUpperCase();
+const DIR='../jogar/boards/agua/';
+// cantos das casas na arte da Água: por linha, x da borda esquerda, x da direita e y (mesma grade do jogo)
+const G=[[513.7,1377.3,127],[504.5,1387,214],[494.5,1397.6,308],[484.4,1408.2,403],[473.6,1419.6,505],[462.6,1431.2,609],[450.9,1443.5,719],[439,1456.1,831],[424.4,1471.4,968]];
+const TAM={bB:[201,383],bK:[242,440],bN:[215,374],bP:[175,285],bQ:[227,389],bR:[221,356],wB:[198,385],wK:[230,440],wN:[208,357],wP:[176,284],wQ:[238,424],wR:[215,354]};
+const canto=(r,c)=>[G[r][0]+(G[r][1]-G[r][0])*c/8,G[r][2]];
+const quad=i=>{const r=i>>3,c=i&7;return[canto(r,c),canto(r,c+1),canto(r+1,c+1),canto(r+1,c)]};
+const centro=i=>{const q=quad(i);return[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[2][1])/2]};
+const larg=i=>{const q=quad(i);return(q[1][0]-q[0][0]+q[2][0]-q[3][0])/2};
+const alt=i=>G[(i>>3)+1][2]-G[i>>3][2];
+const SVG='http://www.w3.org/2000/svg';
+const el=(n,a,pai)=>{const e=document.createElementNS(SVG,n);for(const k in a)e.setAttribute(k,a[k]);if(pai)pai.appendChild(e);return e};
+
+/* ---------- progresso (fica só neste navegador) ---------- */
+let feito={};
+try{feito=JSON.parse(localStorage.getItem('wako-aprender')||'{}')||{}}catch(e){}
+const guarda=()=>{try{localStorage.setItem('wako-aprender',JSON.stringify(feito))}catch(e){}};
+
+/* ---------- tabuleiro ---------- */
+const tab=$('tab');
+el('image',{href:DIR+'bg.jpg',x:0,y:0,width:1888,height:1072},tab);
+const cMarca=el('g',{},tab),cCasas=el('g',{},tab),cPecas=el('g',{},tab),cSetas=el('g',{class:'m'},tab);
+for(let c=0;c<8;c++){const[x]=centro(56+c);el('text',{x,y:1006,class:'coord'},tab).textContent='abcdefgh'[c]}
+for(let r=0;r<8;r++){const[x]=quad(r*8)[0],y=centro(r*8)[1];el('text',{x:x-40,y,class:'coord'},tab).textContent=8-r}
+// no celular o recorte é mais justo, para o tabuleiro ficar maior
+const cel=matchMedia('(max-width:900px)'),recorte=()=>tab.setAttribute('viewBox',cel.matches?'362 28 1172 1010':'318 18 1262 1040');cel.addEventListener('change',recorte);recorte();
+const casas=[];
+for(let i=0;i<64;i++){const p=el('polygon',{class:'q',points:quad(i).map(q=>q.join()).join(' '),role:'button',tabindex:i===60?0:-1},cCasas);casas.push(p)}
+
+let L=null,n=0,P=null,pos=null,sel=-1,faltam=[],pronto=false,preso=false,vez=0,pecas={},dicaOn=false;
+
+function peca(p,i){
+  const g=el('g',{class:'p ja'},cPecas),k=ck(p),im=TAM[k];
+  g._s=el('ellipse',{fill:'#000',opacity:.32},g);g._i=el('image',{href:DIR+k+'.webp'},g);g._d=im;g._p=p;poe(g,i);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.remove('ja')));return g}
+function poe(g,i){
+  const[x,y]=centro(i),w=larg(i),h=alt(i),ph=g._d[1]/440*1.5*w,pw=ph*g._d[0]/g._d[1];
+  g._at={x,y:y+h*.3,ph,w};g.style.transform='translate('+x+'px,'+y+'px)';
+  const S=(e,a)=>{for(const k in a)e.setAttribute(k,a[k])};
+  S(g._s,{cx:w*.03,cy:h*.27,rx:w*.34,ry:h*.16});S(g._i,{x:-pw/2,y:h*.3-ph,width:pw,height:ph});
+}
+const ordena=()=>Object.keys(pecas).map(Number).sort((a,b)=>a-b).forEach(i=>cPecas.appendChild(pecas[i]));
+function monta(){cPecas.textContent='';pecas={};pos.b.forEach((p,i)=>{if(p)pecas[i]=peca(p,i)})}
+function anima(m){
+  const cap=m.ep?(m.t>m.f?m.t-8:m.t+8):m.cap?m.t:-1;
+  if(cap>=0&&pecas[cap]){const v=pecas[cap];delete pecas[cap];v.classList.add('some');setTimeout(()=>v.remove(),450)}
+  const vai=(a,b)=>{const g=pecas[a];delete pecas[a];pecas[b]=g;poe(g,b)};
+  vai(m.f,m.t);
+  if(m.castle){const r={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.t];vai(r[0],r[1])}
+  const v=vez;
+  setTimeout(()=>{if(v!==vez)return;if(m.pr){pecas[m.t].remove();pecas[m.t]=peca(pos.b[m.t],m.t)}ordena()},400);
+}
+function marca(i,cor,traco,cls){el('polygon',{points:quad(i).map(q=>q.join()).join(' '),fill:cor,stroke:traco||'none','stroke-width':5,class:cls||''},cMarca)}
+function estrela(i){const[x,y]=centro(i),r=alt(i)*.34;let d='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k%2?r*.45:r;d+=(x+Math.cos(a)*q*1.1)+','+(y+Math.sin(a)*q)+' '}
+  el('polygon',{points:d,fill:'#ffc93c',stroke:'#5a3b00','stroke-width':4,'stroke-linejoin':'round',class:'pulsa'},cMarca)}
+function seta(a,b,dy=0){let[x1,y1]=centro(casa(a)),[x2,y2]=centro(casa(b));y1+=dy;y2+=dy;const d=Math.hypot(x2-x1,y2-y1),u=(x2-x1)/d,v=(y2-y1)/d,X=x2-u*18,Y=y2-v*18,bx=X-u*42,by=Y-v*42;
+  const g=el('g',{opacity:.9},cSetas);el('line',{x1:x1+u*30,y1:y1+v*30,x2:bx,y2:by,stroke:'#ffb020','stroke-width':15,'stroke-linecap':'round'},g);
+  el('polygon',{points:[[X,Y],[bx-v*26,by+u*26],[bx+v*26,by-u*26]].map(q=>q.join()).join(' '),fill:'#ffb020'},g)}
+function lances(i){
+  // nas lições de estrelas as pretas não jogam, então vale para a cor da vez
+  return legal(pos).filter(m=>m.f===i)}
+function pinta(){
+  cMarca.textContent='';cSetas.textContent='';
+  if(!pronto||!P.faz)for(const c of P.casas||[])marca(casa(c),'rgba(255,196,40,.5)','#ffd666','pulsa');
+  const k=pos.b.indexOf(pos.turn==='w'?'K':'k');if(k>=0&&inCheck(pos))marca(k,'rgba(230,50,20,.55)','#ff8a70');
+  if(dicaOn&&!pronto)for(const c of alvoDica())marca(c,'rgba(54,194,255,.55)','#c9f0ff','pulsa');
+  const de=P.mostra?casa(P.mostra):sel;
+  if(de>=0){marca(de,'rgba(255,214,90,.5)');for(const m of lances(de)){if(pos.b[m.t]||m.ep)marca(m.t,'rgba(255,90,50,.4)','#ff9a7a');else if(!faltam.includes(m.t)){marca(m.t,'rgba(255,214,102,.3)','rgba(255,226,150,.75)');const[x,y]=centro(m.t);el('ellipse',{cx:x,cy:y,rx:larg(m.t)*.17,ry:alt(m.t)*.17,fill:'#ffd666',stroke:'#3b2a00','stroke-width':4},cMarca)}}}
+  if(P.faz==='estrelas')for(const i of faltam)if(!pos.b[i])estrela(i);else marca(i,'rgba(255,196,40,.45)','#ffd666');
+  if(!pronto||!P.faz)for(const s of P.setas||[])seta(...s);
+  casas.forEach((c,i)=>{const p=pos.b[i];c.setAttribute('aria-label',sqName(i)+(p?', '+NOME[p.toLowerCase()]+(isW(p)?' das brancas':' das pretas'):', vazia')+(i===sel?', selecionada':'')+(faltam.includes(i)?', estrela':''))});
+}
+function certos(){return legal(pos).filter(m=>{const d=make(pos,m);return P.faz==='mate'?inCheck(d)&&!legal(d).length:Array.isArray(P.ok)?P.ok.includes(nomeLance(m)):P.ok(m,pos,d)})}
+// caminho mais curto até as estrelas, para a dica
+function rota(){let fila=[[pos,faltam,null]];for(let k=0;k<5;k++){const nx=[];for(const[a,r,p]of fila)for(const m of legal(a)){const d=make(a,m);d.turn='w';const rr=r.filter(x=>x!==m.t),q=p||m;if(!rr.length)return q;nx.push([d,rr,q])}fila=nx.sort((x,y)=>x[1].length-y[1].length).slice(0,3000)}return null}
+function alvoDica(){if(P.faz==='toque')return P.alvo.map(casa);const m=P.faz==='estrelas'?rota():certos()[0];return m?[m.f,m.t]:[]}
+
+/* ---------- passos ---------- */
+function aviso(t,c){const a=$('aviso');a.textContent=t||'';a.className=c||''}
+function abre(k){
+  n=k;P=L.passos[k];const v=++vez;sel=-1;pronto=!P.faz;preso=false;dicaOn=false;faltam=(P.estrelas||[]).map(casa);$('promo').hidden=true;
+  let ult=null;
+  if(P.seq!==undefined){pos=lerFen(INICIO);const s=P.seq.split(' ').filter(Boolean);ult=s.pop();for(const l of s)pos=jogar(pos,l)}
+  else{pos=lerFen(P.fen);ult=P.antes}
+  monta();
+  $('passoTxt').textContent='Passo '+(k+1)+' de '+L.passos.length;
+  $('pontos').innerHTML=L.passos.map((_,i)=>'<i'+(i<=k?' class="f"':'')+'></i>').join('');
+  $('nome').textContent=L.nome;$('titulo').textContent=P.titulo;$('texto').innerHTML=P.texto;
+  aviso('');botoes();
+  if(ult){const m=legal(pos).find(m=>nomeLance(m)===ult);preso=true;cMarca.textContent='';cSetas.textContent='';
+    setTimeout(()=>{if(v!==vez)return;pos=make(pos,m);anima(m);setTimeout(()=>{if(v!==vez)return;preso=false;pinta()},420)},650)}
+  else pinta();
+}
+function botoes(){
+  const fim=n===L.passos.length-1,i=LICOES.indexOf(L);
+  $('volta').disabled=n===0;$('dica').hidden=!P.faz;$('dica').disabled=pronto;$('vai').disabled=!pronto;
+  $('vai').textContent=P.fim?'Jogar no nível fácil':fim&&LICOES[i+1]?'Próxima lição':'Continuar';
+}
+function acertou(){pronto=true;sel=-1;dicaOn=false;aviso(P.certo||'Isso mesmo.','bom');botoes();pinta();$('vai').focus({preventScroll:true})}
+function conclui(){feito[L.id]=1;guarda()}
+$('vai').onclick=()=>{
+  if(!pronto)return;
+  if(P.fim){conclui();
+    // abre o jogo já contra o computador, no nível fácil, com as brancas
+    try{const s=JSON.parse(localStorage.getItem('arena-chess-v3')||'{}')||{};localStorage.setItem('arena-chess-v3',JSON.stringify(Object.assign(s,{mode:'ai',lvl:1,me:'w'})))}catch(e){}
+    location.href='../jogar/index.html';return}
+  if(n<L.passos.length-1){abre(n+1);$('titulo').focus({preventScroll:true});return}
+  conclui();const p=LICOES[LICOES.indexOf(L)+1];location.hash=p?p.id:'';
+};
+$('volta').onclick=()=>{if(n)abre(n-1)};
+$('dica').onclick=()=>{dicaOn=true;aviso(P.faz==='toque'?'É a casa azul.':'Mova a peça de uma casa azul para a outra.');sel=-1;pinta()};
+$('sair').onclick=()=>{location.hash=''};
+
+function promove(cands){return new Promise(res=>{const d=$('promo').querySelector('div');d.textContent='';
+  for(const k of'qrbn'){const b=document.createElement('button');b.innerHTML='<img src="'+DIR+'w'+k.toUpperCase()+'.webp" alt="">'+NOME[k];b.onclick=()=>{$('promo').hidden=true;res(cands.find(m=>m.pr===k))};d.appendChild(b)}
+  $('promo').hidden=false;d.firstChild.focus()})}
+const conta=(x,...a)=>typeof x==='function'?x(...a):x;
+async function tenta(f,t){
+  const c=lances(f).filter(m=>m.t===t),v=vez;
+  if(!c.length){
+    const quase=gen(pos).some(m=>m.f===f&&m.t===t),k=pos.b[f].toLowerCase(),esp=P.ilegal&&(quase||k==='p'||(k==='k'&&Math.abs(t-f)===2));
+    aviso(esp?P.ilegal:quase?'Não pode: o seu rei ficaria em xeque.':(k==='q'||k==='r'?'A ':'O ')+NOME[k]+' não chega nessa casa. Escolha uma das casas marcadas.','ruim');pinta();return}
+  let m=c[0];if(c.length>1){preso=true;m=await promove(c);if(v!==vez)return;preso=false}
+  const antes=pos,ok=P.faz==='estrelas'||certos().includes(m)||certos().some(x=>nomeLance(x)===nomeLance(m));
+  sel=-1;dicaOn=false;pos=make(pos,m);anima(m);
+  if(P.faz==='estrelas'){pos.turn='w';faltam=faltam.filter(x=>x!==t);if(!faltam.length)acertou();else{aviso(faltam.length===1?'Falta uma.':'Faltam '+faltam.length+'.');pinta()}return}
+  if(ok){acertou();return}
+  preso=true;const msg=conta(P.erro,m,antes,pos)||(P.faz==='mate'?(inCheck(pos)?'É xeque, mas o rei ainda escapa. Tente de novo.':'Ainda não é mate. Tente de novo.'):'Ainda não. Tente de novo.');
+  aviso(msg,'ruim');pinta();
+  setTimeout(()=>{if(v!==vez)return;preso=false;pos=antes;monta();pinta()},1300);
+}
+function toca(i){
+  if(preso||!P.faz||pronto)return;
+  if(P.faz==='toque'){if(P.alvo.map(casa).includes(i)){cMarca.textContent='';acertou();marca(i,'rgba(70,200,120,.6)','#d5ffe3')}else aviso(P.erro||'Essa é a '+sqName(i)+'. Tente de novo.','ruim');return}
+  if(sel>=0&&i!==sel&&!(pos.b[i]&&isW(pos.b[i])&&!lances(sel).some(m=>m.t===i))){const f=sel;tenta(f,i);return}
+  if(pos.b[i]&&isW(pos.b[i])){sel=sel===i?-1:i;aviso('');pinta()}
+  else if(sel<0)aviso(pos.b[i]?'Essa peça é das pretas. Você joga com as brancas.':'Toque primeiro na peça que você quer mover.','');
+}
+
+/* ---------- toque, arrastar e teclado ---------- */
+function noSvg(e){const m=tab.getScreenCTM().inverse();return[e.clientX*m.a+m.e,e.clientY*m.d+m.f]}
+function naCasa(x,y){for(let r=0;r<8;r++)if(y>=G[r][2]&&y<G[r+1][2]){const k=(y-G[r][2])/(G[r+1][2]-G[r][2]),a=G[r][0]+(G[r+1][0]-G[r][0])*k,b=G[r][1]+(G[r+1][1]-G[r][1])*k,c=Math.floor((x-a)/(b-a)*8);return c>=0&&c<8?r*8+c:-1}return-1}
+function acha(x,y){ // a peça é alta e cobre a casa de trás: testa primeiro as da frente
+  const q=naCasa(x,y);
+  if(P.faz==='toque'&&!pos.b.some(Boolean))return q;
+  if(sel>=0&&q>=0&&lances(sel).some(m=>m.t===q))return q;
+  // na parte de cima de uma casa ocupada, vale a peça dela e não a coroa de quem está na frente
+  if(q>=0&&pos.b[q]&&(y-G[q>>3][2])/alt(q)<.66)return q;
+  for(const i of Object.keys(pecas).map(Number).sort((a,b)=>b-a)){const o=pecas[i]._at;if(Math.abs(x-o.x)<o.w*.34&&y<=o.y+4&&y>o.y-o.ph*.95)return i}
+  return q}
+let arr=null;
+tab.addEventListener('pointerdown',e=>{if(!P||e.button)return;const[x,y]=noSvg(e),i=acha(x,y);if(i<0)return;const antes=sel;toca(i);
+  if(sel===i&&antes!==i||(antes===i&&pos.b[i]&&isW(pos.b[i])&&P.faz&&P.faz!=='toque'&&!pronto&&!preso)){arr={i,x:e.clientX,y:e.clientY,mv:false,re:antes===i};if(arr.re){sel=i;pinta()}try{tab.setPointerCapture(e.pointerId)}catch(_){}}
+  e.preventDefault()});
+tab.addEventListener('pointermove',e=>{if(!arr)return;if(!arr.mv&&Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<7)return;arr.mv=true;const g=pecas[arr.i];if(!g)return;const[x,y]=noSvg(e);g.classList.add('ja');cPecas.appendChild(g);g.style.transform='translate('+x+'px,'+y+'px)'});
+function solta(e){if(!arr)return;const a=arr;arr=null;const g=pecas[a.i];
+  if(!a.mv){if(a.re){sel=-1;pinta()}return}
+  if(g){g.classList.remove('ja');poe(g,a.i);ordena()}
+  if(e.type!=='pointerup')return;const[x,y]=noSvg(e),t=naCasa(x,y);if(t>=0&&t!==a.i)tenta(a.i,t)}
+tab.addEventListener('pointerup',solta);tab.addEventListener('pointercancel',solta);
+cCasas.addEventListener('keydown',e=>{const i=casas.indexOf(e.target);if(i<0)return;const d={ArrowUp:-8,ArrowDown:8,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(d){e.preventDefault();const j=i+d;if(j<0||j>63||(Math.abs(d)===1&&(j>>3)!==(i>>3)))return;casas[i].setAttribute('tabindex',-1);casas[j].setAttribute('tabindex',0);casas[j].focus()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();toca(i)}});
+
+/* ---------- lista de lições ---------- */
+function lista(){
+  const f=LICOES.filter(l=>feito[l.id]).length,prox=LICOES.find(l=>!feito[l.id]);
+  $('totalBarra').style.width=f/LICOES.length*100+'%';$('totalTxt').textContent=f+' de '+LICOES.length+' lições';
+  $('seguir').textContent=!f?'Começar pela primeira':prox?'Continuar: '+prox.nome:'Jogar uma partida';
+  $('seguir').onclick=()=>{if(prox)location.hash=prox.id;else location.href='../jogar/index.html'};
+  $('zerar').hidden=!f;
+  let h='',g='';
+  for(const l of LICOES){if(l.grupo!==g){h+=(g?'</div>':'')+'<h2>'+l.grupo+'</h2><div class="cartoes">';g=l.grupo}
+    h+='<button data-l="'+l.id+'"><span class="fig">'+(l.peca?'<img src="'+DIR+l.peca+'.webp" alt="">':'<span class="casa"></span>')+'</span><span><b>'+l.nome+'</b><small>'+l.resumo+'</small>'+(feito[l.id]?'<small class="ok">✓ Feita</small>':'')+'</span></button>'}
+  $('grupos').innerHTML=h+'</div>';
+}
+$('grupos').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.l};
+$('zerar').onclick=()=>{feito={};guarda();lista();scrollTo(0,0)};
+function rotaPagina(){
+  L=LICOES.find(l=>l.id===location.hash.slice(1))||null;vez++;
+  $('lista').hidden=!!L;$('licao').hidden=!L;scrollTo(0,0);
+  if(L)abre(0);else{P=null;lista()}
+}
+addEventListener('hashchange',rotaPagina);rotaPagina();
+}
