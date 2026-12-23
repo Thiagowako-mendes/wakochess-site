@@ -106,6 +106,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
  .final{background:radial-gradient(700px 360px at 50% 100%,#1f7a5530 0,transparent 70%)!important}
  .shot>img,.clash figure img{box-shadow:0 30px 60px #14211c40!important}.shot .inset{box-shadow:0 20px 40px #14211c55,0 0 0 4px #efe9dd!important}
 </style>
+<link rel="stylesheet" href="apoio/apoio.css">
 </head>
 <body>
 <nav><div class="wrap">
@@ -158,6 +159,26 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   </div>
 </div></section>
 
+<section class="apoio" id="apoio"><div class="wrap"><div class="card">
+  <div>
+    <h2>Feito por uma pessoa só</h2>
+    <p>O Wako Chess é criado e mantido por um desenvolvedor independente. Servidores, armazenamento e cada novo cenário animado têm custo, e esse custo cresce junto com o número de jogadores. Se o jogo te diverte, considere assinar ou apoiar com qualquer valor. Cada ajuda mantém o site no ar e traz novos mundos.</p>
+  </div>
+  <div class="acoes">
+    <button class="btn ghost" type="button" disabled>Assinar <span class="breve">em breve</span></button>
+    <button class="btn ghost" type="button" id="apoiarPix" disabled>Apoiar com Pix <span class="breve">em breve</span></button>
+  </div>
+</div></div></section>
+
+<dialog class="pix" id="pix" aria-labelledby="pixTitulo">
+  <h3 id="pixTitulo">Apoiar com Pix</h3>
+  <p>Aponte a câmera do app do seu banco ou copie o código. Você escolhe o valor.</p>
+  <div class="qr" id="pixQr" role="img" aria-label="QR Code do Pix"></div>
+  <p>Chave Pix<br><span class="chave" id="pixChave"></span></p>
+  <textarea id="pixTexto" readonly hidden aria-label="Código Pix copia e cola"></textarea>
+  <div class="acoes"><button class="btn" type="button" id="pixCopiar">Copiar código Pix</button><button class="btn ghost" type="button" id="pixFechar">Fechar</button></div>
+</dialog>
+
 <section class="final"><div class="wrap">
   <img src="brand/icon-512.png" alt="Ícone do Wako Chess">
   <h2>Sua vez de jogar.</h2>
@@ -167,6 +188,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <footer><div class="wrap"><span>© 2026 Wako Chess</span><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
 
+<script src="pix.js"></script>
+<script src="apoio/apoio.js"></script>
 <script src="liberados.js"></script>
 <script>
 {
