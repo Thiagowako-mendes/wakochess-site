@@ -178,6 +178,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 .hx small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .nav4 button{min-height:44px;font-size:18px}
+#famOpts{margin:4px 0 10px}#offBox{margin-top:10px}#offBox .big{margin:0}
 </style>
 </head>
 <body>
@@ -211,6 +212,11 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
       <div class="seg" id="lvlSeg"><button data-v="1">Fácil</button><button data-v="2">Médio</button><button data-v="3">Difícil</button></div>
       <label>Jogar com</label>
       <div class="seg" id="meSeg"><button data-v="w">Brancas</button><button data-v="b">Pretas</button></div>
+    </div>
+    <div id="famOpts" hidden>
+      <label class="tog">Girar o tabuleiro a cada lance <input type="checkbox" id="giroT" checked></label>
+      <p class="note">Joguem os dois neste aparelho: depois de cada lance, o tabuleiro vira para quem vai jogar.</p>
+      <div id="offBox" hidden></div>
     </div>
     <label class="sec">Estilo da partida</label>
     <div class="seg modes" id="duelSeg"><button data-v="true"><svg viewBox="0 0 24 24"><path d="M4 20 14 10M14 10l2-6 4 4-6 2M20 20 10 10M10 10 8 4 4 8l6 2"/></svg><span>Com confrontos animados</span></button><button data-v="false"><svg viewBox="0 0 24 24"><path d="M9 21h6M8 18h8M10 18l-.5-6h5L14 18M8.5 12h7M10 12V9.5M14 12V9.5M9 9.5h6M12 3v4M10.5 4.5h3"/></svg><span>Xadrez puro</span></button></div>
@@ -643,7 +649,7 @@ function frame(now){
   if(AM)AM.under(s,dt);
   // highlights
   const ms=human()&&sel>=0?legal(pos).filter(m=>m.f===sel):[];const last=hist.length?hist[hist.length-1].m:null;
-  if(last){const c=AM&&AM.last;fillQuad(quad(last.f),c||'rgba(255,214,90,.28)');fillQuad(quad(last.t),c||'rgba(255,214,90,.34)')}
+  if(last&&!(giro&&giro.roda&&giro.g===gid)){const c=AM&&AM.last;fillQuad(quad(last.f),c||'rgba(255,214,90,.28)');fillQuad(quad(last.t),c||'rgba(255,214,90,.34)')}
   if(sel>=0)fillQuad(quad(sel),AM&&AM.sel||'rgba(255,190,60,.5)');
   if(hint){const a=.3+.2*Math.sin(T*5);fillQuad(quad(hint.f),'rgba(54,194,255,'+a+')');fillQuad(quad(hint.t),'rgba(54,194,255,'+a+')')}
   if(chkSq>=0&&!busy)fillQuad(quad(chkSq),'rgba(255,40,20,'+(.4+.2*Math.sin(T*6))+')');
@@ -693,8 +699,8 @@ const ARENA_CLIPS={agua:{duel:{w:1,b:1},mate:{w:1,b:1}}};
 function clipSrc(path){const v=document.createElement('video');return v.canPlayType('video/mp4; codecs="avc1.640028"')?path+'.mp4':path+'.webm'}
 function boardClip(ap,vp){const c=ARENA_CLIPS[S.board];if(RM||!c||!c.duel[isW(ap)?'w':'b'])return null;return clipSrc('boards/'+S.board+'/duelos'+(isW(ap)?'':'-pretas')+'/'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()])}
 function mateClip(){const c=ARENA_CLIPS[S.board];if(RM||!c||!over||over.t!=='mate'||!c.mate[over.w]||!hist.length)return null;const pc=pos.b[hist[hist.length-1].m.t];const t=pc&&pc.toLowerCase();if(!t||t==='k')return null;return clipSrc('boards/'+S.board+'/mate'+(over.w==='w'?'':'-pretas')+'/'+PTF[t])}
-function preVid(url){const dv=$('dv');if(url&&dv.getAttribute('src')!==url){dv.setAttribute('src',url);dv.preload='auto';dv.load()}}
-function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=()=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res()};$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');preVid(url);dv.onerror=fin;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;$('skip').onclick=fin;dv.play().catch(()=>{dv.muted=true;dv.play().catch(fin)});setTimeout(fin,15000)})}
+function preVid(url){const dv=$('dv');if(url&&(dv.getAttribute('src')!==url||dv.error)){dv.setAttribute('src',url);dv.preload='auto';dv.load()}}
+function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=falhou=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res(falhou!==true)},erro=()=>fin(true);$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');preVid(url);dv.onerror=erro;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;$('skip').onclick=fin;dv.play().catch(()=>{dv.muted=true;dv.play().catch(erro)});setTimeout(fin,15000)})}
 async function morph(o,toChar,dur){const h=sizeAt(o.x,o.y)[1];burst(o.x,o.y-h*.4,dustCol[S.board],46,340,9);sMorph();
   await tween(dur,k=>{if(toChar){o.a=Math.max(0,1-k*1.7);o.cs=eout(Math.max(0,k*1.3-.3));o.ca=1}else{o.cs=Math.max(0,1-k*1.6);o.a=eout(Math.max(0,k*1.3-.3))}})}
 async function duel(before,m){
@@ -715,8 +721,7 @@ async function duel(before,m){
   await Promise.all([viewTo(clampV({x:vx+dirx*w*.45-vwid/2,y:vy+h*.9-vh,w:vwid,h:vh}),.7),tween(.55,k=>{A.x=A.x+(sx-A.x)*k;A.y=A.y+(sy-A.y)*k;A.lift=Math.sin(k*Math.PI)*h*.25},eio)]);
   A.fx=dirx>0;V.fx=dirx<0;
   await Promise.all([morph(A,true,.55),wait(160).then(()=>morph(V,true,.55))]);await wait(220);
-  if(url&&!skipping){await playVideo(url)}
-  else{
+  if(!(url&&!skipping&&await playVideo(url))){
     sWhoosh();
     await tween(.3,k=>{A.rot=-.12*k*(-dirx);A.lift=h*.08*k},eout);
     await tween(.13,k=>{A.dx=-dirx*w*.55*k;A.rot=.14*dirx*k},ein);
@@ -755,7 +760,24 @@ async function play(m){
   checkOver();if(X.onMove)X.onMove();
   if(!over&&inCheck(pos))sChk();
   busy=false;syncChars();update();
-  maybeAI();
+  maybeAI();girar(700);
+}
+/* dois jogadores no mesmo aparelho: depois do lance, as peças dão meia-volta e o tabuleiro fica virado para quem vai jogar */
+let giro=null; // {g: partida, roda: já está girando}
+const giroOn=()=>S.mode==='2p'&&S.giro!==false&&!X.ctl;
+async function girar(espera){
+  if(!giroOn()||over||flip===(pos.turn==='b'))return;
+  const g=gid;busy=true;giro={g,roda:false};update();
+  await wait(espera);if(g!==gid)return;
+  const c0=Gd[0][0],c1=Gd[0][8],c2=Gd[8][8],c3=Gd[8][0],X0=(c0[0]+c1[0]+c2[0]+c3[0])/4,Y0=(c0[1]+c1[1]+c2[1]+c3[1])/4;
+  const q=(c3[1]+c2[1]-c0[1]-c1[1])/(c1[0]+c2[0]-c0[0]-c3[0]); // altura/largura do tabuleiro na imagem
+  const de=Object.keys(P).map(i=>({o:P[i],i:+i,dx:P[i].x-X0,dy:(P[i].y-Y0)/q}));
+  flip=!flip;giro.roda=true;update();sWhoosh();
+  for(const d of de){const[x,y]=center(d.i);d.ex=x-(X0-d.dx);d.ey=y-(Y0-d.dy*q)}
+  await tween(.85,k=>{const a=Math.PI*k,c=Math.cos(a),s=Math.sin(a),e=1-.24*s; // encolhe no meio do giro para os cantos não saírem da tela
+    for(const d of de){d.o.x=X0+(d.dx*c-d.dy*s)*e+d.ex*k;d.o.y=Y0+(d.dx*s+d.dy*c)*q*e+d.ey*k}},eio);
+  if(g!==gid)return;
+  giro=null;busy=false;syncChars();update();
 }
 function maybeAI(){
   if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
@@ -787,7 +809,7 @@ function undo(){
   gid++;
   const pop=()=>{const h=hist.pop();keys.pop();pos=h.before};
   pop();if(S.mode==='ai'&&pos.turn!==S.me&&hist.length)pop();
-  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();if(X.onMove)X.onMove();placeAll();update();maybeAI();
+  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();if(X.onMove)X.onMove();placeAll();update();maybeAI();girar(0);
 }
 
 /* ---------- ui update ---------- */
@@ -817,6 +839,8 @@ function update(){
   else if(thinking){st.textContent='Computador pensando';st.classList.add('think');sub.textContent=''}
   else if(busy){st.textContent='Em movimento';sub.textContent=''}
   else{st.textContent=S.mode==='ai'?(pos.turn===S.me?'Sua vez':'Vez do computador'):'Vez das '+NAME[pos.turn].toLowerCase();sub.textContent=chkSq>=0?'Xeque! Proteja o rei.':(hist.length?'Último lance: '+hist[hist.length-1].s:'Toque numa peça e depois na casa de destino.')}
+  if(giro&&giro.g===gid){st.textContent='Vez das '+NAME[pos.turn].toLowerCase();sub.textContent='Virando o tabuleiro…'}
+  $('famOpts').hidden=S.mode!=='2p';$('giroT').checked=S.giro!==false;
   let h='';for(let i=0;i<hist.length;i+=2){h+='<span class="n">'+(i/2+1)+'.</span><span'+(i===hist.length-1?' class="cur"':'')+'>'+hist[i].s+'</span><span'+(i+1===hist.length-1?' class="cur"':'')+'>'+(hist[i+1]?hist[i+1].s:'')+'</span>'}
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
@@ -874,6 +898,7 @@ $('newG').onclick=newGame;$('again').onclick=newGame;$('look').onclick=()=>{$('e
 $('undo').onclick=undo;
 $('flipB').onclick=()=>{if(busy)return;flip=!flip;placeAll();update()};
 $('hintB').onclick=()=>{if(!human())return;$('hintB').disabled=true;$('sub').textContent='Pensando na dica…';setTimeout(()=>{hint=bestMove(pos,2);sel=-1;update();if(hint)$('sub').textContent='Dica: '+san(pos,hint,legal(pos))},30)};
+$('giroT').onchange=e=>{S.giro=e.target.checked;save();if(human())girar(0)};
 $('sndT').onchange=e=>{S.snd=e.target.checked;save()};
 $('vidIn').onchange=e=>{
   for(const f of e.target.files){const k=f.name.toLowerCase().replace(/\.(mp4|webm|mov)$/,'');if(/_kills_/.test(k)){if(videos[k])URL.revokeObjectURL(videos[k]);videos[k]=URL.createObjectURL(f)}}
@@ -887,16 +912,18 @@ Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>o
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
-  set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
+  set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
     for(const id of['endOv','promoOv','cine','vid','clash'])$(id).hidden=true;$('dv').pause();document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);placeAll();update()},
   hint(m){hint=m;update()}});
 
 /* ---------- boot ---------- */
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);
 })();
+X.temClipes=b=>!!ARENA_CLIPS[b];
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM}};
 }
 </script>
+<script src="familia.js"></script>
 <script src="extras.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
