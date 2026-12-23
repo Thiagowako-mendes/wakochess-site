@@ -24,3 +24,4 @@ button.cpe{width:100%;text-align:left;margin:0 0 14px;font-weight:400;color:var(
 .cpc .ret{margin:0 auto 10px}.cpc .row button,.cpc>button{min-width:120px}
 @media(min-width:700px){.cpc .ret.g{--l:150px}}
 @media(max-width:600px){.cpc{padding:12px 14px}.cpc .ret.g{--l:84px}.cpc p{margin-bottom:10px;font-size:15px}}
+.cpc .cpv{width:100%;margin-top:8px}

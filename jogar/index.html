@@ -172,12 +172,18 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 .pzst b{display:block;font:700 20px/1.2 Fraunces,serif;color:var(--ink)}
 .plus{background:var(--deep);border-radius:12px;padding:12px;margin:10px 0 0;font-size:14px;color:var(--mute)}
 .plus b{display:block;color:var(--ink)}
+.quad{display:flex;gap:6px;margin:0 0 12px}.card .quad{justify-content:center}
+.quad i{width:30px;height:30px;border-radius:7px;background:#2f9e5f}.quad .q-erro{background:#e3b23c}.quad .q-ajuda{background:#d0503f}.quad .q-sol{background:#3b4540}
+.zap{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;margin:0 0 8px;border-radius:12px;background:#0b7a4b;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+.zap:focus-visible{outline:3px solid #36c2ff;outline-offset:2px}
+#diaCard{padding:16px 20px}#diaCard p{margin-bottom:10px}#diaCard .big:last-child{margin-bottom:0}
 .hx{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hx button{width:100%;text-align:left;background:var(--deep)!important;color:var(--ink)!important;border-radius:12px;padding:10px 12px;min-height:44px;line-height:1.3}
 .hx button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
 .hx small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .nav4 button{min-height:44px;font-size:18px}
+#famOpts{margin:4px 0 10px}#offBox{margin-top:10px}#offBox .big{margin:0}
 </style>
 </head>
 <body>
@@ -193,7 +199,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="cine" hidden><div class="dcap"><span id="dt"></span><button class="ghost" id="skip">Pular ⏭</button></div></div>
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
 </div>
@@ -201,6 +207,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
   <div class="seg abas" id="tabSeg" role="group" aria-label="Seções"><button data-v="jogar" aria-pressed="true">Jogar</button><button data-v="puzzles" aria-pressed="false">Puzzles</button><button data-v="historico" aria-pressed="false">Histórico</button></div>
   <div class="box"><p id="status" aria-live="polite">Vez das brancas</p><p id="sub"></p></div>
   <a class="aprende" href="../aprender/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span><b>Não sabe jogar?</b>Aprenda do zero, de graça</span></a>
+  <a class="aprende" id="diaIr" href="?puzzle=dia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8 3v4M16 3v4M8.5 14.5l2.4 2.4 4.6-4.6"/></svg><span><b>Puzzle do dia</b>O mesmo para todo mundo</span></a>
   <div class="box">
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button></div>
@@ -211,6 +218,11 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
       <div class="seg" id="lvlSeg"><button data-v="1">Fácil</button><button data-v="2">Médio</button><button data-v="3">Difícil</button></div>
       <label>Jogar com</label>
       <div class="seg" id="meSeg"><button data-v="w">Brancas</button><button data-v="b">Pretas</button></div>
+    </div>
+    <div id="famOpts" hidden>
+      <label class="tog">Girar o tabuleiro a cada lance <input type="checkbox" id="giroT" checked></label>
+      <p class="note">Joguem os dois neste aparelho: depois de cada lance, o tabuleiro vira para quem vai jogar.</p>
+      <div id="offBox" hidden></div>
     </div>
     <label class="sec">Estilo da partida</label>
     <div class="seg modes" id="duelSeg"><button data-v="true"><svg viewBox="0 0 24 24"><path d="M4 20 14 10M14 10l2-6 4 4-6 2M20 20 10 10M10 10 8 4 4 8l6 2"/></svg><span>Com confrontos animados</span></button><button data-v="false"><svg viewBox="0 0 24 24"><path d="M9 21h6M8 18h8M10 18l-.5-6h5L14 18M8.5 12h7M10 12V9.5M14 12V9.5M9 9.5h6M12 3v4M10.5 4.5h3"/></svg><span>Xadrez puro</span></button></div>
@@ -231,6 +243,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 </main>
 <script src="../liberados.js"></script>
 <script src="../plano.js"></script>
+<script defer src="conquistas.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -643,7 +656,7 @@ function frame(now){
   if(AM)AM.under(s,dt);
   // highlights
   const ms=human()&&sel>=0?legal(pos).filter(m=>m.f===sel):[];const last=hist.length?hist[hist.length-1].m:null;
-  if(last){const c=AM&&AM.last;fillQuad(quad(last.f),c||'rgba(255,214,90,.28)');fillQuad(quad(last.t),c||'rgba(255,214,90,.34)')}
+  if(last&&!(giro&&giro.roda&&giro.g===gid)){const c=AM&&AM.last;fillQuad(quad(last.f),c||'rgba(255,214,90,.28)');fillQuad(quad(last.t),c||'rgba(255,214,90,.34)')}
   if(sel>=0)fillQuad(quad(sel),AM&&AM.sel||'rgba(255,190,60,.5)');
   if(hint){const a=.3+.2*Math.sin(T*5);fillQuad(quad(hint.f),'rgba(54,194,255,'+a+')');fillQuad(quad(hint.t),'rgba(54,194,255,'+a+')')}
   if(chkSq>=0&&!busy)fillQuad(quad(chkSq),'rgba(255,40,20,'+(.4+.2*Math.sin(T*6))+')');
@@ -693,8 +706,8 @@ const ARENA_CLIPS={agua:{duel:{w:1,b:1},mate:{w:1,b:1}}};
 function clipSrc(path){const v=document.createElement('video');return v.canPlayType('video/mp4; codecs="avc1.640028"')?path+'.mp4':path+'.webm'}
 function boardClip(ap,vp){const c=ARENA_CLIPS[S.board];if(RM||!c||!c.duel[isW(ap)?'w':'b'])return null;return clipSrc('boards/'+S.board+'/duelos'+(isW(ap)?'':'-pretas')+'/'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()])}
 function mateClip(){const c=ARENA_CLIPS[S.board];if(RM||!c||!over||over.t!=='mate'||!c.mate[over.w]||!hist.length)return null;const pc=pos.b[hist[hist.length-1].m.t];const t=pc&&pc.toLowerCase();if(!t||t==='k')return null;return clipSrc('boards/'+S.board+'/mate'+(over.w==='w'?'':'-pretas')+'/'+PTF[t])}
-function preVid(url){const dv=$('dv');if(url&&dv.getAttribute('src')!==url){dv.setAttribute('src',url);dv.preload='auto';dv.load()}}
-function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=()=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res()};$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');preVid(url);dv.onerror=fin;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;$('skip').onclick=fin;dv.play().catch(()=>{dv.muted=true;dv.play().catch(fin)});setTimeout(fin,15000)})}
+function preVid(url){const dv=$('dv');if(url&&(dv.getAttribute('src')!==url||dv.error)){dv.setAttribute('src',url);dv.preload='auto';dv.load()}}
+function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=falhou=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res(falhou!==true)},erro=()=>fin(true);$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');preVid(url);dv.onerror=erro;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;$('skip').onclick=fin;dv.play().catch(()=>{dv.muted=true;dv.play().catch(erro)});setTimeout(fin,15000)})}
 async function morph(o,toChar,dur){const h=sizeAt(o.x,o.y)[1];burst(o.x,o.y-h*.4,dustCol[S.board],46,340,9);sMorph();
   await tween(dur,k=>{if(toChar){o.a=Math.max(0,1-k*1.7);o.cs=eout(Math.max(0,k*1.3-.3));o.ca=1}else{o.cs=Math.max(0,1-k*1.6);o.a=eout(Math.max(0,k*1.3-.3))}})}
 async function duel(before,m){
@@ -715,8 +728,7 @@ async function duel(before,m){
   await Promise.all([viewTo(clampV({x:vx+dirx*w*.45-vwid/2,y:vy+h*.9-vh,w:vwid,h:vh}),.7),tween(.55,k=>{A.x=A.x+(sx-A.x)*k;A.y=A.y+(sy-A.y)*k;A.lift=Math.sin(k*Math.PI)*h*.25},eio)]);
   A.fx=dirx>0;V.fx=dirx<0;
   await Promise.all([morph(A,true,.55),wait(160).then(()=>morph(V,true,.55))]);await wait(220);
-  if(url&&!skipping){await playVideo(url)}
-  else{
+  if(!(url&&!skipping&&await playVideo(url))){
     sWhoosh();
     await tween(.3,k=>{A.rot=-.12*k*(-dirx);A.lift=h*.08*k},eout);
     await tween(.13,k=>{A.dx=-dirx*w*.55*k;A.rot=.14*dirx*k},ein);
@@ -755,7 +767,24 @@ async function play(m){
   checkOver();if(X.onMove)X.onMove();
   if(!over&&inCheck(pos))sChk();
   busy=false;syncChars();update();
-  maybeAI();
+  maybeAI();girar(700);
+}
+/* dois jogadores no mesmo aparelho: depois do lance, as peças dão meia-volta e o tabuleiro fica virado para quem vai jogar */
+let giro=null; // {g: partida, roda: já está girando}
+const giroOn=()=>S.mode==='2p'&&S.giro!==false&&!X.ctl;
+async function girar(espera){
+  if(!giroOn()||over||flip===(pos.turn==='b'))return;
+  const g=gid;busy=true;giro={g,roda:false};update();
+  await wait(espera);if(g!==gid)return;
+  const c0=Gd[0][0],c1=Gd[0][8],c2=Gd[8][8],c3=Gd[8][0],X0=(c0[0]+c1[0]+c2[0]+c3[0])/4,Y0=(c0[1]+c1[1]+c2[1]+c3[1])/4;
+  const q=(c3[1]+c2[1]-c0[1]-c1[1])/(c1[0]+c2[0]-c0[0]-c3[0]); // altura/largura do tabuleiro na imagem
+  const de=Object.keys(P).map(i=>({o:P[i],i:+i,dx:P[i].x-X0,dy:(P[i].y-Y0)/q}));
+  flip=!flip;giro.roda=true;update();sWhoosh();
+  for(const d of de){const[x,y]=center(d.i);d.ex=x-(X0-d.dx);d.ey=y-(Y0-d.dy*q)}
+  await tween(.85,k=>{const a=Math.PI*k,c=Math.cos(a),s=Math.sin(a),e=1-.24*s; // encolhe no meio do giro para os cantos não saírem da tela
+    for(const d of de){d.o.x=X0+(d.dx*c-d.dy*s)*e+d.ex*k;d.o.y=Y0+(d.dx*s+d.dy*c)*q*e+d.ey*k}},eio);
+  if(g!==gid)return;
+  giro=null;busy=false;syncChars();update();
 }
 function maybeAI(){
   if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
@@ -780,14 +809,14 @@ function showEnd(){
   let t,p;
   if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
   else{t='Empate';p={stale:'Afogamento: o lado da vez não tem lance legal.','50':'Regra dos 50 lances sem captura ou movimento de peão.',rep:'A mesma posição se repetiu três vezes.',mat:'Não há material suficiente para dar mate.'}[over.t]}
-  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;
+  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;if(X.onEnd)X.onEnd();
 }
 function undo(){
   if(X.ctl||thinking||busy||!hist.length)return;
   gid++;
   const pop=()=>{const h=hist.pop();keys.pop();pos=h.before};
   pop();if(S.mode==='ai'&&pos.turn!==S.me&&hist.length)pop();
-  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();if(X.onMove)X.onMove();placeAll();update();maybeAI();
+  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();if(X.onMove)X.onMove();placeAll();update();maybeAI();girar(0);
 }
 
 /* ---------- ui update ---------- */
@@ -817,6 +846,8 @@ function update(){
   else if(thinking){st.textContent='Computador pensando';st.classList.add('think');sub.textContent=''}
   else if(busy){st.textContent='Em movimento';sub.textContent=''}
   else{st.textContent=S.mode==='ai'?(pos.turn===S.me?'Sua vez':'Vez do computador'):'Vez das '+NAME[pos.turn].toLowerCase();sub.textContent=chkSq>=0?'Xeque! Proteja o rei.':(hist.length?'Último lance: '+hist[hist.length-1].s:'Toque numa peça e depois na casa de destino.')}
+  if(giro&&giro.g===gid){st.textContent='Vez das '+NAME[pos.turn].toLowerCase();sub.textContent='Virando o tabuleiro…'}
+  $('famOpts').hidden=S.mode!=='2p';$('giroT').checked=S.giro!==false;
   let h='';for(let i=0;i<hist.length;i+=2){h+='<span class="n">'+(i/2+1)+'.</span><span'+(i===hist.length-1?' class="cur"':'')+'>'+hist[i].s+'</span><span'+(i+1===hist.length-1?' class="cur"':'')+'>'+(hist[i+1]?hist[i+1].s:'')+'</span>'}
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
@@ -874,6 +905,7 @@ $('newG').onclick=newGame;$('again').onclick=newGame;$('look').onclick=()=>{$('e
 $('undo').onclick=undo;
 $('flipB').onclick=()=>{if(busy)return;flip=!flip;placeAll();update()};
 $('hintB').onclick=()=>{if(!human())return;$('hintB').disabled=true;$('sub').textContent='Pensando na dica…';setTimeout(()=>{hint=bestMove(pos,2);sel=-1;update();if(hint)$('sub').textContent='Dica: '+san(pos,hint,legal(pos))},30)};
+$('giroT').onchange=e=>{S.giro=e.target.checked;save();if(human())girar(0)};
 $('sndT').onchange=e=>{S.snd=e.target.checked;save()};
 $('vidIn').onchange=e=>{
   for(const f of e.target.files){const k=f.name.toLowerCase().replace(/\.(mp4|webm|mov)$/,'');if(/_kills_/.test(k)){if(videos[k])URL.revokeObjectURL(videos[k]);videos[k]=URL.createObjectURL(f)}}
@@ -896,22 +928,26 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- encaixe dos extras ---------- */
 Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
+  META,IMG,CH,loadBoard,duelTitle,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
-  set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
+  set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
     for(const id of['endOv','promoOv','cine','vid','clash'])$(id).hidden=true;$('dv').pause();document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);placeAll();update()},
   hint(m){hint=m;update()}});
 
 /* ---------- boot ---------- */
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);
 })();
+X.temClipes=b=>!!ARENA_CLIPS[b];
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM}};
 }
 </script>
+<script src="familia.js"></script>
 <link rel="stylesheet" href="campanha.css">
 <script src="campanha-dados.js"></script>
 <script src="campanha.js"></script>
 <script src="extras.js"></script>
+<script src="replay/replay.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>

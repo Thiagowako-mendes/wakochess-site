@@ -116,9 +116,11 @@ function registra(){
 }
 function acabou(){
   registra();
+  if(X.onEnd)X.onEnd(); // decide se dá para criar o vídeo da partida
+  const vid=$('mkVid')&&!$('mkVid').hidden?'<button class="ghost cpv" data-a="video">🎬 Criar vídeo da partida</button>':'';
   const r=rival,p=degraus(r.k)[r.i+1],lst='<button class="ghost" data-a="lista">Ver campanha</button>';
-  if(fim==='v')mostra(retrato(r,'g cai')+'<h2>'+(r.chefao?'Chefão derrotado!':'Vitória!')+'</h2><p>'+(r.chefao?'Você venceu '+r.nome+' e conquistou o cenário '+nomeMundo(r.k)+'.':'Você venceu '+r.nome+'. '+(p.chefao?'Agora só falta o chefão: ':'Próximo rival: ')+p.nome+'.')+'</p><div class="row">'+(p?'<button data-a="prox">'+(p.chefao?'Enfrentar o chefão':'Próximo rival')+'</button>'+lst:lst+'<button class="ghost" data-a="fecha">Ver tabuleiro</button>')+'</div>');
-  else mostra(retrato(r,'g')+'<h2>'+(fim==='e'?'Empate':'Não foi desta vez')+'</h2><p>'+(fim==='e'?'Para avançar é preciso vencer '+r.nome+'.':r.nome+' venceu. Tente de novo!')+'</p><div class="row"><button data-a="denovo">Tentar de novo</button>'+lst+'</div>');
+  if(fim==='v')mostra(retrato(r,'g cai')+'<h2>'+(r.chefao?'Chefão derrotado!':'Vitória!')+'</h2><p>'+(r.chefao?'Você venceu '+r.nome+' e conquistou o cenário '+nomeMundo(r.k)+'.':'Você venceu '+r.nome+'. '+(p.chefao?'Agora só falta o chefão: ':'Próximo rival: ')+p.nome+'.')+'</p><div class="row">'+(p?'<button data-a="prox">'+(p.chefao?'Enfrentar o chefão':'Próximo rival')+'</button>'+lst:lst+'<button class="ghost" data-a="fecha">Ver tabuleiro</button>')+'</div>'+vid);
+  else mostra(retrato(r,'g')+'<h2>'+(fim==='e'?'Empate':'Não foi desta vez')+'</h2><p>'+(fim==='e'?'Para avançar é preciso vencer '+r.nome+'.':r.nome+' venceu. Tente de novo!')+'</p><div class="row"><button data-a="denovo">Tentar de novo</button>'+lst+'</div>'+vid);
 }
 function solta(){
   ov.hidden=true;X.rival=null;rival=null;fim=null;
@@ -135,6 +137,7 @@ function clique(e){
   else if(a==='lista'){solta();tela='lista';pinta();if(innerWidth<=960)painel.scrollIntoView({block:'start',behavior:'smooth'})}
   else if(a==='denovo')comeca(rival);
   else if(a==='prox')comeca(degraus(rival.k)[rival.i+1]);
+  else if(a==='video')$('mkVid').click();
   else if(a==='fecha')ov.hidden=true;
 }
 painel.addEventListener('click',clique);ov.addEventListener('click',clique);
