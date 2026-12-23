@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v9';
+const C='wako-chess-v10';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icons/icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==OFF).map(n=>caches.delete(n)))).then(()=>caches.open(C)).then(c=>c.addAll(['extras.js','familia.js','campanha.js','campanha-dados.js','campanha.css','../liberados.js','../plano.js']))));
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
