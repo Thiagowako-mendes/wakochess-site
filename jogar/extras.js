@@ -26,8 +26,9 @@ X.onNew=()=>{atual=null};
 X.onMove=()=>{
   const S=X.S,h=X.hist;
   if(!atual){if(!h.length)return;atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:S.me};jogos.push(atual)}
-  atual.board=S.board;atual.lvl=S.lvl;if(X.rival)atual.rival=X.rival.nome;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
+  atual.board=S.board;atual.lvl=S.lvl;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
   if(!h.length){jogos=jogos.filter(j=>j!==atual);atual=null}
+  if(atual&&X.rival)atual.rival=X.rival.nome;
   gravar();
 };
 const NIV={1:'fácil',2:'médio',3:'difícil'};

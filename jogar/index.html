@@ -179,7 +179,6 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .nav4 button{min-height:44px;font-size:18px}
 </style>
-<link rel="stylesheet" href="campanha.css">
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="icons/icon-192.png" alt=""><h1>Wako <span>Chess</span></h1></a><p>Xadrez de verdade em tabuleiros vivos.</p></header>
@@ -909,6 +908,7 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM}};
 }
 </script>
+<link rel="stylesheet" href="campanha.css">
 <script src="campanha-dados.js"></script>
 <script src="campanha.js"></script>
 <script src="extras.js"></script>
