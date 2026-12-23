@@ -128,6 +128,9 @@ aside .box{padding:12px}
 label.sec{margin:0 0 8px}
 
 
+.aprende{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
+.aprende b{display:block;font-size:15px}.aprende svg{width:26px;height:26px;color:var(--acc)}.aprende:hover{border-color:var(--acc)}.aprende:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
 /* Pedra clara */
 
  :root{color-scheme:light;--bg:#efe9dd;--panel:#fbf8f2;--line:#d9cfbd;--ink:#14211c;--mute:#5d6a62;--gold:#14211c;--sea:var(--acc);--deep:#e6decf}
@@ -197,6 +200,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 <aside>
   <div class="seg abas" id="tabSeg" role="group" aria-label="Seções"><button data-v="jogar" aria-pressed="true">Jogar</button><button data-v="puzzles" aria-pressed="false">Puzzles</button><button data-v="historico" aria-pressed="false">Histórico</button></div>
   <div class="box"><p id="status" aria-live="polite">Vez das brancas</p><p id="sub"></p></div>
+  <a class="aprende" href="../aprender/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span><b>Não sabe jogar?</b>Aprenda do zero, de graça</span></a>
   <div class="box">
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button></div>
