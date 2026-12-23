@@ -75,7 +75,7 @@ function confere(f){
 function fecha(){if(!fila.length)return;salvar();botao();if(dlg.open)pinta();if(!espera)espera=setInterval(tenta,300)}
 // o aviso espera o vídeo e a batalha final terminarem
 function tenta(){
-  if(document.body.classList.contains('vidon')||!$('clash').hidden||!$('cine').hidden||X.over&&!X.ctl&&$('endOv').hidden)return;
+  if(document.body.classList.contains('vidon')||!$('clash').hidden||!$('cine').hidden||X.over&&!X.ctl&&$(X.rival?'campOv':'endOv').hidden)return;
   clearInterval(espera);espera=0;const l=fila.sort((a,b)=>'opb'.indexOf(a.nv)-'opb'.indexOf(b.nv));fila=[];avisa(l);
 }
 
