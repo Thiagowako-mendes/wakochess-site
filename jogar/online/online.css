@@ -1,0 +1,30 @@
+/* partida on-line com um amigo */
+#modeSeg{flex-wrap:wrap}#modeSeg #onModo{flex:1 0 100%}
+#onOpts .seg button{flex:1 0 40%}#onOpts .seg button:only-child{flex:1}
+.on-ou{margin-top:12px}
+.on-cod{display:flex;gap:8px;margin-bottom:12px}
+.on-cod input{flex:1;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 16px Figtree,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.on-cod input::placeholder{font-weight:400;color:#8d968f}
+.on-cod input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.on-sala #modeSeg,.on-sala #thSeg,.on-sala #duelSeg,.on-sala #tabSeg{opacity:.5}
+#onCard{max-width:min(92%,420px)}
+.on-codigo{font:700 clamp(24px,6vw,34px)/1 Figtree,sans-serif;letter-spacing:.08em;color:var(--ink);background:var(--deep);border-radius:12px;padding:12px 14px;margin-bottom:12px;user-select:all;-webkit-user-select:all}
+.on-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.on-zap{grid-column:1/-1;display:grid;place-items:center;min-height:46px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none}
+.on-zap:focus-visible{outline:3px solid #36c2ff;outline-offset:2px}
+.clk{font:700 19px/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:8px;background:var(--panel);color:var(--ink);min-width:4.2em;text-align:center}
+.clk.corre{background:var(--acc);color:#fff}
+.clk.pausa{outline:2px dashed var(--acc);outline-offset:-2px}
+.clk.pouco{background:#b3261e;color:#fff}
+.on-linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.on-linha>button{min-height:40px;font-size:14px;padding:4px 12px}
+.on-emojis{display:flex;gap:4px;margin-right:auto}
+.on-emojis button{min-height:40px;width:40px;padding:0;font-size:19px}
+.on-aviso{margin:0 0 6px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px;font-weight:600}
+.on-aviso.grave{border-color:#b3261e;color:#8c1d18}
+.on-emoji{position:absolute;right:5%;font-size:clamp(38px,8vw,64px);z-index:19;pointer-events:none;animation:onSobe 2.6s ease-out both}
+.on-emoji.meu{bottom:8%}.on-emoji.dele{top:8%}
+@keyframes onSobe{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.15);opacity:1}25%{transform:none}80%{opacity:1}100%{opacity:0}}
+.on-linha[hidden],.on-aviso[hidden],.clk[hidden],.tools[hidden],button.big[hidden]{display:none}
+@media(max-width:600px){.on-emojis{width:100%;justify-content:space-between}.on-linha>button{flex:1}#onCard{padding:14px 16px}#onCard p{margin-bottom:10px}}
+#shareB:not([hidden])~#look{grid-column:1/-1}

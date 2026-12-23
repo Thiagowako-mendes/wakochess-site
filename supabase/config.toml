@@ -1,0 +1,2 @@
+[functions.sala]
+verify_jwt = false

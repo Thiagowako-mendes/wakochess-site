@@ -1,0 +1,97 @@
+// Lógica pura de uma sala on-line: não conhece banco nem rede, só recebe o estado e devolve o novo.
+// O servidor é o juiz: valida cada lance, controla o relógio e decide o resultado.
+import{start,make,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
+
+export const RITMOS={'5+0':[5,0],'10+5':[10,5],'15+10':[15,10],'livre':null};
+export const CENARIOS=['agua','castelo','ceu','coliseu','cristal','deserto','egito','floresta','fortaleza','gelo','industria','selva'];
+export const PAUSA_DUELO=11000;   // vídeo de 5 s + entrada e saída dos personagens + folga para carregar
+export const PAUSA_LANCE=500;     // a peça deslizando
+export const AUSENCIA=60000;      // tempo para voltar depois de cair
+
+export class Erro extends Error{constructor(cod){super(cod);this.cod=cod}}
+const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
+
+function relogioNovo(ritmo){const r=RITMOS[ritmo];return r?{w:r[0]*60000,b:r[0]*60000}:null}
+export function criar({ritmo,cor,duelo,cenario,canal},eu,sorte){
+  if(!Object.hasOwn(RITMOS,ritmo)||!CENARIOS.includes(cenario)||!['w','b','s'].includes(cor))throw new Erro('pedido_invalido');
+  const c=cor==='s'?(sorte<.5?'w':'b'):cor;
+  return{canal,status:'esperando',ritmo,duelo:!!duelo,cenario,jog:{w:null,b:null,[c]:eu},partida:1,lances:[],rel:relogioNovo(ritmo),em:null,fim:null,empate:null,empateEm:{w:-1,b:-1},revanche:null,aus:{w:null,b:null}};
+}
+export const corDe=(e,eu)=>e.jog.w===eu?'w':e.jog.b===eu?'b':null;
+export const vez=e=>e.lances.length%2?'b':'w';
+
+export function entrar(e,eu){
+  const c=corDe(e,eu);if(c)return c;
+  if(e.status!=='esperando')throw new Erro(e.fim&&e.fim.t==='cancelada'?'nao_existe':'cheia');
+  const l=e.jog.w?'b':'w';e.jog[l]=eu;e.status='jogando';return l;
+}
+function repassar(e){
+  let pos=start();const chaves=[key(pos)];
+  for(const t of e.lances){pos=make(pos,legal(pos).find(m=>lanceTxt(m)===t));chaves.push(key(pos))}
+  return{pos,chaves};
+}
+function terminar(e,fim){e.status='fim';e.fim=fim;e.em=null;e.empate=null;e.revanche=null;e.aus={w:null,b:null}}
+function conferirRelogio(e,agora){
+  if(e.status!=='jogando'||!e.rel||!e.em)return false;
+  const v=vez(e),sobra=e.rel[v]-Math.max(0,agora-e.em);
+  if(sobra>0)return false;
+  e.rel[v]=0;
+  // quem só tem o rei não pode dar mate: tempo esgotado contra ele é empate
+  const soRei=!repassar(e).pos.b.some(p=>p&&p.toLowerCase()!=='k'&&(p===p.toUpperCase()?'w':'b')===opp(v));
+  terminar(e,soRei?{t:'tempo_empate'}:{t:'tempo',w:opp(v)});return true;
+}
+
+// Aplica uma ação do jogador `cor`. Devolve true se algo mudou. Lança Erro se não pode.
+export function agir(e,cor,acao,d,agora){
+  let mudou=false;
+  if(e.aus[cor]){e.aus[cor]=null;mudou=true}
+  if(conferirRelogio(e,agora))return true;
+  const outro=opp(cor),jogando=e.status==='jogando';
+  switch(acao){
+    case'estado':return mudou;
+    case'lance':{
+      const t=String(d.lance||'');
+      if(d.partida===e.partida&&Number.isInteger(d.n)&&e.lances[d.n]===t)return mudou; // reenvio do mesmo lance
+      if(!jogando)throw new Erro('nao_esta_em_jogo');
+      if(d.partida!==e.partida||d.n!==e.lances.length||vez(e)!==cor)throw new Erro('fora_de_vez');
+      const{pos,chaves}=repassar(e),m=legal(pos).find(x=>lanceTxt(x)===t);
+      if(!m)throw new Erro('lance_ilegal');
+      const r=RITMOS[e.ritmo];
+      if(e.rel&&e.em)e.rel[cor]+=r[1]*1000-Math.max(0,agora-e.em);
+      e.lances.push(t);if(e.empate===outro)e.empate=null;
+      const np=make(pos,m),k=key(np);chaves.push(k);
+      if(!legal(np).length)terminar(e,inCheck(np)?{t:'mate',w:cor}:{t:'stale'});
+      else if(np.half>=100)terminar(e,{t:'50'});
+      else if(chaves.filter(x=>x===k).length>=3)terminar(e,{t:'rep'});
+      else if(insufficient(np.b))terminar(e,{t:'mat'});
+      // o relógio só começa depois que os dois fizeram o primeiro lance
+      else e.em=e.rel&&e.lances.length>=2?agora+(m.cap&&e.duelo?PAUSA_DUELO:PAUSA_LANCE):null;
+      return true}
+    case'desistir':
+      if(e.status==='esperando'){terminar(e,{t:'cancelada'});return true}
+      if(!jogando)return mudou;
+      terminar(e,{t:'desistencia',w:outro});return true;
+    case'empate':
+      if(!jogando)throw new Erro('nao_esta_em_jogo');
+      if(e.empate===outro){terminar(e,{t:'acordo'});return true}
+      if(e.empate===cor)return mudou;
+      // uma proposta por lance, para ninguém insistir sem parar
+      if(e.lances.length<2||e.empateEm[cor]===e.lances.length)throw new Erro('espere_para_propor');
+      e.empate=cor;e.empateEm[cor]=e.lances.length;return true;
+    case'recusar':if(e.empate!==outro)return mudou;e.empate=null;return true;
+    case'ausente':
+      if(!jogando||e.lances.length<2)return mudou;
+      if(!e.aus[outro]){e.aus[outro]=agora;return true}
+      if(agora-e.aus[outro]>=AUSENCIA){terminar(e,{t:'abandono',w:cor});return true}
+      return mudou;
+    case'revanche':
+      if(e.status!=='fim'||!e.jog.w||!e.jog.b)throw new Erro('nao_esta_em_jogo');
+      if(e.revanche!==outro){if(e.revanche===cor)return mudou;e.revanche=cor;return true}
+      Object.assign(e,{status:'jogando',jog:{w:e.jog.b,b:e.jog.w},partida:e.partida+1,lances:[],rel:relogioNovo(e.ritmo),em:null,fim:null,empate:null,empateEm:{w:-1,b:-1},revanche:null,aus:{w:null,b:null}});
+      return true;
+  }
+  throw new Erro('pedido_invalido');
+}
+export function publico(e,cor,codigo,versao,agora){
+  const{jog,empateEm,...r}=e;return{...r,cor,codigo,versao,agora};
+}
