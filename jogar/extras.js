@@ -59,10 +59,11 @@ function pgn(a){
   return Object.entries(tags).map(([k,v])=>'['+k+' "'+v+'"]').join('\n')+'\n\n'+lances+' '+res+'\n';
 }
 function baixar(a){const u=URL.createObjectURL(new Blob([pgn(a)],{type:'application/x-chess-pgn'})),l=document.createElement('a');l.href=u;l.download='wako-chess-'+a.g.id+'.pgn';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const paraVideo=a=>({hist:a.hist,fim:a.fim,over:a.g.res,mode:a.g.mode,lvl:a.g.lvl,me:a.g.mode==='2p'?null:a.g.me,board:a.g.board});
 function pintaHx(){
   const todos=[...jogos].reverse(),lim=assinante()?todos.length:PL.partidasNoHistorico,vis=todos.slice(0,lim),resto=todos.length-vis.length;
   let h='<label class="sec">Suas partidas</label>';
-  if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div><button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>';
+  if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div><button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>'+(X.video&&X.video.pode(paraVideo(aberto))?'<button class="big" data-n="vid">🎬 Criar vídeo da partida</button>':'');
   h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
     :'<p class="note">As partidas que você jogar aparecem aqui para rever lance a lance.</p>';
   if(resto>0)h+=plus(resto===1?'Mais 1 partida guardada':'Mais '+resto+' partidas guardadas','O histórico completo faz parte do plano pago. No grátis ficam as últimas '+PL.partidasNoHistorico+'.');
@@ -74,6 +75,7 @@ $('hxBox').addEventListener('click',e=>{
   if(b.dataset.g){const g=jogos.find(j=>j.id===+b.dataset.g);if(g)rever(g);return}
   const n=b.dataset.n,i=aberto.i;
   if(n==='pgn')return baixar(aberto);
+  if(n==='vid')return X.video.abre(paraVideo(aberto));
   irPara(n==='ini'?0:n==='ant'?i-1:n==='prox'?i+1:1e4);
   const f=$('hxBox').querySelector('[data-n='+n+']');if(f)f.focus({preventScroll:true});
 });
