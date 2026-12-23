@@ -6,7 +6,8 @@ const X=window.WK,$=id=>document.getElementById(id);
 const CH='wako-conquistas',LICOES=16;
 const ler=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')||{}}catch(e){return{}}};
 const salvo=ler(CH),primeira=!salvo.l,ganhas=salvo.l||{};
-const salvar=()=>{try{localStorage.setItem(CH,JSON.stringify({l:ganhas}))}catch(e){}};
+let diaOk=salvo.dia||0; // puzzles do dia resolvidos de primeira
+const salvar=()=>{try{localStorage.setItem(CH,JSON.stringify({l:ganhas,dia:diaOk}))}catch(e){}};
 
 /* ---------- lista ----------
    nv: b bronze, p prata, o ouro. pc: peça da medalha.
@@ -38,7 +39,8 @@ const LISTA=[
   {id:'puzzle-1',pc:'bP',nv:'b',n:'Primeiro enigma',d:'Resolva um puzzle sem ajuda.',meta:1,conta:t=>t.puzzles},
   {id:'puzzle-10',pc:'bB',nv:'p',n:'Olho treinado',d:'Resolva 10 puzzles sem ajuda.',meta:10,conta:t=>t.puzzles},
   {id:'puzzle-50',pc:'bQ',nv:'o',n:'Mente afiada',d:'Resolva 50 puzzles sem ajuda.',meta:50,conta:t=>t.puzzles},
-  {id:'puzzle-seq',pc:'bN',nv:'p',n:'Cinco seguidos',d:'Resolva 5 puzzles em sequência, sem errar.',meta:5,conta:t=>t.seq}]],
+  {id:'puzzle-seq',pc:'bN',nv:'p',n:'Cinco seguidos',d:'Resolva 5 puzzles em sequência, sem errar.',meta:5,conta:t=>t.seq},
+  {id:'diario-7',pc:'bK',nv:'o',n:'Compromisso diário',d:'Resolva o puzzle do dia 7 dias seguidos.',meta:7,conta:t=>t.diario}]],
  ['Aprender',[
   {id:'licao-1',pc:'wP',nv:'b',n:'Primeira lição',d:'Conclua uma lição do modo Aprender.',meta:1,conta:t=>t.licoes},
   {id:'licoes-todas',pc:'wK',nv:'o',n:'Formatura',d:'Conclua as '+LICOES+' lições.',meta:LICOES,conta:t=>t.licoes}]]];
@@ -61,7 +63,7 @@ const partidas=()=>{const l=ler('wako-historico').l;return Array.isArray(l)?l:[]
 function totais(){
   const l=partidas(),v=l.filter(venceu),p=ler('wako-puzzles');
   return{vitorias:v.length,cenarios:new Set(v.map(g=>g.board)).size,dias:new Set(l.map(g=>new Date(g.id).toDateString())).size,
-    puzzles:p.ok||0,seq:p.seq||0,licoes:Object.values(ler('wako-aprender')).filter(Boolean).length};
+    puzzles:(p.ok||0)+diaOk,diario:ler('wako-puzzle-dia').melhor||0,seq:p.seq||0,licoes:Object.values(ler('wako-aprender')).filter(Boolean).length};
 }
 
 /* ---------- ganhar ---------- */
@@ -88,7 +90,7 @@ X.onMove=()=>{
   nivel=Math.min(nivel,S.lvl);
   confere(fatos({mode:S.mode,lvl:nivel,me:S.mode==='online'&&X.sala?X.sala.me:S.me,res:X.over},X.hist));
 };
-X.onPuzzle=()=>confere();
+X.onPuzzle=dia=>{if(dia){diaOk++;salvar()}confere()};
 X.medalha=id=>{ganhar(TODAS.find(c=>c.id===id));fecha()};
 
 /* ---------- tela ---------- */

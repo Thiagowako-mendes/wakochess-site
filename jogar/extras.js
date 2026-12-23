@@ -214,6 +214,7 @@ function acabouDia(){
   else{D.seq=D.ultimo===D.n-1?D.seq+1:1;D.ultimo=D.n;D.ok++;D.melhor=Math.max(D.melhor,D.seq)}
   if(!T.vistos.includes(pz.id)){T.vistos.push(pz.id);salva()}
   salvaD();X.update();pintaPz();pintaConvite();
+  if(X.onPuzzle)X.onPuzzle(D.marcas.every(m=>m==='ok'));
   const P=pz;setTimeout(()=>{if(P===pz){$('diaCard').innerHTML='<h2>'+(D.fim==='sol'?'Amanhã tem outro':'Puzzle resolvido!')+'</h2><p>Puzzle do dia nº '+D.n+'<br>'+resumo()+'</p>'+quadros()+botoes()+'<button class="big ghost" data-a="ver">Ver tabuleiro</button>';$('diaOv').hidden=false;mostraTab()}},600);
 }
 function resumo(){
