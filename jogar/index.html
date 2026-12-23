@@ -172,6 +172,11 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 .pzst b{display:block;font:700 20px/1.2 Fraunces,serif;color:var(--ink)}
 .plus{background:var(--deep);border-radius:12px;padding:12px;margin:10px 0 0;font-size:14px;color:var(--mute)}
 .plus b{display:block;color:var(--ink)}
+.quad{display:flex;gap:6px;margin:0 0 12px}.card .quad{justify-content:center}
+.quad i{width:30px;height:30px;border-radius:7px;background:#2f9e5f}.quad .q-erro{background:#e3b23c}.quad .q-ajuda{background:#d0503f}.quad .q-sol{background:#3b4540}
+.zap{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;margin:0 0 8px;border-radius:12px;background:#0b7a4b;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+.zap:focus-visible{outline:3px solid #36c2ff;outline-offset:2px}
+#diaCard{padding:16px 20px}#diaCard p{margin-bottom:10px}#diaCard .big:last-child{margin-bottom:0}
 .hx{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hx button{width:100%;text-align:left;background:var(--deep)!important;color:var(--ink)!important;border-radius:12px;padding:10px 12px;min-height:44px;line-height:1.3}
 .hx button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
@@ -201,6 +206,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
   <div class="seg abas" id="tabSeg" role="group" aria-label="Seções"><button data-v="jogar" aria-pressed="true">Jogar</button><button data-v="puzzles" aria-pressed="false">Puzzles</button><button data-v="historico" aria-pressed="false">Histórico</button></div>
   <div class="box"><p id="status" aria-live="polite">Vez das brancas</p><p id="sub"></p></div>
   <a class="aprende" href="../aprender/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span><b>Não sabe jogar?</b>Aprenda do zero, de graça</span></a>
+  <a class="aprende" id="diaIr" href="?puzzle=dia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8 3v4M16 3v4M8.5 14.5l2.4 2.4 4.6-4.6"/></svg><span><b>Puzzle do dia</b>O mesmo para todo mundo</span></a>
   <div class="box">
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button></div>
