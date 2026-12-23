@@ -833,11 +833,11 @@ function update(){
 
 /* ---------- input ---------- */
 function sqAt(e){
-  const[x,y]=toImg(e);const ps=sqAtImg(x,y);
-  if(sel>=0&&ps>=0&&!pos.b[ps]&&legal(pos).some(m=>m.f===sel&&m.t===ps))return ps;
+  const[x,y]=toImg(e);const ps=sqAtImg(x,y),alvos=sel>=0?legal(pos).filter(m=>m.f===sel).map(m=>m.t):[],alvo=alvos.includes(ps);
+  if(alvo&&!pos.b[ps])return ps;
   // a tall piece standing in front can cover the square above: test sprites front to back
   const list=Object.entries(P).sort((a,b)=>b[1].y-a[1].y);
-  for(const[k,o]of list){const[w,h]=sizeAt(o.x,o.y);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(x-o.x)<w*.36&&y<o.y+h*(BASE+.05)&&y>o.y+h*BASE-ph*.95)return+k}
+  for(const[k,o]of list){const[w,h]=sizeAt(o.x,o.y);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(x-o.x)<w*.36&&y<o.y+h*(BASE+.05)&&y>o.y+h*BASE-ph*.95)return alvo&&!alvos.includes(+k)?ps:+k} // captura encoberta por outra peça: vale a casa tocada
   return ps}
 const own=i=>pos.b[i]&&sideOf(pos.b[i])===pos.turn;
 async function tryMove(f,t){
