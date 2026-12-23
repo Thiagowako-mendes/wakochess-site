@@ -83,7 +83,7 @@ addEventListener('keydown',e=>{if(tab==='historico'&&aberto&&!e.target.closest('
 const PK='wako-puzzles',hoje=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const T=get(PK,{niv:'facil',dia:'',usados:0,ok:0,seq:0,vistos:[],cur:null});
 const TEMA={fork:'garfo',pin:'cravada',skewer:'espeto',discoveredAttack:'ataque descoberto',discoveredCheck:'xeque descoberto',doubleCheck:'xeque duplo',sacrifice:'sacrifício',deflection:'desvio',attraction:'atração',hangingPiece:'peça solta',trappedPiece:'peça presa',backRankMate:'mate na última fileira',smotheredMate:'mate sufocado',mateIn1:'mate em 1',mateIn2:'mate em 2',mateIn3:'mate em 3',mateIn4:'mate em 4',promotion:'promoção',zugzwang:'zugzwang',interference:'interferência',intermezzo:'lance intermediário',quietMove:'lance silencioso',defensiveMove:'lance de defesa',capturingDefender:'captura do defensor',clearance:'abertura de linha',xRayAttack:'raio X',exposedKing:'rei exposto',advancedPawn:'peão avançado',attackingF2F7:'ataque em f2/f7',kingsideAttack:'ataque na ala do rei',queensideAttack:'ataque na ala da dama',endgame:'final',middlegame:'meio-jogo',opening:'abertura'};
-let ix=null,blocos={},pz=null,carregando=false,erro='';
+let ix=null,blocos={},pz=null,carregando=false,erro='',modo='treino';
 const salva=()=>put(PK,T);
 function vira(){if(T.dia!==hoje()){T.dia=hoje();T.usados=0}}
 const restam=()=>{vira();return assinante()?Infinity:Math.max(0,PL.puzzlesPorDia-T.usados)};
@@ -106,13 +106,19 @@ async function novoPz(repetir){
   catch(e){erro='Não consegui carregar os puzzles. Confira a internet e tente de novo.'}
   carregando=false;
   if(tab!=='puzzles')return;
+  if(modo!=='treino')return inicia();
   if(erro){telaVazia();return}
   montaPz();
 }
+const inicia=()=>modo==='dia'?novoDia():novoPz(true);
+// no celular o painel fica embaixo do tabuleiro: volta para ele quando há algo novo para ver
+const mostraTab=()=>$('stage').scrollIntoView({block:'nearest',behavior:'smooth'});
 function montaPz(){
-  const[id,fen,lances,nota,temas]=T.cur.p,pos=lerFen(fen),u=lances.split(' ');
-  const eu=pos.turn==='w'?'b':'w';
-  pz={id,u,i:0,eu,nota,temas:temas.split(' '),fim:false,msg:''};const P=pz;
+  const dia=modo==='dia',[id,fen,lances,nota,temas]=dia?doDia():T.cur.p,u=lances.split(' ');
+  let pos=lerFen(fen);const eu=pos.turn==='w'?'b':'w',hist=[],keys=[X.key(pos)];
+  // o puzzle do dia continua de onde parou, mesmo depois de recarregar a página
+  if(dia)for(const x of u.slice(0,D.i)){const m=acha(pos,x);hist.push({before:pos,m,s:X.san(pos,m,X.legal(pos))});pos=X.make(pos,m);keys.push(X.key(pos))}
+  pz={id,u,i:hist.length,eu,nota,temas:temas.split(' '),fim:dia&&D.fim,msg:'',dia,auto:dia&&D.sol};const P=pz;$('diaOv').hidden=true;
   X.ctl={quick:true,human:()=>!P.fim&&X.pos.turn===eu&&P.i%2===1&&!P.auto,
     who:s=>s===eu?'Você':'Adversário',
     check(m){toca();const r=P.u[P.i];
@@ -120,19 +126,20 @@ function montaPz(){
       // outro lance que também dá mate vale como acerto
       const n=X.make(X.pos,m);if(X.inCheck(n)&&!X.legal(n).length){P.u=[...P.u.slice(0,P.i),uci(m)];X.ctl.quick=false;return true}
       falha();P.msg='Esse não é o melhor lance. Tente de novo.';pintaPz();return false},
-    after(){if(P!==pz)return;P.i++;X.ctl.quick=true;
+    after(){if(P!==pz)return;P.i++;X.ctl.quick=true;if(P.dia)anotaDia(P);
       if(P.i>=P.u.length)return acabou();
       X.update();if(P.i%2===0||P.auto)setTimeout(()=>segue(P),P.auto?700:350);else pintaPz()},
     status(){
       if(P.fim)return[P.fim==='ok'?'Puzzle resolvido!':P.fim==='ajuda'?'Resolvido com ajuda':'Essa era a solução',P.temas.map(t=>TEMA[t]).filter(Boolean).slice(0,2).join(', ').replace(/^./,c=>'Tema: '+c)];
       return[P.i%2?'Sua vez: jogue de '+(eu==='w'?'brancas':'pretas'):'Vez do adversário',P.msg||'Encontre o melhor lance.']}};
-  X.set({pos,hist:[],keys:[X.key(pos)],over:null,flip:eu==='b'});
-  pintaPz();setTimeout(()=>segue(P),700);
+  X.set({pos,hist,keys,over:null,flip:eu==='b'});
+  pintaPz();mostraTab();if(P.i%2===0||P.auto)setTimeout(()=>segue(P),700);
 }
 function segue(P){if(P!==pz||tab!=='puzzles'||P.fim)return;const m=acha(X.pos,P.u[P.i]);if(m)X.play(m)}
-function toca(){if(!T.cur.tocado){vira();T.cur.tocado=true;T.usados++;salva()}}
-function falha(){if(!T.cur.erro){T.cur.erro=true;T.seq=0;salva()}}
+function toca(){if(pz.dia)return;if(!T.cur.tocado){vira();T.cur.tocado=true;T.usados++;salva()}}
+function falha(ajuda){if(pz&&pz.dia)return falhaDia(ajuda);if(!T.cur.erro){T.cur.erro=true;T.seq=0;salva()}}
 function acabou(){
+  if(pz.dia)return acabouDia();
   pz.fim=pz.auto?'sol':T.cur.erro?'ajuda':'ok';
   if(pz.fim==='ok'){T.ok++;T.seq++}
   T.vistos.push(pz.id);if(T.vistos.length>8000)T.vistos.splice(0,1000);
@@ -145,7 +152,9 @@ function telaVazia(){
 }
 function pintaPz(){
   const r=restam(),as=assinante(),ativo=pz&&!pz.fim;
-  let h='<label class="sec">Puzzles</label><div class="pzst"><div><b>'+T.ok+'</b>resolvidos</div><div><b>'+T.seq+'</b>em sequência</div><div><b>'+(as?'∞':r)+'</b>'+(as?'sem limite':r===1?'resta hoje':'restam hoje')+'</div></div>';
+  let h='<div class="seg" role="group" aria-label="Tipo de puzzle">'+[['dia','Puzzle do dia'],['treino','Treino']].map(([v,n])=>'<button data-modo="'+v+'" aria-pressed="'+(modo===v)+'">'+n+'</button>').join('')+'</div>';
+  if(modo==='dia'){$('pzBox').innerHTML=h+painelDia(ativo);return}
+  h+='<div class="pzst"><div><b>'+T.ok+'</b>resolvidos</div><div><b>'+T.seq+'</b>em sequência</div><div><b>'+(as?'∞':r)+'</b>'+(as?'sem limite':r===1?'resta hoje':'restam hoje')+'</div></div>';
   h+='<label>Nível</label><div class="seg" id="pzNiv">'+[['facil','Fácil'],['medio','Médio'],['dificil','Difícil']].map(([v,n])=>'<button data-niv="'+v+'" aria-pressed="'+(T.niv===v)+'">'+n+'</button>').join('')+'</div>';
   if(carregando)h+='<p class="note">Carregando…</p>';
   else if(ativo)h+='<div class="tools" style="grid-template-columns:1fr 1fr;margin-top:10px"><button class="ghost" data-a="dica">Dica</button><button class="ghost" data-a="sol">Ver solução</button></div>'+(r||!T.cur.tocado?'<button class="big ghost" data-a="prox">Pular este</button>':'');
@@ -157,27 +166,108 @@ function pintaPz(){
 }
 $('pzBox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||carregando)return;
+  if(b.dataset.modo){if(b.dataset.modo!==modo){modo=b.dataset.modo;inicia()}return}
   if(b.dataset.niv){if(b.dataset.niv===T.niv)return;T.niv=b.dataset.niv;salva();
     // troca na hora só se o puzzle atual ainda não foi mexido; senão vale para o próximo
     if(!T.cur||!T.cur.tocado){if(!pz||!pz.fim){T.cur=null;novoPz()}else pintaPz()}else pintaPz();return}
   const a=b.dataset.a,vez=pz&&X.ctl.human();
+  if(a==='copia')return copia(b);
+  if(a==='dia')return novoDia();
   if(a==='prox'){if(T.cur&&T.cur.tocado){falha();T.vistos.push(T.cur.p[0])}T.cur=null;salva();novoPz()}
-  else if(a==='dica'&&vez){toca();falha();const m=acha(X.pos,pz.u[pz.i]);pz.msg='O lance certo está marcado no tabuleiro.';X.hint(m);pintaPz()}
-  else if(a==='sol'&&vez){toca();falha();pz.auto=true;segue(pz)}
+  else if(a==='dica'&&vez){toca();falha(true);const m=acha(X.pos,pz.u[pz.i]);pz.msg='O lance certo está marcado no tabuleiro.';X.hint(m);pintaPz();mostraTab()}
+  else if(a==='sol'&&vez){toca();falha(true);if(pz.dia){D.sol=true;salvaD()}pz.auto=true;mostraTab();segue(pz)}
 });
+
+/* ---------- puzzle do dia: o mesmo para todos, grátis e fora do limite diário ---------- */
+// A fila fica em puzzles/dia.json (ferramentas/gerar-puzzle-do-dia.py). O dia vira à meia-noite de Brasília.
+const DK='wako-puzzle-dia',BRT=108e5,DIA=864e5,ANTES=Date.UTC(2026,11,22)/DIA; // nº 1 = 23/12/2026
+const D=get(DK,{n:0,i:0,marcas:[],errou:false,ajuda:false,erros:0,sol:false,fim:'',seq:0,melhor:0,ok:0,ultimo:0});
+const nDia=()=>Math.max(1,Math.floor((Date.now()-BRT)/DIA)-ANTES),salvaD=()=>put(DK,D);
+const QUAD={ok:'🟩',erro:'🟨',ajuda:'🟥',sol:'⬛'},QUAD_T={ok:'acertou de primeira',erro:'acertou depois de errar',ajuda:'acertou com dica',sol:'viu a solução'};
+let dias=null;
+const doDia=()=>dias[(D.n-1)%dias.length];
+const seqDia=()=>D.ultimo>=nDia()-1?D.seq:0;
+const feito=()=>D.n===nDia()&&!!D.fim;
+async function novoDia(){
+  if(carregando)return;
+  pz=null;erro='';$('diaOv').hidden=true;
+  if(D.n!==nDia()){Object.assign(D,{n:nDia(),i:0,marcas:[],errou:false,ajuda:false,erros:0,sol:false,fim:''});salvaD()}
+  carregando=true;pintaPz();
+  try{dias=dias||await json('puzzles/dia.json')}catch(e){erro='Não consegui carregar o puzzle do dia. Confira a internet e tente de novo.'}
+  carregando=false;
+  if(tab!=='puzzles')return;
+  if(modo!=='dia')return inicia();
+  if(erro)telaVazia();else montaPz();
+}
+function falhaDia(ajuda){if(ajuda)D.ajuda=true;else{D.errou=true;D.erros++}salvaD()}
+function anotaDia(P){
+  D.i=P.i;
+  if(P.i%2===0){D.marcas.push(P.auto?'sol':D.ajuda?'ajuda':D.errou?'erro':'ok');D.errou=D.ajuda=false}
+  salvaD();
+}
+function acabouDia(){
+  D.fim=pz.fim=pz.auto?'sol':D.marcas.includes('ajuda')?'ajuda':'ok';
+  if(D.fim==='sol')D.seq=0;
+  else{D.seq=D.ultimo===D.n-1?D.seq+1:1;D.ultimo=D.n;D.ok++;D.melhor=Math.max(D.melhor,D.seq)}
+  if(!T.vistos.includes(pz.id)){T.vistos.push(pz.id);salva()}
+  salvaD();X.update();pintaPz();pintaConvite();
+  const P=pz;setTimeout(()=>{if(P===pz){$('diaCard').innerHTML='<h2>'+(D.fim==='sol'?'Amanhã tem outro':'Puzzle resolvido!')+'</h2><p>Puzzle do dia nº '+D.n+'<br>'+resumo()+'</p>'+quadros()+botoes()+'<button class="big ghost" data-a="ver">Ver tabuleiro</button>';$('diaOv').hidden=false;mostraTab()}},600);
+}
+function resumo(){
+  if(D.fim==='sol')return'Hoje precisei ver a solução';
+  const e=D.erros===1?'1 erro':D.erros+' erros';
+  return D.fim==='ajuda'?'Resolvi com dica'+(D.erros?' e '+e:''):D.erros?'Resolvi com '+e:'Resolvi sem errar';
+}
+const quadros=()=>'<div class="quad" role="img" aria-label="'+D.marcas.map((m,i)=>'Lance '+(i+1)+': '+QUAD_T[m]).join('. ')+'">'+D.marcas.map(m=>'<i class="q-'+m+'"></i>').join('')+'</div>';
+// o texto mostra só como a pessoa foi, nunca os lances nem o tema
+const texto=()=>'♟️ Wako Chess: puzzle do dia nº '+D.n+'\n'+D.marcas.map(m=>QUAD[m]).join('')+'\n'+resumo()+(D.fim!=='sol'&&D.seq>1?' · 🔥 '+D.seq+' dias seguidos':'')+'\n\nE você, resolve? '+new URL('../puzzle/',location.href).href.split(/[?#]/)[0];
+const botoes=()=>'<a class="zap" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text='+encodeURIComponent(texto())+'">Compartilhar no WhatsApp</a><button class="big ghost" data-a="copia">Copiar resultado</button>';
+async function copia(b){
+  let ok=true;
+  try{await navigator.clipboard.writeText(texto())}
+  catch(e){const t=document.createElement('textarea');t.value=texto();document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
+  b.textContent=ok?'Copiado!':'Não consegui copiar';setTimeout(()=>{b.textContent='Copiar resultado'},2000);
+}
+function falta(){const m=Math.ceil((DIA-(Date.now()-BRT)%DIA)/6e4),h=Math.floor(m/60);return(h?h+' h ':'')+m%60+' min'}
+function painelDia(ativo){
+  let h='<div class="pzst"><div><b>'+seqDia()+'</b>'+(seqDia()===1?'dia seguido':'dias seguidos')+'</div><div><b>'+D.melhor+'</b>melhor série</div><div><b>'+D.ok+'</b>resolvidos</div></div>';
+  if(carregando)return h+'<p class="note">Carregando…</p>';
+  if(erro)return h+'<button class="big" data-a="dia">Tentar de novo</button>';
+  h+='<label class="sec">Puzzle nº '+D.n+'</label>';
+  if(D.marcas.length)h+=quadros();
+  if(ativo)h+='<div class="tools" style="grid-template-columns:1fr 1fr"><button class="ghost" data-a="dica">Dica</button><button class="ghost" data-a="sol">Ver solução</button></div>';
+  else if(pz)h+='<p class="note" style="margin:0 0 10px">'+resumo()+'.</p>'+botoes()+(D.n===nDia()?'<p class="note">Próximo puzzle em <b id="diaFalta">'+falta()+'</b>.</p>':'<button class="big" data-a="dia">Jogar o puzzle de hoje</button>');
+  return h+'<p class="note">O mesmo puzzle para todo mundo, um por dia. É grátis e não conta no limite do treino.</p>';
+}
+setInterval(()=>{const f=$('diaFalta');if(f){if(D.n===nDia())f.textContent=falta();else pintaPz()}pintaConvite()},3e4);
+const ov=document.createElement('div');ov.className='ov';ov.id='diaOv';ov.hidden=true;ov.innerHTML='<div class="card" id="diaCard"></div>';$('stage').append(ov);
+ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='copia')copia(b);else ov.hidden=true});
+function pintaConvite(){
+  const f=feito(),s=seqDia();
+  $('diaIr').querySelector('span').innerHTML='<b>Puzzle do dia nº '+nDia()+'</b>'+(f?(D.fim==='sol'?'Amanhã tem outro':'Resolvido! Mostre aos amigos'):s>1?'Você está há '+s+' dias seguidos':'O mesmo para todo mundo. Você resolve?');
+}
+$('diaIr').addEventListener('click',e=>{e.preventDefault();abre('puzzles','dia')});
+pintaConvite();
 
 /* ---------- abas ---------- */
 const jogarBox=$('newG').closest('.box'),vidBox=$('vidIn').closest('.box');
-function abre(t){
+function abre(t,m){
   if(t===tab)return;
   if(tab==='jogar')guardado=X.snap();
   tab=t;pz=null;aberto=null;
   for(const b of $('tabSeg').children)b.setAttribute('aria-pressed',String(b.dataset.v===t));
   jogarBox.hidden=vidBox.hidden=t!=='jogar';$('pzBox').hidden=t!=='puzzles';$('hxBox').hidden=t!=='historico';
-  if(t==='puzzles')return novoPz(true);
+  $('diaOv').hidden=true;$('diaIr').hidden=t==='puzzles';
+  // abre no puzzle do dia enquanto ele não foi resolvido
+  if(t==='puzzles'){modo=m||(feito()?'treino':'dia');return inicia()}
   X.ctl=null;X.set(guardado);
   if(t==='jogar')X.maybeAI();
   else{X.ctl={human:()=>false,check:()=>false,after(){},who:s=>X.NAME[s],status:()=>['Histórico','Escolha uma partida para rever.']};X.update();pintaHx()}
 }
 $('tabSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)abre(b.dataset.v)});
+// link compartilhado (jogar/?puzzle=dia): espera o tabuleiro carregar e abre direto no puzzle
+if(new URLSearchParams(location.search).get('puzzle')==='dia'){
+  if(X.pos)abre('puzzles','dia');
+  else{const antes=X.onNew;X.onNew=()=>{X.onNew=antes;antes();setTimeout(()=>abre('puzzles','dia'))}}
+}
 }
