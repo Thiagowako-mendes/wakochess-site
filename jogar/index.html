@@ -179,6 +179,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .nav4 button{min-height:44px;font-size:18px}
 </style>
+<link rel="stylesheet" href="campanha.css">
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="icons/icon-192.png" alt=""><h1>Wako <span>Chess</span></h1></a><p>Xadrez de verdade em tabuleiros vivos.</p></header>
@@ -760,7 +761,7 @@ async function play(m){
 function maybeAI(){
   if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
   thinking=true;update();const g=gid;
-  setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
+  setTimeout(async()=>{if(g!==gid)return;const m=X.rival?await X.rival.lance(pos,keys):bestMove(pos,S.lvl);if(g!==gid)return;thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
 }
 function checkOver(){
   const ms=legal(pos);
@@ -882,6 +883,17 @@ $('vidIn').onchange=e=>{
 };
 new ResizeObserver(resize).observe(stage);
 
+/* ---------- encaixe da campanha (campanha.js): enquanto X.rival existir, ele é o adversário no lugar do computador ---------- */
+{
+  const quem=who,fim=showEnd,pinta=update,ativo=()=>!X.ctl&&X.rival;
+  who=s=>ativo()&&s!==S.me?X.rival.nome:quem(s);
+  showEnd=()=>ativo()?X.rival.fim(over):fim();
+  update=()=>{pinta();if(ativo())X.rival.pinta($('status'),$('sub'))};
+  X.novo=newGame;X.liberado=isLib;
+  // regras e avaliação em texto, para a IA da campanha pensar fora da tela (Web Worker)
+  X.motor=()=>Object.entries({VAL,PST,KN,KG,DI,OR,CR,MATE}).map(([k,v])=>'const '+k+'='+JSON.stringify(v)+';').join('')+
+    Object.entries({isW,sideOf,opp,key,evalSide,order}).map(([k,f])=>'const '+k+'='+f+';').join('')+[attacked,inCheck,gen,make,legal,evalW,qs].join('\n');
+}
 /* ---------- encaixe dos extras ---------- */
 Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
@@ -897,6 +909,8 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM}};
 }
 </script>
+<script src="campanha-dados.js"></script>
+<script src="campanha.js"></script>
 <script src="extras.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>

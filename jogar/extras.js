@@ -26,7 +26,7 @@ X.onNew=()=>{atual=null};
 X.onMove=()=>{
   const S=X.S,h=X.hist;
   if(!atual){if(!h.length)return;atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:S.me};jogos.push(atual)}
-  atual.board=S.board;atual.lvl=S.lvl;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
+  atual.board=S.board;atual.lvl=S.lvl;if(X.rival)atual.rival=X.rival.nome;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
   if(!h.length){jogos=jogos.filter(j=>j!==atual);atual=null}
   gravar();
 };
@@ -63,7 +63,7 @@ function pintaHx(){
   const todos=[...jogos].reverse(),lim=assinante()?todos.length:PL.partidasNoHistorico,vis=todos.slice(0,lim),resto=todos.length-vis.length;
   let h='<label class="sec">Suas partidas</label>';
   if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div><button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>';
-  h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
+  h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+(g.rival?'Campanha: '+g.rival:titulo(g))+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
     :'<p class="note">As partidas que você jogar aparecem aqui para rever lance a lance.</p>';
   if(resto>0)h+=plus(resto===1?'Mais 1 partida guardada':'Mais '+resto+' partidas guardadas','O histórico completo faz parte do plano pago. No grátis ficam as últimas '+PL.partidasNoHistorico+'.');
   h+='<p class="note">As partidas ficam guardadas neste navegador.</p>';

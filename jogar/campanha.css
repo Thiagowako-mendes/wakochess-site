@@ -1,0 +1,26 @@
+/* Wako Chess: campanha contra a IA (campanha.js) */
+.emcampanha #campBox~*{display:none!important}
+.emcampanha #campBox~.tog{display:flex!important}
+#campBox em,.cpc em{font:700 13px/1.3 Figtree,sans-serif;color:var(--acc);display:block}
+.ret{--l:52px;position:relative;flex:none;display:block;width:var(--l);aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:linear-gradient(#0c1218a6,#0c1218d9),var(--cen) center/cover}
+.ret img{position:absolute;left:50%;top:5%;height:175%;width:auto;max-width:none;transform:translateX(-50%)}
+.ret.arte{background:#0c1218}.ret.arte img{inset:0;width:100%;height:100%;object-fit:cover;transform:none}
+.ret.chf{box-shadow:0 0 0 2px #c9983a}
+.ret.g{--l:104px}
+.ret.cai img{filter:grayscale(1) brightness(.6)}
+button.cpe{width:100%;text-align:left;margin:0 0 14px;font-weight:400;color:var(--ink)!important;background:var(--deep)}
+.cph{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.cph b{display:block;font:700 17px/1.2 Fraunces,serif}.cph small{color:var(--mute);font-size:13px}
+.cpl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cpl button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:8px;border-radius:14px;background:var(--deep)!important;color:var(--ink)!important;opacity:1;line-height:1.25}
+.cpl .tx{flex:1}.cpl b{display:block}.cpl small{font-weight:400;font-size:13px;color:var(--mute)}
+.cpl .vez{box-shadow:0 0 0 2px var(--acc)}.cpl .vez small{color:var(--acc);font-weight:700}
+.cpl .ok>svg{color:var(--acc);stroke-width:3}.cpl .cad>svg{color:var(--mute)}
+.cpl .cad .ret img{filter:brightness(.35)}
+.cpl .chefe .ret{--l:72px}
+.cpr{display:flex;gap:14px;align-items:center;margin:0 0 14px}
+.cpr b{display:block;font:700 19px/1.2 Fraunces,serif}.cpr p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.cpc{max-height:96%;overflow:auto;width:min(420px,90%)}
+.cpc .ret{margin:0 auto 10px}.cpc .row button,.cpc>button{min-width:120px}
+@media(min-width:700px){.cpc .ret.g{--l:150px}}
+@media(max-width:600px){.cpc{padding:12px 14px}.cpc .ret.g{--l:84px}.cpc p{margin-bottom:10px;font-size:15px}}
