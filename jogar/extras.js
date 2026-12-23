@@ -146,6 +146,7 @@ function acabou(){
   if(pz.fim==='ok'){T.ok++;T.seq++}
   T.vistos.push(pz.id);if(T.vistos.length>8000)T.vistos.splice(0,1000);
   T.cur=null;salva();X.update();pintaPz();
+  if(X.onPuzzle)X.onPuzzle();
 }
 function telaVazia(){
   const pos=X.start();
