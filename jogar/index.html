@@ -198,7 +198,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="cine" hidden><div class="dcap"><span id="dt"></span><button class="ghost" id="skip">Pular ⏭</button></div></div>
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
 </div>
@@ -786,7 +786,7 @@ function showEnd(){
   let t,p;
   if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
   else{t='Empate';p={stale:'Afogamento: o lado da vez não tem lance legal.','50':'Regra dos 50 lances sem captura ou movimento de peão.',rep:'A mesma posição se repetiu três vezes.',mat:'Não há material suficiente para dar mate.'}[over.t]}
-  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;
+  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;if(X.onEnd)X.onEnd();
 }
 function undo(){
   if(X.ctl||thinking||busy||!hist.length)return;
@@ -891,6 +891,7 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- encaixe dos extras ---------- */
 Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
+  META,IMG,CH,loadBoard,duelTitle,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
   set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
@@ -904,6 +905,7 @@ window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getB
 }
 </script>
 <script src="extras.js"></script>
+<script src="replay/replay.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>
