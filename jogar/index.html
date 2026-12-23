@@ -160,6 +160,21 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 }
 @media(min-width:1700px){main{grid-template-columns:minmax(0,1fr) 330px}}
 
+
+/* puzzles e histórico */
+.abas button{min-height:40px!important}
+[hidden]{display:none!important}
+.pzst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px;text-align:center}
+.pzst div{background:var(--deep);border-radius:12px;padding:8px 4px;font-size:12px;color:var(--mute)}
+.pzst b{display:block;font:700 20px/1.2 Fraunces,serif;color:var(--ink)}
+.plus{background:var(--deep);border-radius:12px;padding:12px;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.plus b{display:block;color:var(--ink)}
+.hx{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hx button{width:100%;text-align:left;background:var(--deep)!important;color:var(--ink)!important;border-radius:12px;padding:10px 12px;min-height:44px;line-height:1.3}
+.hx button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.hx small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.nav4 button{min-height:44px;font-size:18px}
 </style>
 </head>
 <body>
@@ -180,7 +195,8 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
 </div>
 <aside>
-  <div class="box"><p id="status">Vez das brancas</p><p id="sub"></p></div>
+  <div class="seg abas" id="tabSeg" role="group" aria-label="Seções"><button data-v="jogar" aria-pressed="true">Jogar</button><button data-v="puzzles" aria-pressed="false">Puzzles</button><button data-v="historico" aria-pressed="false">Histórico</button></div>
+  <div class="box"><p id="status" aria-live="polite">Vez das brancas</p><p id="sub"></p></div>
   <div class="box">
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button></div>
@@ -198,6 +214,8 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <button id="newG" class="big"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Novo jogo</button><div class="tools"><button class="ghost" id="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button><button class="ghost" id="flipB"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg><span>Virar</span></button><button class="ghost" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Dica</span></button></div>
     <div class="tog">Som <input type="checkbox" id="sndT" checked></div>
   </div>
+  <div class="box" id="pzBox" hidden></div>
+  <div class="box" id="hxBox" hidden></div>
   <div class="box"><h3>Lances</h3><div id="moves"></div></div>
   <div class="box">
     <h3>Seus vídeos de confronto</h3>
@@ -208,6 +226,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 </aside>
 </main>
 <script src="../liberados.js"></script>
+<script src="../plano.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -341,6 +360,8 @@ if(!META[S.board]||!isLib(S.board))S.board=LIB[0];
 const save=()=>{try{localStorage.setItem('arena-chess-v3',JSON.stringify(S))}catch(e){}};
 let pos,hist,keys,sel=-1,over=null,thinking=false,busy=false,flip=false,hint=null,gid=0,endShown=false;
 const videos={};
+/* ponto de encaixe de extras.js (puzzles e histórico): X.ctl assume o tabuleiro enquanto existir */
+const X=window.WK={ctl:null};
 const imgTag=p=>'<img src="chars/'+(isW(p)?'w':'b')+p.toUpperCase()+'.webp" alt="" draggable="false">';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- sound ---------- */
@@ -715,24 +736,25 @@ function newGame(){
   gid++;pos=start();hist=[];keys=[key(pos)];sel=-1;over=null;thinking=false;busy=false;hint=null;endShown=false;skipping=false;finishTweens();extra=[];parts=[];if(AM&&AM.stop)AM.stop();
   flip=S.mode==='ai'&&S.me==='b';
   $('endOv').hidden=true;$('promoOv').hidden=true;$('cine').hidden=true;$('vid').hidden=true;document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);
-  placeAll();update();maybeAI();
+  if(X.onNew)X.onNew();placeAll();update();maybeAI();
 }
-const human=()=>!over&&!thinking&&!busy&&(S.mode==='2p'||pos.turn===S.me);
+const human=()=>X.ctl?!busy&&X.ctl.human():!over&&!thinking&&!busy&&(S.mode==='2p'||pos.turn===S.me);
 async function play(m){
   const g=gid,before=pos,ms=legal(before),s=san(before,m,ms);
   busy=true;sel=-1;hint=null;update();
   let dueled=false;
-  if(m.cap&&S.duel){dueled=await duel(before,m);if(g!==gid)return}
+  if(m.cap&&S.duel&&!(X.ctl&&X.ctl.quick)){dueled=await duel(before,m);if(g!==gid)return}
   else if(m.cap)sHit();else sMove();
   await animateMove(before,m,dueled);if(g!==gid)return;
   pos=make(before,m);hist.push({before,m,s});keys.push(key(pos));
-  checkOver();
+  if(X.ctl){if(inCheck(pos))sChk();busy=false;syncChars();update();X.ctl.after(m);return}
+  checkOver();if(X.onMove)X.onMove();
   if(!over&&inCheck(pos))sChk();
   busy=false;syncChars();update();
   maybeAI();
 }
 function maybeAI(){
-  if(over||S.mode!=='ai'||pos.turn===S.me)return;
+  if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
   thinking=true;update();const g=gid;
   setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
 }
@@ -749,7 +771,7 @@ function checkOver(){
   }
 }
 const NAME={w:'Brancas',b:'Pretas'};
-function who(s){return S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
+function who(s){return X.ctl?X.ctl.who(s):S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
 function showEnd(){
   let t,p;
   if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
@@ -757,11 +779,11 @@ function showEnd(){
   $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;
 }
 function undo(){
-  if(thinking||busy||!hist.length)return;
+  if(X.ctl||thinking||busy||!hist.length)return;
   gid++;
   const pop=()=>{const h=hist.pop();keys.pop();pos=h.before};
   pop();if(S.mode==='ai'&&pos.turn!==S.me&&hist.length)pop();
-  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();placeAll();update();maybeAI();
+  over=null;endShown=false;sel=-1;hint=null;$('endOv').hidden=true;if(AM&&AM.stop)AM.stop();if(X.onMove)X.onMove();placeAll();update();maybeAI();
 }
 
 /* ---------- ui update ---------- */
@@ -774,9 +796,10 @@ function captured(){
 }
 function fillBar(bar,s,cap){
   bar.querySelector('.dot').className='dot '+s;
-  bar.querySelector('b').textContent=who(s)+(S.mode==='ai'?' · '+NAME[s].toLowerCase():'');
-  bar.querySelector('.caps').innerHTML=cap.lost[opp(s)];
-  const d=(cap.mat[s]-cap.mat[opp(s)])/100;
+  bar.querySelector('b').textContent=who(s)+(S.mode==='ai'&&!X.ctl?' · '+NAME[s].toLowerCase():'');
+  const pz=X.ctl&&'quick'in X.ctl; // puzzle começa no meio da partida: sem capturadas
+  bar.querySelector('.caps').innerHTML=pz?'':cap.lost[opp(s)];
+  const d=pz?0:(cap.mat[s]-cap.mat[opp(s)])/100;
   bar.querySelector('.adv').textContent=d>0?'+'+Math.round(d):'';
   bar.classList.toggle('on',!over&&pos.turn===s);
 }
@@ -795,6 +818,7 @@ function update(){
   $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
   for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
   $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;
+  if(X.ctl){const[a,b]=X.ctl.status();st.textContent=a;sub.textContent=b}
 }
 
 /* ---------- input ---------- */
@@ -810,6 +834,7 @@ async function tryMove(f,t){
   const cands=legal(pos).filter(m=>m.f===f&&m.t===t);if(!cands.length)return false;
   let m=cands[0];
   if(cands.length>1){const pr=await pickPromo(pos.turn);if(!pr){syncChars();return true}m=cands.find(x=>x.pr===pr)}
+  if(X.ctl&&!X.ctl.check(m)){syncChars();update();return true}
   play(m);return true;
 }
 function pickPromo(side){return new Promise(res=>{const box=$('promo');box.innerHTML='';busy=true;
@@ -853,12 +878,22 @@ $('vidIn').onchange=e=>{
 };
 new ResizeObserver(resize).observe(stage);
 
+/* ---------- encaixe dos extras ---------- */
+Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
+Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
+  snap:()=>({pos,hist,keys,over,flip}),
+  // troca a posição na tela, cancelando o que estiver em andamento
+  set(st){gid++;finishTweens();({pos,hist,keys,over,flip}=st);sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
+    for(const id of['endOv','promoOv','cine','vid','clash'])$(id).hidden=true;$('dv').pause();document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);placeAll();update()},
+  hint(m){hint=m;update()}});
+
 /* ---------- boot ---------- */
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);
 })();
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM}};
 }
 </script>
+<script src="extras.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>
