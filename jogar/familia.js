@@ -1,7 +1,7 @@
 // Wako Chess: dois jogadores no mesmo aparelho. O giro do tabuleiro fica em index.html;
 // aqui fica o botão que guarda o cenário inteiro, com os vídeos, para jogar sem internet (sw.js devolve os arquivos).
 {
-const X=window.WK,cx=document.getElementById('offBox'),OFF='wako-offline-1',MB={agua:55};
+const X=window.WK,cx=document.getElementById('offBox'),OFF='wako-offline-1',MB={agua:100};
 const P=['peao','cavalo','bispo','torre','dama','rei'];
 let rodando=false,erro=false;
 function lista(b){
@@ -10,7 +10,7 @@ function lista(b){
   for(const i of document.querySelectorAll('#thSeg img'))l.push(i.getAttribute('src'));
   if(X.temClipes(b)){
     for(const v of['loop','batalha-w','batalha-b'])l.push(d+v+ext);
-    for(const s of['','-pretas'])for(const a of P){if(a!=='rei')l.push(d+'mate'+s+'/'+a+ext);for(const v of P)if(v!=='rei')l.push(d+'duelos'+s+'/'+a+'_x_'+v+ext)}
+    for(const s of['','-pretas'])for(const a of P){if(a!=='rei')l.push(d+'mate'+s+'/'+a+ext);for(const v of P)if(v!=='rei')l.push(X.noTabuleiro(b)?d+'tabuleiro/'+(s?'b_':'w_')+a+'_x_'+v+'.mp4':d+'duelos'+s+'/'+a+'_x_'+v+ext)}
   }
   return l;
 }
