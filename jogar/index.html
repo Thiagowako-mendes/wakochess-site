@@ -713,7 +713,8 @@ function videoFor(ap,vp){const a=EN[ap.toLowerCase()],v=EN[vp.toLowerCase()],sid
 const PTF={p:'peao',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'};
 const ARENA_CLIPS={agua:{duel:{w:1,b:1},mate:{w:1,b:1}}};
 function clipSrc(path){const v=document.createElement('video');return v.canPlayType('video/mp4; codecs="avc1.640028"')?path+'.mp4':path+'.webm'}
-function boardClip(ap,vp){const c=ARENA_CLIPS[S.board];if(RM||!c||!c.duel[isW(ap)?'w':'b'])return null;return clipSrc('boards/'+S.board+'/duelos'+(isW(ap)?'':'-pretas')+'/'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()])}
+// cenário com luta no tabuleiro nunca abre a captura em tela cheia: os clipes de duelos/ ficam só para o vídeo da partida
+function boardClip(ap,vp){const c=ARENA_CLIPS[S.board];if(RM||TB[S.board]||!c||!c.duel[isW(ap)?'w':'b'])return null;return clipSrc('boards/'+S.board+'/duelos'+(isW(ap)?'':'-pretas')+'/'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()])}
 function mateClip(){const c=ARENA_CLIPS[S.board];if(RM||!c||!over||over.t!=='mate'||!c.mate[over.w]||!hist.length)return null;const pc=pos.b[hist[hist.length-1].m.t];const t=pc&&pc.toLowerCase();if(!t||t==='k')return null;return clipSrc('boards/'+S.board+'/mate'+(over.w==='w'?'':'-pretas')+'/'+PTF[t])}
 function preVid(url){const dv=$('dv');if(url&&(dv.getAttribute('src')!==url||dv.error)){dv.setAttribute('src',url);dv.preload='auto';dv.load()}}
 function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=falhou=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res(falhou!==true)},erro=()=>fin(true);$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');preVid(url);dv.onerror=erro;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;$('skip').onclick=fin;dv.play().catch(()=>{dv.muted=true;dv.play().catch(erro)});setTimeout(fin,15000)})}
@@ -724,8 +725,9 @@ async function duel(before,m){
   const A=P[m.f],V=P[capSq];if(!A||!V)return false;
   skipping=false;camBusy=true;
   $('dt').textContent=duelTitle(ap,vp);$('cine').hidden=false;$('skip').onclick=()=>{skipping=true;finishTweens()};
-  await clash(ap,vp);
-  const url=videoFor(ap,vp);preVid(url);
+  const url=videoFor(ap,vp),dentro=!url&&!!TB[S.board];$('cine').classList.toggle('tab',dentro);
+  if(!dentro)await clash(ap,vp);
+  preVid(url);
   const[vx,vy]=center(capSq),[w,h]=[sqW(capSq),sqH(capSq)];
   // attacker side: comes from its own direction on screen
   let dirx=Math.sign(A.x-vx)||(isW(ap)?-1:1);
@@ -750,7 +752,7 @@ async function duel(before,m){
   // attacker steps into the square and turns back into a piece
   await tween(.35,k=>{A.dx*=1-k;A.x=sx+(vx-sx)*k;A.y=sy+(vy-sy)*k;A.rot*=1-k},eio);A.dx=0;A.rot=0;
   await morph(A,false,.5);A.cs=0;A.a=1;A.fx=false;
-  $('cine').hidden=true;
+  $('cine').hidden=true;$('cine').classList.remove('tab');
   await viewTo(home,.7);
   camBusy=false;skipping=false;
   return true;
@@ -762,7 +764,7 @@ async function duel(before,m){
 const TB={agua:{"b_bispo_x_bispo":{"x":0.298,"g":[[2.54,0.646,1.0]]},"b_bispo_x_cavalo":{"x":0.298,"g":[[0.62,0.659,0.62],[2.46,0.535,1.0]]},"b_bispo_x_dama":{"x":0.294,"g":[[1.62,0.515,1.0]]},"b_bispo_x_peao":{"x":0.294,"g":[[1.0,0.666,0.83],[2.75,0.732,1.0],[3.71,0.641,0.82]]},"b_bispo_x_torre":{"x":0.298,"g":[[2.96,0.632,1.0]]},"b_cavalo_x_bispo":{"x":0.409,"g":[[1.71,0.353,0.9],[3.38,0.604,1.0]]},"b_cavalo_x_cavalo":{"x":0.397,"g":[[1.42,0.522,1.0],[2.79,0.602,0.86]]},"b_cavalo_x_dama":{"x":0.371,"g":[[2.17,0.619,1.0]]},"b_cavalo_x_peao":{"x":0.286,"g":[[1.79,0.568,0.78],[2.62,0.569,1.0]]},"b_cavalo_x_torre":{"x":0.281,"g":[[1.79,0.514,1.0],[3.21,0.557,0.87]]},"b_dama_x_bispo":{"x":0.287,"g":[[1.75,0.68,1.0],[2.83,0.685,0.96],[3.75,0.652,0.66]]},"b_dama_x_cavalo":{"x":0.345,"g":[[1.21,0.671,0.76],[2.12,0.4,1.0]]},"b_dama_x_dama":{"x":0.385,"g":[[0.58,0.579,0.89],[1.88,0.552,1.0]]},"b_dama_x_peao":{"x":0.445,"g":[[1.12,0.572,1.0],[2.08,0.561,0.92]]},"b_dama_x_torre":{"x":0.457,"g":[[3.33,0.638,1.0]]},"b_peao_x_bispo":{"x":0.624,"g":[[3.08,0.617,1.0]]},"b_peao_x_cavalo":{"x":0.517,"g":[[1.21,0.458,1.0]]},"b_peao_x_dama":{"x":0.499,"g":[[1.38,0.469,1.0],[2.83,0.523,0.83]]},"b_peao_x_peao":{"x":0.317,"g":[[1.54,0.56,0.61],[2.62,0.559,1.0]]},"b_peao_x_torre":{"x":0.369,"g":[[1.0,0.469,1.0]]},"b_rei_x_bispo":{"x":0.25,"g":[[3.58,0.741,1.0]]},"b_rei_x_cavalo":{"x":0.375,"g":[[1.33,0.655,0.95],[2.38,0.61,1.0],[3.62,0.629,0.9]]},"b_rei_x_dama":{"x":0.298,"g":[[0.92,0.516,1.0],[1.88,0.584,0.96],[2.67,0.543,0.95]]},"b_rei_x_peao":{"x":0.3,"g":[[2.5,0.537,1.0]]},"b_rei_x_torre":{"x":0.34,"g":[[1.75,0.451,0.66],[2.62,0.654,1.0],[3.42,0.742,0.64]]},"b_torre_x_bispo":{"x":0.465,"g":[[1.29,0.418,0.74],[3.79,0.621,1.0]]},"b_torre_x_cavalo":{"x":0.344,"g":[[0.71,0.563,0.98],[1.92,0.593,0.72],[3.04,0.421,1.0]]},"b_torre_x_dama":{"x":0.229,"g":[[2.04,0.537,1.0]]},"b_torre_x_peao":{"x":0.382,"g":[[1.62,0.592,1.0]]},"b_torre_x_torre":{"x":0.329,"g":[[0.71,0.482,1.0],[3.04,0.47,0.72]]},"w_bispo_x_bispo":{"x":0.289,"g":[[2.12,0.53,0.87],[3.38,0.668,1.0]]},"w_bispo_x_cavalo":{"x":0.293,"g":[[3.17,0.59,1.0]]},"w_bispo_x_dama":{"x":0.297,"g":[[1.04,0.493,1.0],[2.67,0.623,0.66],[3.71,0.612,0.75]]},"w_bispo_x_peao":{"x":0.294,"g":[[1.58,0.617,1.0],[3.04,0.673,0.83]]},"w_bispo_x_torre":{"x":0.293,"g":[[3.54,0.598,1.0]]},"w_cavalo_x_bispo":{"x":0.395,"g":[[1.58,0.329,1.0],[2.38,0.593,0.73]]},"w_cavalo_x_cavalo":{"x":0.477,"g":[[0.92,0.473,0.89],[1.92,0.497,0.72],[2.75,0.584,1.0]]},"w_cavalo_x_dama":{"x":0.4,"g":[[1.38,0.504,1.0]]},"w_cavalo_x_peao":{"x":0.272,"g":[[1.83,0.579,1.0]]},"w_cavalo_x_torre":{"x":0.493,"g":[[0.62,0.502,0.7],[2.38,0.61,1.0]]},"w_dama_x_bispo":{"x":0.379,"g":[[2.25,0.541,1.0],[4.0,0.727,0.71]]},"w_dama_x_cavalo":{"x":0.389,"g":[[2.38,0.488,1.0],[3.67,0.453,0.73]]},"w_dama_x_dama":{"x":0.338,"g":[[0.75,0.46,1.0],[1.79,0.429,0.92],[2.83,0.528,0.71]]},"w_dama_x_peao":{"x":0.296,"g":[[1.33,0.419,1.0]]},"w_dama_x_torre":{"x":0.443,"g":[[3.04,0.534,0.61],[4.04,0.604,1.0]]},"w_peao_x_bispo":{"x":0.559,"g":[[1.08,0.35,0.73],[2.04,0.45,1.0]]},"w_peao_x_cavalo":{"x":0.347,"g":[[1.25,0.476,1.0],[2.96,0.51,0.78]]},"w_peao_x_dama":{"x":0.233,"g":[[1.62,0.445,0.66],[2.42,0.489,1.0]]},"w_peao_x_peao":{"x":0.393,"g":[[1.33,0.486,1.0]]},"w_peao_x_torre":{"x":0.331,"g":[[0.58,0.506,1.0],[3.58,0.391,0.64]]},"w_rei_x_bispo":{"x":0.304,"g":[[1.96,0.299,1.0]]},"w_rei_x_cavalo":{"x":0.365,"g":[[3.42,0.583,1.0]]},"w_rei_x_dama":{"x":0.25,"g":[[1.58,0.476,1.0]]},"w_rei_x_peao":{"x":0.304,"g":[[1.79,0.519,1.0],[2.62,0.554,0.88]]},"w_rei_x_torre":{"x":0.309,"g":[[1.5,0.676,1.0],[3.17,0.671,0.88]]},"w_torre_x_bispo":{"x":0.415,"g":[[0.92,0.449,1.0],[3.25,0.492,0.8]]},"w_torre_x_cavalo":{"x":0.434,"g":[[1.29,0.445,1.0],[2.38,0.476,0.98],[3.17,0.607,0.77]]},"w_torre_x_dama":{"x":0.3,"g":[[1.92,0.568,1.0]]},"w_torre_x_peao":{"x":0.349,"g":[[2.04,0.514,1.0]]},"w_torre_x_torre":{"x":0.368,"g":[[1.25,0.48,0.98],[2.62,0.488,1.0],[3.54,0.481,0.76]]}}},TBX=.703,TBA=.297,TBY=.944;
 const tbNome=(ap,vp)=>(isW(ap)?'w':'b')+'_'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()];
 const TBH=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"'); // os clipes são só H.264
-// dupla ainda sem clipe recortado, sem H.264 ou WebGL, com movimento reduzido ou com vídeo próprio carregado para a dupla, vale o duelo em tela cheia
+// dupla ainda sem clipe recortado, sem H.264 ou WebGL, com movimento reduzido ou com vídeo próprio carregado para a dupla, os personagens duelam no tabuleiro sem o clipe (duel)
 const tbVale=(ap,vp)=>{const a=EN[ap.toLowerCase()],v=EN[vp.toLowerCase()];return!!(TB[S.board]&&TB[S.board][tbNome(ap,vp)])&&TBH&&!RM&&!videos[(isW(ap)?'white_':'black_')+a+'_kills_'+v]&&!videos[a+'_kills_'+v]&&!!tbInit()};
 const tbCache=new Map();
 // baixa como blob: assim o navegador deixa o WebGL ler o vídeo, e a batalha começa sem engasgar
@@ -779,8 +781,16 @@ function tbInit(){if(tbGL)return tbGL;const c=document.createElement('canvas');c
   g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){float s=step(.5,v.y);float y=s>.5?v.y-.5:v.y;y=clamp(y,.001,.499);float a=texture2D(t,vec2(v.x,y+.5)).r;a=clamp((a-.03)/.94,0.,1.);vec3 c=texture2D(t,vec2(v.x,y)).rgb;gl_FragColor=s>.5?vec4(0.,.03*a,.06*a,a):vec4(c*a,a);}'));
   g.linkProgram(pr);g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const l=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
   g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[a,b]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,b);
-  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';
+  // alguns celulares só tocam vídeo que está na página, e podem descartar o WebGL quando o app fica em segundo plano
+  v.setAttribute('aria-hidden','true');v.tabIndex=-1;v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(v);
+  c.addEventListener('webglcontextlost',()=>{if(tbGL&&tbGL.c===c){tbGL=null;v.remove()}});
   return tbGL={c,g,v,up(){if(v.readyState<2)return;g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,v);g.drawArrays(g.TRIANGLE_STRIP,0,4)}}}
+// no celular o navegador só decodifica o primeiro quadro depois do play: toca sem som, espera a imagem e volta ao começo
+function tbPrimeiro(v,url){return new Promise(res=>{const EV=['loadeddata','canplay','playing','timeupdate'];let fim=false;
+  const f=x=>{if(fim)return;fim=true;clearTimeout(t);clearInterval(iv);for(const e of EV)v.removeEventListener(e,ve);v.onerror=null;v.pause();if(x&&v.currentTime>0){let z=false;const k=()=>{if(!z){z=true;v.onseeked=null;res(true)}};v.onseeked=k;setTimeout(k,600);v.currentTime=0}else res(x)};
+  const ve=()=>{if(v.readyState>=2)f(true)},t=setTimeout(()=>f(false),15000),iv=setInterval(ve,100);
+  v.onended=null;v.onerror=()=>f(false);v.src=url;for(const e of EV)v.addEventListener(e,ve);v.load();v.play().catch(()=>{})})}
 let BD=null; // batalha em andamento
 const ondas=[]; // ondas de choque que correm pelas casas
 function tbPara(){$('cine').classList.remove('tab');if(!BD)return;BD.v.pause();const f=BD.fim;BD=null;if(f)f()}
@@ -793,7 +803,7 @@ function tbCasas(s,dt){for(let i=ondas.length-1;i>=0;i--){const o=ondas[i];o.t+=
 function tbDesenha(s){const b=BD;if(!b)return;const W=cv.width,H=cv.height,L=tbGL;
   // escurece de leve o resto do tabuleiro, como um foco de luz na luta
   if(b.luz>.01){const[X,Y]=toScr((b.ax+b.vx)/2,b.fy-b.h*.8),R=b.U*.62*s,g=cx.createRadialGradient(X,Y,R*.45,X,Y,R*1.7);g.addColorStop(0,'rgba(2,14,26,0)');g.addColorStop(1,'rgba(2,14,26,'+.5*b.luz+')');cx.fillStyle=g;cx.fillRect(-20,-20,W+40,H+40)}
-  if(!b.pronto)return;
+  if(!b.pronto||!L)return;
   if(b.toca||b.sujo){L.up();b.sujo=false}
   const Uw=b.U*s,Uh=Uw*720/1280,sx=b.d>0?-1:1;
   // parte = [recorte inicial, recorte final, deslocamento x, y, opacidade]
@@ -822,9 +832,11 @@ async function duelTab(before,m){
   const lo=Math.min(vx,ax)-w*.75,hi=Math.max(vx,ax)+w*.75,some=Object.values(P).filter(o=>o!==A&&o!==V&&o.x>lo&&o.x<hi&&o.y>vy-h*.6&&o.y<vy+h*2.4);
   tween(.6,k=>{b.luz=k;for(const o of some)o.a=1-.86*k});
   // o primeiro quadro do clipe é o personagem em que cada peça se transforma
-  const url=await tbBaixa(tbNome(ap,vp)),ok=url&&await new Promise(r=>{const v=L.v;const t=setTimeout(()=>r(false),8000),f=x=>{clearTimeout(t);v.onloadeddata=v.onerror=null;r(x)};v.onloadeddata=()=>f(true);v.onerror=()=>f(false);v.src=url;v.load()});
+  // internet lenta: espera até 7 s; se não chegou, duela sem o clipe, que segue baixando para a próxima
+  const url=await Promise.race([tbBaixa(tbNome(ap,vp)),new Promise(r=>{const t0=performance.now(),iv=setInterval(()=>{if(pulou||performance.now()-t0>7000){clearInterval(iv);r(null)}},60)})]),ok=url&&await tbPrimeiro(L.v,url);
   const volta=()=>{for(const o of some)o.a=1};
   if(g!==gid){volta();return false}
+  if(!ok&&pulou){BD=null;$('cine').hidden=true;$('cine').classList.remove('tab');volta();await viewTo(home,.4);camBusy=false;skipping=false;return false}
   if(!ok){BD=null;$('cine').classList.remove('tab');volta();return duel(before,m)}
   b.pronto=true;b.sujo=true;
   const vira=(o,i,set,dl)=>wait(dl).then(()=>{burst(o.x,o.y-h*.5,dustCol[S.board],30,300,3.5);sMorph();if(AM&&AM.brota)AM.brota(o.x,o.y,sqW(i),sqH(i));return tween(.6,k=>{o.a=Math.max(0,1-k*1.8);o.lift=h*.25*k;set(eout(Math.max(0,k*1.5-.5)))})});
