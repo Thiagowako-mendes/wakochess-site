@@ -31,7 +31,7 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 .bar .adv{color:var(--gold);font-weight:700;font-size:14px}
 .bar.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px #ff6a4d33}
 #stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 30px 60px #000a,0 0 0 1px #ffffff14;touch-action:none;user-select:none;-webkit-user-select:none}
-@media(max-width:600px){#stage{aspect-ratio:1/1}}
+@media(max-width:600px){#stage{aspect-ratio:var(--ar,1)}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:600;background:#071f24;z-index:5}
 .ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#04161aa8;backdrop-filter:blur(2px);animation:fade .25s}
@@ -426,7 +426,9 @@ function fitHome(){const W=cv.width,H=cv.height,a=W/H,IW=IMG[S.board].bg.width,I
     home=clampV({x:(bx0+bx1)/2-w/2,y:(by0+by1)/2-h/2,w,h})}
 }
 function clampV(v){const B=IMG[S.board].bg;v.w=Math.min(v.w,B.width);v.h=Math.min(v.h,B.height);v.x=Math.max(0,Math.min(B.width-v.w,v.x));v.y=Math.max(0,Math.min(B.height-v.h,v.y));return v}
-function resize(){const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);if(!IMG[S.board])return;fitHome();if(!camBusy)Object.assign(view,home)}
+// no celular a moldura acompanha o cenário: se a imagem é baixa demais para um quadrado, a moldura encolhe em vez de sobrar faixa preta
+function molda(){const B=IMG[S.board];if(!B||!Gd)return;const xs=Gd.flat().map(p=>p[0]);stage.style.setProperty('--ar',Math.max(1,(Math.max(...xs)-Math.min(...xs))*1.08/B.bg.height*1.004).toFixed(4))}
+function resize(){molda();const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);if(!IMG[S.board])return;fitHome();if(!camBusy)Object.assign(view,home)}
 let camBusy=false;
 function viewTo(t,dur){const f={...view};return tween(dur,k=>{for(const p of['x','y','w','h'])view[p]=f[p]+(t[p]-f[p])*k},eio)}
 function toScr(x,y){const s=cv.width/view.w;return[(x-view.x)*s,(y-view.y)*s]}
