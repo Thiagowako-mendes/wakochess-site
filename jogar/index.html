@@ -233,6 +233,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div class="seg modes" id="duelSeg"><button data-v="true"><svg viewBox="0 0 24 24"><path d="M4 20 14 10M14 10l2-6 4 4-6 2M20 20 10 10M10 10 8 4 4 8l6 2"/></svg><span>Com confrontos animados</span></button><button data-v="false"><svg viewBox="0 0 24 24"><path d="M9 21h6M8 18h8M10 18l-.5-6h5L14 18M8.5 12h7M10 12V9.5M14 12V9.5M9 9.5h6M12 3v4M10.5 4.5h3"/></svg><span>Xadrez puro</span></button></div>
     <p class="note" id="duelNote"></p>
     <button id="newG" class="big"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Novo jogo</button><div class="tools"><button class="ghost" id="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button><button class="ghost" id="flipB"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg><span>Virar</span></button><button class="ghost" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Dica</span></button></div>
+    <label class="tog">Mostrar lances possíveis <input type="checkbox" id="lanT" checked></label>
     <div class="tog">Som <input type="checkbox" id="sndT" checked></div>
   </div>
   <div class="box" id="pzBox" hidden></div>
@@ -516,13 +517,17 @@ AMB.agua=(()=>{
   function tap(i){land(i,false)}
   function choque(x,y,f){for(const m of[3.2,5.5])rip.push({i:-1,x,y,w:80,h:62,m:m*f,t:m>4?-.12:0,d:1.5});for(let k=0;k<16*f;k++)bubble(x+rnd(-150,150),y+rnd(-20,25),Math.random()<.45);for(const q of fish){q.sp*=1.5}}
   function brota(x,y,w,h){rip.push({i:-1,x,y,w:w*.5,h:h*.5,m:2.2,t:0,d:1.2});for(let k=0;k<12;k++)bubble(x+rnd(-w*.4,w*.4),y+rnd(-12,12),Math.random()<.4)}
-  function moveMark(m,q,s,cap){const a=.22+.12*Math.sin(T*4+m.t);fillQuad(q,cap?'rgba(255,110,90,'+a+')':'rgba(90,225,255,'+a+')');strokeQuad(q,cap?'rgba(255,150,120,.85)':'rgba(190,250,255,'+(.5+a)+')',Math.max(1.5,s*4))}
-  return{init,under,over,land,tap,choque,brota,moveMark,battle,seek:t=>BEAST.seek(t),stop:()=>{if(VB){VB.v.pause();const r=VB.res;VB=null;r()}else BEAST.stop()},top:dt=>{if(VB)vbTop(dt);else BEAST.top(dt)},get busy(){return BEAST.busy||!!VB},get rip(){return rip},sel:'rgba(90,225,255,.42)',last:'rgba(120,230,255,.22)'};
+  return{init,under,over,land,tap,choque,brota,battle,seek:t=>BEAST.seek(t),stop:()=>{if(VB){VB.v.pause();const r=VB.res;VB=null;r()}else BEAST.stop()},top:dt=>{if(VB)vbTop(dt);else BEAST.top(dt)},get busy(){return BEAST.busy||!!VB},get rip(){return rip},last:'rgba(120,230,255,.22)'};
 })();
 
 function drawSprite(img,meta,x,y,scale,alpha,lift){if(!img)return;const s=scale;const w=meta.w*s,h=meta.h*s;cx.globalAlpha=alpha;cx.drawImage(img,x-meta.ax*s,y-meta.ay*s-lift,w,h);cx.globalAlpha=1}
 function fillQuad(q,col){cx.beginPath();q.forEach((p,k)=>{const[a,b]=toScr(p[0],p[1]);k?cx.lineTo(a,b):cx.moveTo(a,b)});cx.closePath();cx.fillStyle=col;cx.fill()}
 function strokeQuad(q,col,w){cx.beginPath();q.forEach((p,k)=>{const[a,b]=toScr(p[0],p[1]);k?cx.lineTo(a,b):cx.moveTo(a,b)});cx.closePath();cx.strokeStyle=col;cx.lineWidth=w;cx.stroke()}
+/* peça escolhida e casas permitidas: as mesmas cores em todos os cenários, com contorno escuro para aparecer em piso claro ou escuro */
+const COR_SEL='255,200,40',COR_IR='96,225,96',COR_CAP='245,75,55';
+function marca(q,rgb,s,pulso){
+  const mx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,my=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,d=q.map(p=>[p[0]+(mx-p[0])*.07,p[1]+(my-p[1])*.07]),w=Math.max(1.5,s*4.5);
+  fillQuad(q,'rgba('+rgb+','+(.36+.05*pulso)+')');strokeQuad(d,'rgba(0,20,10,.4)',w*1.9);strokeQuad(d,'rgba('+rgb+',.85)',w)}
 let chkSq=-1,clock=performance.now(),T=0;
 /* ---------- sea beasts: shark (white side), dark octopus (black side), final battle ---------- */
 const BEAST=(()=>{
@@ -663,12 +668,12 @@ function frame(now){
   if(AM)AM.under(s,dt);
   tbCasas(s,dt);
   // highlights
-  const ms=human()&&sel>=0?legal(pos).filter(m=>m.f===sel):[];const last=hist.length?hist[hist.length-1].m:null;
+  const ms=S.lances!==false&&human()&&sel>=0?legal(pos).filter(m=>m.f===sel):[];const last=hist.length?hist[hist.length-1].m:null;
   if(last&&!(giro&&giro.roda&&giro.g===gid)){const c=AM&&AM.last;fillQuad(quad(last.f),c||'rgba(255,214,90,.28)');fillQuad(quad(last.t),c||'rgba(255,214,90,.34)')}
-  if(sel>=0)fillQuad(quad(sel),AM&&AM.sel||'rgba(255,190,60,.5)');
+  if(sel>=0)marca(quad(sel),COR_SEL,s,1)
   if(hint){const a=.3+.2*Math.sin(T*5);fillQuad(quad(hint.f),'rgba(54,194,255,'+a+')');fillQuad(quad(hint.t),'rgba(54,194,255,'+a+')')}
   if(chkSq>=0&&!busy)fillQuad(quad(chkSq),'rgba(255,40,20,'+(.4+.2*Math.sin(T*6))+')');
-  for(const m of ms){const q=quad(m.t);if(AM&&AM.moveMark){AM.moveMark(m,q,s,m.cap||pos.b[m.t]);continue}if(m.cap||pos.b[m.t])strokeQuad(q,'rgba(255,80,50,.9)',Math.max(2,s*7));else{const c=center(m.t),[a,b]=toScr(c[0],c[1]);cx.beginPath();cx.ellipse(a,b,sqW(m.t)*s*.16,sqH(m.t)*s*.14,0,0,Math.PI*2);cx.fillStyle='rgba(20,12,6,.55)';cx.fill();cx.strokeStyle='rgba(255,230,170,.6)';cx.lineWidth=Math.max(1,s*3);cx.stroke()}}
+  for(const m of ms)marca(quad(m.t),m.cap||pos.b[m.t]?COR_CAP:COR_IR,s,Math.sin(T*4))
   // pieces, back to front
   const list=Object.values(P).concat(extra).sort((a,b)=>a.y-b.y);
   for(const o of list){
@@ -968,7 +973,7 @@ function update(){
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
   for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
-  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;
+  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;$('lanT').checked=S.lances!==false;
   if(X.ctl){const[a,b]=X.ctl.status();st.textContent=a;sub.textContent=b}
 }
 
@@ -1022,6 +1027,7 @@ $('undo').onclick=undo;
 $('flipB').onclick=()=>{if(busy)return;flip=!flip;placeAll();update()};
 $('hintB').onclick=()=>{if(!human())return;$('hintB').disabled=true;$('sub').textContent='Pensando na dica…';setTimeout(()=>{hint=bestMove(pos,2);sel=-1;update();if(hint)$('sub').textContent='Dica: '+san(pos,hint,legal(pos))},30)};
 $('giroT').onchange=e=>{S.giro=e.target.checked;save();if(human())girar(0)};
+$('lanT').onchange=e=>{S.lances=e.target.checked;save()};
 $('sndT').onchange=e=>{S.snd=e.target.checked;save()};
 $('vidIn').onchange=e=>{
   for(const f of e.target.files){const k=f.name.toLowerCase().replace(/\.(mp4|webm|mov)$/,'');if(/_kills_/.test(k)){if(videos[k])URL.revokeObjectURL(videos[k]);videos[k]=URL.createObjectURL(f)}}
