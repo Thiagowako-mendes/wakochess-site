@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v9';
+const C='wako-chess-v10';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icons/icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==OFF).map(n=>caches.delete(n)))).then(()=>caches.open(C)).then(c=>c.addAll(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']))));
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
@@ -10,6 +10,8 @@ self.addEventListener('fetch',e=>{
   if(r.cache==='reload'&&r.mode!=='navigate'){e.stopImmediatePropagation();return}
   // vídeos são pedidos aos pedaços: se o arquivo inteiro está guardado, devolve o pedaço
   if(r.headers.has('range')){e.stopImmediatePropagation();e.respondWith(pedaco(r));return}
+  // lutas no tabuleiro: só ficam guardadas para quem escolheu baixar o cenário
+  if(u.pathname.includes('/tabuleiro/')){e.stopImmediatePropagation();e.respondWith(caches.match(r.url).then(g=>g||fetch(r)));return}
   // página e código vêm da rede primeiro, para as novidades chegarem na hora; sem internet, valem os guardados
   if(r.mode==='navigate'||/\.(html|js|css)$/.test(u.pathname)){e.stopImmediatePropagation();e.respondWith(redePrimeiro(r))}
 });
