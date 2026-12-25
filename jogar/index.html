@@ -833,9 +833,10 @@ async function duelTab(before,m){
   tween(.6,k=>{b.luz=k;for(const o of some)o.a=1-.86*k});
   // o primeiro quadro do clipe é o personagem em que cada peça se transforma
   // internet lenta: espera até 7 s; se não chegou, duela sem o clipe, que segue baixando para a próxima
-  const url=await Promise.race([tbBaixa(tbNome(ap,vp)),new Promise(r=>setTimeout(r,7000,null))]),ok=url&&await tbPrimeiro(L.v,url);
+  const url=await Promise.race([tbBaixa(tbNome(ap,vp)),new Promise(r=>{const t0=performance.now(),iv=setInterval(()=>{if(pulou||performance.now()-t0>7000){clearInterval(iv);r(null)}},60)})]),ok=url&&await tbPrimeiro(L.v,url);
   const volta=()=>{for(const o of some)o.a=1};
   if(g!==gid){volta();return false}
+  if(!ok&&pulou){BD=null;$('cine').hidden=true;$('cine').classList.remove('tab');volta();await viewTo(home,.4);camBusy=false;skipping=false;return false}
   if(!ok){BD=null;$('cine').classList.remove('tab');volta();return duel(before,m)}
   b.pronto=true;b.sujo=true;
   const vira=(o,i,set,dl)=>wait(dl).then(()=>{burst(o.x,o.y-h*.5,dustCol[S.board],30,300,3.5);sMorph();if(AM&&AM.brota)AM.brota(o.x,o.y,sqW(i),sqH(i));return tween(.6,k=>{o.a=Math.max(0,1-k*1.8);o.lift=h*.25*k;set(eout(Math.max(0,k*1.5-.5)))})});
