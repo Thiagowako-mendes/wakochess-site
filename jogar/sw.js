@@ -1,9 +1,17 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v10';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icons/icon-192.png'])))});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==OFF).map(n=>caches.delete(n)))).then(()=>caches.open(C)).then(c=>c.addAll(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']))));
+const C='wako-chess-v11';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
+// pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
+const novos=l=>l.map(u=>new Request(u,{cache:'reload'}));
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','index.html','manifest.webmanifest','icons/icon-192.png']))))});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF);await Promise.all(velhos.map(n=>caches.delete(n)));
+  await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']));
+  await self.clients.claim();
+  // havia uma versão antiga: a aba aberta recarrega sozinha, uma vez, já com a nova
+  if(velhos.some(n=>n.startsWith('wako-chess-')))for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{});
+})()));
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
   // download para jogar sem internet: familia.js guarda sozinho, não duplicar aqui
@@ -17,7 +25,7 @@ self.addEventListener('fetch',e=>{
 });
 async function redePrimeiro(r){
   const c=await caches.open(C),g=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('./'):undefined);
-  const rede=fetch(r).then(res=>{if(res.ok&&!res.redirected)c.put(r,res.clone()).catch(()=>{});return res});
+  const rede=fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok&&!res.redirected)c.put(r,res.clone()).catch(()=>{});return res});
   if(!g)return rede;
   return Promise.race([rede.catch(()=>g),new Promise(ok=>setTimeout(ok,4000,g))]);
 }
