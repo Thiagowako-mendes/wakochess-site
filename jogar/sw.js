@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v11';
+const C='wako-chess-v12';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
 // pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
