@@ -24,7 +24,7 @@ with open(sys.argv[1],'rb') as f:
         for n,(a,b) in NIVEIS.items():
             if a<=nota<b: achados[n].append([r['PuzzleId'],r['FEN'],r['Moves'],nota,r['Themes']])
 random.seed(1);indice={}
-for velho in D.glob('*.json'): velho.unlink()
+for velho in D.glob('*-*.json'): velho.unlink() # dia.json (Puzzle do dia) fica
 for n,l in achados.items():
     print(n,len(l),'candidatos')
     l=random.sample(l,min(POR_NIVEL,len(l)));indice[n]=0
