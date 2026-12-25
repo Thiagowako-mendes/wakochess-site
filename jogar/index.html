@@ -6,6 +6,10 @@
 <title>Wako Chess</title>
 <meta name="claude:search" content="Wako Chess é um jogo de xadrez com regras oficiais jogado sobre tabuleiros pintados e vivos, de ruínas submersas a coliseu, floresta e forja de lava. Cada captura abre um confronto: as duas peças viram personagens e lutam na casa. Joga-se contra o computador em três níveis ou a dois no mesmo aparelho.">
 <meta name="theme-color" content="#efe9dd">
+<meta property="og:title" content="Wako Chess: jogue uma partida comigo">
+<meta property="og:description" content="Xadrez de verdade em tabuleiros vivos. Abra o link e jogue, sem cadastro.">
+<meta property="og:image" content="https://wakochess.com.br/img/board-agua.webp">
+<meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -190,6 +194,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 #cine.tab #dt{font-size:clamp(13px,1.5vw,18px)!important;background:#04141fb0;color:#eaf8ff;border-radius:999px;padding:7px 14px}#cine.tab #skip{white-space:nowrap}
 @media(max-width:600px){#cine.tab #dt{font-size:11.5px!important}#cine.tab #skip{font-size:12px!important}}
 </style>
+<link rel="stylesheet" href="online/online.css">
 </head>
 <body>
 <header><a class="brand" href="../index.html"><img src="icons/icon-192.png" alt=""><h1>Wako <span>Chess</span></h1></a><p>Xadrez de verdade em tabuleiros vivos.</p></header>
@@ -204,9 +209,11 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="cine" hidden><div class="dcap"><span id="dt"></span><button class="ghost" id="skip">Pular ⏭</button></div></div>
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="onOv" hidden><div class="card" id="onCard"></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
+  <div id="onBar" hidden></div>
 </div>
 <aside>
   <div class="seg abas" id="tabSeg" role="group" aria-label="Seções"><button data-v="jogar" aria-pressed="true">Jogar</button><button data-v="puzzles" aria-pressed="false">Puzzles</button><button data-v="historico" aria-pressed="false">Histórico</button></div>
@@ -217,7 +224,8 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button></div>
     <label class="sec">Como jogar</label>
-    <div class="seg modes" id="modeSeg"><button data-v="ai"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Contra o computador</span></button><button data-v="2p"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c.6-3.6 2.8-5.6 5.5-5.6s4.9 2 5.5 5.6M13.5 15.2c.9-.6 1.9-.9 3-.9 2.4 0 4.2 1.8 4.8 5.2"/></svg><span>Dois jogadores</span></button></div>
+    <div class="seg modes" id="modeSeg"><button data-v="ai"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Contra o computador</span></button><button data-v="2p"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c.6-3.6 2.8-5.6 5.5-5.6s4.9 2 5.5 5.6M13.5 15.2c.9-.6 1.9-.9 3-.9 2.4 0 4.2 1.8 4.8 5.2"/></svg><span>Dois jogadores</span></button><button data-v="online" id="onModo" hidden><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg><span>Desafiar um amigo por link</span></button></div>
+    <div id="onOpts" hidden></div>
     <div id="aiOpts">
       <label>Nível</label>
       <div class="seg" id="lvlSeg"><button data-v="1">Fácil</button><button data-v="2">Médio</button><button data-v="3">Difícil</button></div>
@@ -379,8 +387,10 @@ const isLib=k=>LIB.includes(k);
 for(const b of document.getElementById('thSeg').children)if(!isLib(b.dataset.v)){b.disabled=true;b.classList.add('lock');b.title='Em breve';b.setAttribute('aria-label',b.textContent+', em breve');b.insertAdjacentHTML('beforeend','<span class="cad" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>')}
 const S={mode:'ai',lvl:2,me:'w',duel:true,snd:true,board:LIB[0]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('arena-chess-v3')||'{}'))}catch(e){}
-if(!META[S.board]||!isLib(S.board))S.board=LIB[0];
-const save=()=>{try{localStorage.setItem('arena-chess-v3',JSON.stringify(S))}catch(e){}};
+if(!META[S.board]||!isLib(S.board))S.board=LIB[0];if(S.mode==='online')S.mode='ai';
+/* modo on-line (online/online.js): ON fala com o servidor; LOCAL guarda as escolhas do aparelho enquanto valem as da sala */
+let ON=null,LOCAL=null;
+const save=()=>{try{localStorage.setItem('arena-chess-v3',JSON.stringify({...S,...LOCAL,...(S.mode==='online'?{mode:'ai'}:{})}))}catch(e){}};
 let pos,hist,keys,sel=-1,over=null,thinking=false,busy=false,flip=false,hint=null,gid=0,endShown=false;
 const videos={};
 /* ponto de encaixe de extras.js (puzzles e histórico): X.ctl assume o tabuleiro enquanto existir */
@@ -840,7 +850,8 @@ async function duelTab(before,m){
   tween(.6,k=>{b.luz=k;for(const o of some)o.a=1-.86*k});
   // o primeiro quadro do clipe é o personagem em que cada peça se transforma
   // internet lenta: espera até 7 s; se não chegou, duela sem o clipe, que segue baixando para a próxima
-  const url=await Promise.race([tbBaixa(tbNome(ap,vp)),new Promise(r=>{const t0=performance.now(),iv=setInterval(()=>{if(pulou||performance.now()-t0>7000){clearInterval(iv);r(null)}},60)})]),ok=url&&await tbPrimeiro(L.v,url);
+  // on-line espera só 2,5 s, para a luta caber na pausa do relógio da sala (PAUSA_DUELO, 11 s)
+  const url=await Promise.race([tbBaixa(tbNome(ap,vp)),new Promise(r=>{const t0=performance.now(),iv=setInterval(()=>{if(pulou||performance.now()-t0>(S.mode==='online'?2500:7000)){clearInterval(iv);r(null)}},60)})]),ok=url&&await tbPrimeiro(L.v,url);
   const volta=()=>{for(const o of some)o.a=1};
   if(g!==gid){volta();return false}
   if(!ok&&pulou){BD=null;$('cine').hidden=true;$('cine').classList.remove('tab');volta();await viewTo(home,.4);camBusy=false;skipping=false;return false}
@@ -872,11 +883,11 @@ async function duelTab(before,m){
 /* ---------- game flow ---------- */
 function newGame(){
   gid++;tbPara();pos=start();hist=[];keys=[key(pos)];sel=-1;over=null;thinking=false;busy=false;hint=null;endShown=false;skipping=false;finishTweens();extra=[];parts=[];if(AM&&AM.stop)AM.stop();
-  flip=S.mode==='ai'&&S.me==='b';
+  flip=S.mode==='ai'&&S.me==='b'||S.mode==='online'&&!!ON&&ON.cor==='b';
   $('endOv').hidden=true;$('promoOv').hidden=true;$('cine').hidden=true;$('vid').hidden=true;document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);
   if(X.onNew)X.onNew();placeAll();update();maybeAI();
 }
-const human=()=>X.ctl?!busy&&X.ctl.human():!over&&!thinking&&!busy&&(S.mode==='2p'||pos.turn===S.me);
+const human=()=>X.ctl?!busy&&X.ctl.human():!over&&!thinking&&!busy&&(S.mode==='2p'||pos.turn===(S.mode==='online'?ON&&ON.cor:S.me));
 async function play(m){
   const g=gid,before=pos,ms=legal(before),s=san(before,m,ms);
   busy=true;sel=-1;hint=null;update();
@@ -926,10 +937,11 @@ function checkOver(){
   }
 }
 const NAME={w:'Brancas',b:'Pretas'};
-function who(s){return X.ctl?X.ctl.who(s):S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
+function who(s){if(X.ctl)return X.ctl.who(s);if(S.mode==='online'&&ON&&ON.cor)return s===ON.cor?'Você':'Adversário';return S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
 function showEnd(){
   let t,p;
-  if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
+  if(S.mode==='online'&&ON)[t,p]=ON.textoFim(over);
+  else if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
   else{t='Empate';p={stale:'Afogamento: o lado da vez não tem lance legal.','50':'Regra dos 50 lances sem captura ou movimento de peão.',rep:'A mesma posição se repetiu três vezes.',mat:'Não há material suficiente para dar mate.'}[over.t]}
   $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;if(X.onEnd)X.onEnd();
 }
@@ -951,7 +963,7 @@ function captured(){
 }
 function fillBar(bar,s,cap){
   bar.querySelector('.dot').className='dot '+s;
-  bar.querySelector('b').textContent=who(s)+(S.mode==='ai'&&!X.ctl?' · '+NAME[s].toLowerCase():'');
+  bar.querySelector('b').textContent=who(s)+(!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'');
   const pz=X.ctl&&'quick'in X.ctl; // puzzle começa no meio da partida: sem capturadas
   bar.querySelector('.caps').innerHTML=pz?'':cap.lost[opp(s)];
   const d=pz?0:(cap.mat[s]-cap.mat[opp(s)])/100;
@@ -965,7 +977,8 @@ function update(){
   const cap=captured(),top=flip?'w':'b';
   fillBar($('topBar'),top,cap);fillBar($('botBar'),opp(top),cap);
   const st=$('status'),sub=$('sub');st.classList.remove('think');
-  if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):'Fim de partida.'}
+  if(S.mode==='online'&&ON)[st.textContent,sub.textContent]=ON.textoVez({over,busy,xeque:chkSq>=0,ultimo:hist.length?hist[hist.length-1].s:''});
+  else if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):'Fim de partida.'}
   else if(thinking){st.textContent='Computador pensando';st.classList.add('think');sub.textContent=''}
   else if(busy){st.textContent='Em movimento';sub.textContent=''}
   else{st.textContent=S.mode==='ai'?(pos.turn===S.me?'Sua vez':'Vez do computador'):'Vez das '+NAME[pos.turn].toLowerCase();sub.textContent=chkSq>=0?'Xeque! Proteja o rei.':(hist.length?'Último lance: '+hist[hist.length-1].s:'Toque numa peça e depois na casa de destino.')}
@@ -973,10 +986,11 @@ function update(){
   $('famOpts').hidden=S.mode!=='2p';$('giroT').checked=S.giro!==false;
   let h='';for(let i=0;i<hist.length;i+=2){h+='<span class="n">'+(i/2+1)+'.</span><span'+(i===hist.length-1?' class="cur"':'')+'>'+hist[i].s+'</span><span'+(i+1===hist.length-1?' class="cur"':'')+'>'+(hist[i+1]?hist[i+1].s:'')+'</span>'}
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
-  $('undo').disabled=!hist.length||thinking||busy;$('hintB').disabled=!human();
+  $('undo').disabled=!hist.length||thinking||busy||S.mode==='online';$('hintB').disabled=!human()||S.mode==='online';
   for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
   $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;$('lanT').checked=S.lances!==false;
   if(X.ctl){const[a,b]=X.ctl.status();st.textContent=a;sub.textContent=b}
+  if(ON)ON.pintar();
 }
 
 /* ---------- input ---------- */
@@ -993,10 +1007,12 @@ async function tryMove(f,t){
   let m=cands[0];
   if(cands.length>1){const pr=await pickPromo(pos.turn);if(!pr){syncChars();return true}m=cands.find(x=>x.pr===pr)}
   if(X.ctl&&!X.ctl.check(m)){syncChars();update();return true}
+  if(S.mode==='online')ON.enviar(m);
   play(m);return true;
 }
-function pickPromo(side){return new Promise(res=>{const box=$('promo');box.innerHTML='';busy=true;
-  for(const k of'qrbn'){const b=document.createElement('button');b.innerHTML=imgTag(side==='w'?k.toUpperCase():k);b.setAttribute('aria-label',PT[k]);b.onclick=()=>{$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
+let promoFim=null;
+function pickPromo(side){return new Promise(res=>{promoFim=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(null)};const box=$('promo');box.innerHTML='';busy=true;
+  for(const k of'qrbn'){const b=document.createElement('button');b.innerHTML=imgTag(side==='w'?k.toUpperCase():k);b.setAttribute('aria-label',PT[k]);b.onclick=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
   $('promoOv').hidden=false})}
 let drag=null;
 cv.addEventListener('pointerdown',e=>{
@@ -1023,8 +1039,9 @@ cv.addEventListener('pointercancel',()=>{if(drag){const o=P[drag.s];if(o){const 
 /* ---------- controls ---------- */
 function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[k]=conv(b.dataset.v);save();after?after():update()})}
 seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
-seg('thSeg','board',String,async()=>{document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update()});
-$('newG').onclick=newGame;$('again').onclick=newGame;$('look').onclick=()=>{$('endOv').hidden=true};
+async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update()}
+seg('thSeg','board',String,trocarCenario);
+$('newG').onclick=newGame;$('again').onclick=()=>{if(S.mode==='online')ON.revanche();else newGame()};$('look').onclick=()=>{$('endOv').hidden=true};
 $('undo').onclick=undo;
 $('flipB').onclick=()=>{if(busy)return;flip=!flip;placeAll();update()};
 $('hintB').onclick=()=>{if(!human())return;$('hintB').disabled=true;$('sub').textContent='Pensando na dica…';setTimeout(()=>{hint=bestMove(pos,2);sel=-1;update();if(hint)$('sub').textContent='Dica: '+san(pos,hint,legal(pos))},30)};
@@ -1049,15 +1066,37 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
   hint(m){hint=m;update()}});
 
 /* ---------- boot ---------- */
-(async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);
+(async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);if(ON)ON.iniciar();
 })();
 X.temClipes=b=>!!ARENA_CLIPS[b];
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD}};
+/* ---------- ponte para o modo on-line ---------- */
+const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
+window.WakoJogo={
+  ligar(o){ON=o;$('onModo').hidden=false},
+  get modo(){return S.mode},get ocupado(){return busy},get over(){return over},get duelo(){return S.duel},get cenario(){return S.board},get virado(){return flip},
+  liberado:isLib,som:tone,novo:newGame,atualizar:update,lanceTxt,
+  lances:()=>hist.map(h=>lanceTxt(h.m)),notacao:()=>hist.map(h=>h.s),
+  definirModo(m){S.mode=m;update()},
+  // a sala manda no cenário e no estilo; ao sair, voltam as escolhas do aparelho
+  async usarSala(c){if(!LOCAL)LOCAL={duel:S.duel,board:S.board};S.duel=c.duelo;if(isLib(c.cenario)&&c.cenario!==S.board){S.board=c.cenario;await trocarCenario()}update()},
+  async soltarSala(){if(!LOCAL)return;const l=LOCAL;LOCAL=null;S.duel=l.duel;if(l.board!==S.board){S.board=l.board;await trocarCenario()}},
+  // monta a posição sem animar (entrar no meio da partida ou voltar depois de cair)
+  repor(ls){newGame();for(const t of ls){const ms=legal(pos),m=ms.find(x=>lanceTxt(x)===t);if(!m)return false;hist.push({before:pos,m,s:san(pos,m,ms)});pos=make(pos,m);keys.push(key(pos))}
+    placeAll();if(ls.length){checkOver();if(X.onMove)X.onMove()}update();return true},
+  jogar(t){const m=legal(pos).find(x=>lanceTxt(x)===t);return m?play(m).then(()=>true):Promise.resolve(false)},
+  soltarPromo(){if(promoFim)promoFim()},
+  encerrar(f){if(over)return;over=f;endShown=true;sel=-1;if(X.onMove)X.onMove();update();showEnd()},
+  // o histórico reconhece a partida pela sala, mesmo depois de recarregar a página
+  identificar(id,me){X.sala=id?{id,me}:null}
+};
 }
 </script>
 <script src="familia.js"></script>
 <script src="extras.js"></script>
 <script src="replay/replay.js"></script>
+<script src="online/config.js"></script>
+<script src="online/online.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
 </html>

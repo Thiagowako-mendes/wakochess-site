@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v12';
+const C='wako-chess-v13';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
 // pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
@@ -35,6 +35,6 @@ async function pedaco(r){
   return new Response(b.slice(i,f+1),{status:206,headers:{'Content-Type':g.headers.get('Content-Type')||'video/mp4','Content-Range':'bytes '+i+'-'+f+'/'+b.size,'Content-Length':String(f-i+1),'Accept-Ranges':'bytes'}});
 }
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
-  // a lista de cenários liberados e os limites do plano vêm sempre da rede primeiro, para liberar sem esperar o cache
-  if(/\/(liberados|plano)\.js$/.test(e.request.url)){e.respondWith(fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return res}).catch(()=>caches.match(e.request)));return}
+  // cenários liberados, limites do plano e modo on-line (que precisa combinar com o servidor) vêm sempre da rede primeiro
+  if(/\/(liberados|plano)\.js$|\/jogar\/online\//.test(e.request.url)){e.respondWith(fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return res}).catch(()=>caches.match(e.request)));return}
   e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{});return res})))});
