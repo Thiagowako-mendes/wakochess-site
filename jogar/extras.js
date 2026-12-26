@@ -25,17 +25,19 @@ function gravar(){while(!put(HK,{l:jogos})&&jogos.length>1)jogos.shift()}
 X.onNew=()=>{atual=null};
 X.onMove=()=>{
   const S=X.S,h=X.hist;
-  if(!atual){if(!h.length)return;atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:S.me};jogos.push(atual)}
+  if(!atual){if(!h.length)return;const o=S.mode==='online'&&X.sala;
+    atual=o&&jogos.find(j=>j.sala===o.id)||null;
+    if(!atual){atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:o?o.me:S.me};if(o)atual.sala=o.id;jogos.push(atual)}}
   atual.board=S.board;atual.lvl=S.lvl;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
   if(!h.length){jogos=jogos.filter(j=>j!==atual);atual=null}
   gravar();
 };
 const NIV={1:'fácil',2:'médio',3:'difícil'};
-const titulo=g=>g.mode==='ai'?'Contra o computador ('+NIV[g.lvl]+')':'Dois jogadores';
+const titulo=g=>g.mode==='ai'?'Contra o computador ('+NIV[g.lvl]+')':g.mode==='online'?'Com um amigo, on-line':'Dois jogadores';
 function resultado(g){
   if(!g.res)return'Não terminada';
-  if(g.res.t!=='mate')return'Empate';
-  return g.mode==='ai'?(g.res.w===g.me?'Vitória':'Derrota'):(g.res.w==='w'?'Vitória das brancas':'Vitória das pretas');
+  if(!g.res.w)return'Empate';
+  return g.mode!=='2p'?(g.res.w===g.me?'Vitória':'Derrota'):(g.res.w==='w'?'Vitória das brancas':'Vitória das pretas');
 }
 const quando=g=>new Date(g.id).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function rever(g){
@@ -45,15 +47,15 @@ function rever(g){
 }
 function irPara(i){
   const a=aberto;a.i=i=Math.max(0,Math.min(a.hist.length,i));
-  X.ctl={human:()=>false,check:()=>false,after(){},who:s=>a.g.mode==='ai'?(s===a.g.me?'Você':'Computador'):X.NAME[s],
+  X.ctl={human:()=>false,check:()=>false,after(){},who:s=>a.g.mode!=='2p'?(s===a.g.me?'Você':a.g.mode==='ai'?'Computador':'Adversário'):X.NAME[s],
     status:()=>['Revendo a partida',a.i?'Lance '+a.i+' de '+a.hist.length+': '+a.hist[a.i-1].s:'Posição inicial, '+a.hist.length+' lances pela frente.']};
-  X.set({pos:i<a.hist.length?a.hist[i].before:a.fim,hist:a.hist.slice(0,i),keys:a.keys.slice(0,i+1),over:null,flip:a.g.mode==='ai'&&a.g.me==='b'});
+  X.set({pos:i<a.hist.length?a.hist[i].before:a.fim,hist:a.hist.slice(0,i),keys:a.keys.slice(0,i+1),over:null,flip:a.g.mode!=='2p'&&a.g.me==='b'});
   pintaHx();
 }
 function pgn(a){
   const g=a.g,d=new Date(g.id),dois=n=>String(n).padStart(2,'0'),EN={R:'K',D:'Q',T:'R',C:'N'};
-  const res=!g.res?'*':g.res.t!=='mate'?'1/2-1/2':g.res.w==='w'?'1-0':'0-1';
-  const nome=s=>g.mode==='ai'?(s===g.me?'Jogador':'Computador ('+NIV[g.lvl]+')'):(s==='w'?'Brancas':'Pretas');
+  const res=!g.res?'*':!g.res.w?'1/2-1/2':g.res.w==='w'?'1-0':'0-1';
+  const nome=s=>g.mode==='ai'?(s===g.me?'Jogador':'Computador ('+NIV[g.lvl]+')'):g.mode==='online'?(s===g.me?'Jogador':'Adversário'):(s==='w'?'Brancas':'Pretas');
   const tags={Event:'Wako Chess',Site:'https://wakochess.com.br',Date:d.getFullYear()+'.'+dois(d.getMonth()+1)+'.'+dois(d.getDate()),Round:'-',White:nome('w'),Black:nome('b'),Result:res};
   const lances=a.hist.map((h,i)=>(i%2?'':(i/2+1)+'. ')+h.s.replace(/[RDTC]/g,c=>EN[c])).join(' ');
   return Object.entries(tags).map(([k,v])=>'['+k+' "'+v+'"]').join('\n')+'\n\n'+lances+' '+res+'\n';
