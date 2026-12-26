@@ -466,8 +466,9 @@ AMB.agua=(()=>{
   let bub=[],fish=[],snow=[],rip=[],nextSchool=1.2,acc=0;
   // batalha final: clipes que começam no quadro 0 do loop; os dois nadam dos cantos até o meio do tabuleiro (w: tubarão vence, b: polvo vence)
   const CLIP={};let VB=null;
-  function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/agua/final-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;v.load();return CLIP[k]=v}
+  function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/agua/final2-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;v.load();return CLIP[k]=v}
   function battle(o){const win=o.t==='mate'?o.w:null,v=win&&clip(win);if(!v||v.error||v.readyState<2)return BEAST.battle(o);
+    const st=$('stage'),q=st.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight)st.scrollIntoView({block:'center',behavior:'smooth'});   // a batalha nunca fica escondida pela rolagem da página
     return new Promise(res=>{VB={v,res,win,a:0,ph:'wait',last:1e9,t:0}})}
   function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
   // a câmera chega um pouco mais perto do meio enquanto os dois se aproximam (no celular o ataque fica grande e inteiro)
