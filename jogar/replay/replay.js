@@ -54,7 +54,7 @@ function roteiro(j){
 /* ---------- desenho ---------- */
 const caixa=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
 // ícone com contorno, para não sumir no fundo escuro
-const selo=(c,im,x,y,l)=>{c.drawImage(im,x,y,l,l);c.strokeStyle='rgba(244,239,228,.4)';c.lineWidth=Math.max(2,l*.018);caixa(c,x,y,l,l,l*.233);c.stroke()};
+const selo=(c,im,x,y,l)=>{c.save();c.beginPath();c.arc(x+l/2,y+l/2,l/2,0,7);c.clip();c.drawImage(im,x,y,l,l);c.restore();c.strokeStyle='rgba(244,239,228,.4)';c.lineWidth=Math.max(2,l*.018);c.beginPath();c.arc(x+l/2,y+l/2,l/2,0,7);c.stroke()};
 const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const imagem=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
 function pintor(j,logo){
@@ -70,7 +70,7 @@ function pintor(j,logo){
   const bw=B.bg.height*9/16;m.imageSmoothingQuality='high';m.drawImage(B.bg,(B.bg.width-bw)/2,0,bw,B.bg.height,0,0,27,48);
   f.imageSmoothingQuality='high';f.drawImage(mini,0,0,W,H);
   let g=f.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(8,18,18,.93)');g.addColorStop(.52,'rgba(8,18,18,.86)');g.addColorStop(1,'rgba(8,18,18,.72)');f.fillStyle=g;f.fillRect(0,0,W,H);
-  if(logo)selo(f,logo,W/2-196,84,76);
+  if(logo)selo(f,logo,W/2-210,78,92);
   f.fillStyle=COR.claro;f.font='700 52px Fraunces, Georgia, serif';f.textBaseline='middle';f.fillText('Wako Chess',W/2-94,124);
   const[tab,t]=tela(Math.round(tw),th);
   const PY=190,PH=820,[pn,p]=tela(W,PH);
@@ -176,7 +176,7 @@ async function gravar(j,anda,vivo){
   for(const[a,b,cs]of[[1080,1920,['avc']],[720,1280,['avc']],[1080,1920,['hevc','vp9','av1']],[720,1280,['vp9','av1']]]){codec=await MB.getFirstEncodableVideoCodec(cs,{width:a,height:b,quality:q});if(codec){w=a;h=b;break}}
   if(!codec)throw new Aviso('Este aparelho não consegue gravar vídeo pelo navegador. Tente em outro aparelho.');
   await X.loadBoard(j.board);
-  const[logo]=await Promise.all([imagem('../brand/icon.svg'),...['700 60px Fraunces','600 40px Figtree'].map(f=>document.fonts.load(f).catch(()=>{}))]);
+  const[logo]=await Promise.all([imagem('icons/icon-512.png'),...['700 60px Fraunces','600 40px Figtree'].map(f=>document.fonts.load(f).catch(()=>{}))]);
   const r=roteiro(j),pinta=pintor(j,logo),[cv,c]=tela(w,h);c.scale(w/W,h/H);
   // clipes
   for(const x of r.cenas)if(x.url){
