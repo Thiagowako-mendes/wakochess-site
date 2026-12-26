@@ -464,25 +464,29 @@ AMB.agua=(()=>{
   const PAL=[['44,86,120','170,214,236','90,150,190'],['30,70,92','120,200,210','60,140,160'],['58,74,110','190,205,230','110,130,175'],['22,52,84','95,170,215','40,110,160']];
   const CORAL=[[120,560],[250,520],[90,760],[200,950],[150,250],[300,300],[1760,600],[1640,520],[1850,880],[1700,960],[1720,280],[1600,300]];
   let bub=[],fish=[],snow=[],rip=[],nextSchool=1.2,acc=0;
-  // final battle = Kling clips that start on the loop's own frame (w: shark wins, b: octopus wins)
+  // batalha final: clipes que começam no quadro 0 do loop; os dois nadam dos cantos até o meio do tabuleiro (w: tubarão vence, b: polvo vence)
   const CLIP={};let VB=null;
-  function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/agua/batalha-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;v.load();return CLIP[k]=v}
+  function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/agua/final-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;v.load();return CLIP[k]=v}
   function battle(o){const win=o.t==='mate'?o.w:null,v=win&&clip(win);if(!v||v.error||v.readyState<2)return BEAST.battle(o);
     return new Promise(res=>{VB={v,res,win,a:0,ph:'wait',last:1e9,t:0}})}
   function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  // a câmera chega um pouco mais perto do meio enquanto os dois se aproximam (no celular o ataque fica grande e inteiro)
+  function vbCam(ct){const B=IMG[S.board].bg,k=eio(Math.max(0,Math.min(1,(ct-1.3)/1.9))),w=home.w*.76,h=home.h*.76,z=clampV({x:B.width*.505-w/2,y:B.height*.49-h/2,w,h});for(const p of['x','y','w','h'])view[p]=home[p]+(z[p]-home[p])*k}
+  function vbFim(){const r=VB.res;VB=null;Object.assign(view,home);r()}
   function vbTxt(str,y,size,col,plain){cx.save();cx.font=(plain?'600 ':'800 ')+Math.round(size)+'px '+(plain?'Figtree, sans-serif':getComputedStyle(document.querySelector('header h1')||document.body).fontFamily);cx.textAlign='center';cx.textBaseline='middle';cx.shadowColor='rgba(0,0,0,.85)';cx.shadowBlur=size*.4;cx.fillStyle=col;cx.fillText(str,cv.width/2,y);cx.restore()}
   function vbTop(dt){const B=IMG[S.board],bg=B&&B.vid,v=VB.v;
     if(VB.ph==='wait'){VB.t+=dt;const ct=bg?bg.currentTime:0,rem=bg&&bg.duration?bg.duration-ct:0;
       if(!bg||bg.paused||ct<VB.last-1||rem<.12)vbStart(false);else if(rem>2.6||VB.t>3)vbStart(true);VB.last=ct}
     if(VB.ph==='wait')return;
     if(VB.fade)VB.a=Math.min(1,VB.a+dt/.8);
+    vbCam(VB.ph==='end'?99:v.currentTime);
     const W=cv.width,s=W/view.w;cx.save();cx.globalAlpha=VB.a;if(v.readyState>=2)cx.drawImage(v,-view.x*s,-view.y*s,B.bg.width*s,B.bg.height*s);cx.restore();
     if(VB.ph==='play'&&(v.ended||(v.duration&&v.currentTime>=v.duration-.05))){VB.ph='end';VB.t=0}
     if(VB.ph==='end'){VB.t+=dt;const H=cv.height,u=Math.min(W,H*1.6),a=Math.min(1,VB.t*2);
       cx.fillStyle='rgba(2,10,18,'+(.35*a)+')';cx.fillRect(0,0,W,H);
       vbTxt((NAME[VB.win]+' vencem!').toUpperCase(),H*.2,u*.07,'rgba(255,240,215,'+a+')');
-      vbTxt(VB.win==='w'?'O tubarão das brancas atravessa o tabuleiro e devora o polvo':'O polvo das sombras atravessa o tabuleiro e agarra o tubarão',H*.85,u*.026,'rgba(225,240,250,'+a+')',1);
-      if(VB.t>2.2){const r=VB.res;VB=null;r()}}}
+      vbTxt(VB.win==='w'?'O tubarão das brancas nada até o meio e devora o polvo':'O polvo das pretas avança até o meio e agarra o tubarão',H*.85,Math.max(u*.026,11.5*Math.min(devicePixelRatio||1,2)),'rgba(225,240,250,'+a+')',1);
+      if(VB.t>2.2)vbFim()}}
   function init(){clip('w');clip('b');for(let i=0;i<(RM?25:70);i++)snow.push({x:rnd(0,VW),y:rnd(0,VH),z:rnd(.4,1),ph:rnd(0,6.3)})}
   function school(){const L=LANES[Math.random()*2|0],down=Math.random()<.5,n=Math.round(rnd(4,8)),x0=rnd(L[0]+40,L[1]-40),sp=rnd(55,90),sz=rnd(22,34),col=PAL[Math.random()*PAL.length|0],drift=rnd(-.25,.25);
     for(let i=0;i<n;i++)fish.push({x:x0+rnd(-45,45),y:down?-40-i*22-rnd(0,60):VH+40+i*22+rnd(0,60),vy:down?1:-1,vx:drift,sp:sp*rnd(.9,1.1),sz:sz*rnd(.8,1.15),ph:rnd(0,6.3),col,L})}
@@ -519,7 +523,7 @@ AMB.agua=(()=>{
   function tap(i){land(i,false)}
   function choque(x,y,f){for(const m of[3.2,5.5])rip.push({i:-1,x,y,w:80,h:62,m:m*f,t:m>4?-.12:0,d:1.5});for(let k=0;k<16*f;k++)bubble(x+rnd(-150,150),y+rnd(-20,25),Math.random()<.45);for(const q of fish){q.sp*=1.5}}
   function brota(x,y,w,h){rip.push({i:-1,x,y,w:w*.5,h:h*.5,m:2.2,t:0,d:1.2});for(let k=0;k<12;k++)bubble(x+rnd(-w*.4,w*.4),y+rnd(-12,12),Math.random()<.4)}
-  return{init,under,over,land,tap,choque,brota,battle,seek:t=>BEAST.seek(t),stop:()=>{if(VB){VB.v.pause();const r=VB.res;VB=null;r()}else BEAST.stop()},top:dt=>{if(VB)vbTop(dt);else BEAST.top(dt)},get busy(){return BEAST.busy||!!VB},get rip(){return rip},last:'rgba(120,230,255,.22)'};
+  return{init,under,over,land,tap,choque,brota,battle,seek:t=>BEAST.seek(t),stop:()=>{if(VB){VB.v.pause();vbFim()}else BEAST.stop()},top:dt=>{if(VB)vbTop(dt);else BEAST.top(dt)},get busy(){return BEAST.busy||!!VB},get rip(){return rip},last:'rgba(120,230,255,.22)'};
 })();
 
 function drawSprite(img,meta,x,y,scale,alpha,lift){if(!img)return;const s=scale;const w=meta.w*s,h=meta.h*s;cx.globalAlpha=alpha;cx.drawImage(img,x-meta.ax*s,y-meta.ay*s-lift,w,h);cx.globalAlpha=1}
