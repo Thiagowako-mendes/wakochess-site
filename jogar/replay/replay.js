@@ -16,7 +16,7 @@ function duelos(j){
     const m=h.m;if(!m.cap)return;
     const a=h.before.b[m.f],v=h.before.b[m.ep?(branca(a)?m.t+8:m.t-8):m.t];if(!v||!c.duel[lado(a)])return;
     const va=VAL[a.toLowerCase()],vv=VAL[v.toLowerCase()];
-    l.push({i,a,v,par:a+v,url:'boards/'+j.board+'/duelos'+(branca(a)?'':'-pretas')+'/'+NOME[a.toLowerCase()]+'_x_'+NOME[v.toLowerCase()],
+    l.push({i,a,v,par:a+v,url:'boards/'+X.lutas(j.board)+'/duelos'+(branca(a)?'':'-pretas')+'/'+NOME[a.toLowerCase()]+'_x_'+NOME[v.toLowerCase()],
       // vale mais: capturar peça forte com peça fraca, ser captura de quem está compartilhando e estar perto do fim
       nota:vv+Math.max(0,vv-va)*.6+(j.me&&lado(a)===j.me?2:0)+i/j.hist.length*1.5});
   });
@@ -30,7 +30,7 @@ function duelos(j){
 function clipeMate(j){
   const c=X.CLIPES[j.board],o=j.over;if(!c||!o||o.t!=='mate'||!c.mate[o.w]||!j.hist.length)return null;
   const p=j.fim.b[j.hist[j.hist.length-1].m.t],t=p&&p.toLowerCase();
-  return!t||t==='k'?null:'boards/'+j.board+'/mate'+(o.w==='w'?'':'-pretas')+'/'+NOME[t];
+  return!t||t==='k'?null:'boards/'+X.lutas(j.board)+'/mate'+(o.w==='w'?'':'-pretas')+'/'+NOME[t];
 }
 const pode=j=>!!(j&&j.over&&j.hist.length&&(duelos(j).length||clipeMate(j)));
 function textos(j){
