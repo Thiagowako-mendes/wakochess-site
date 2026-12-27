@@ -1,0 +1,248 @@
+// Wako Chess: partida on-line com um amigo, por link e sem cadastro.
+// O servidor (supabase/functions/sala) é o juiz; aqui só mostramos o estado que ele devolve.
+{
+const CFG=window.WAKO_ONLINE||{},J=window.WakoJogo,$=id=>document.getElementById(id);
+if(J&&CFG.url){
+const PASTA=new URL('.',document.currentScript.src).href;
+const COR={w:'brancas',b:'pretas'},opp=c=>c==='w'?'b':'w';
+const EMOJIS=['👍','👏','😮','😅','🔥','🤝'];
+const ERROS={nao_existe:'Essa sala não existe mais. Confira o código ou crie uma sala nova.',cheia:'Essa sala já tem dois jogadores.',nao_participa:'Você não está nessa sala.',muitas_salas:'Muitas salas criadas em pouco tempo. Tente de novo daqui a uma hora.',espere_para_propor:'Você já propôs empate. Faça um lance antes de propor de novo.',rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.'};
+const el=(tag,props,...filhos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...filhos);return e};
+
+let E=null;            // último estado vindo do servidor
+let desvio=0;          // relógio do servidor menos o do aparelho
+let partida=0,enviando=0,rodando=false,semRede=false,ligado=false,canal=null,rt=null;
+let sumiu=0,pediuAusente=0,puxandoTempo=0,confirmar=0,aviso='',avisoAte=0,entrando=false,geracao=0;
+const esc={ritmo:'10+5',cor:'s'};
+
+/* ---------- identidade: uma chave secreta por aparelho ---------- */
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+let chaveMem='';
+function chave(){try{let c=localStorage.getItem('wako-online');if(!c){c=uuid();localStorage.setItem('wako-online',c)}return c}catch(e){return chaveMem=chaveMem||uuid()}}
+
+/* ---------- conversa com o servidor ---------- */
+async function pedir(acao,d){
+  const t0=Date.now(),corta=new AbortController(),t=setTimeout(()=>corta.abort(),10000);let r,o;
+  try{r=await fetch(CFG.url+'/functions/v1/sala',{method:'POST',signal:corta.signal,headers:{'Content-Type':'application/json',apikey:CFG.chave},body:JSON.stringify({acao,chave:chave(),codigo:E&&E.codigo,...d})});o=await r.json()}
+  catch(e){throw Object.assign(new Error('rede'),{cod:'rede'})}finally{clearTimeout(t)}
+  if(!r.ok)throw Object.assign(new Error(o.erro),{cod:!o.erro||o.erro==='falha'?'rede':o.erro});
+  o.recebido=Date.now();o.desvio=o.agora-(t0+o.recebido)/2;return o;
+}
+function receber(o,g){
+  if(g!==undefined&&g!==geracao)return;
+  semRede=false;
+  if(E&&E.codigo===o.codigo&&o.versao<E.versao)return;
+  const antes=E;E=o;desvio=o.desvio;
+  if(antes&&antes.status==='esperando'&&o.status==='jogando')comecou();
+  if(!o.aus[opp(o.cor)])pediuAusente=pediuAusente&&Date.now()-pediuAusente<10000?pediuAusente:0;
+  J.atualizar();acertar();
+}
+async function puxar(){if(!E)return;const g=geracao;try{receber(await pedir('estado'),g)}catch(e){falhou(e,g)}}
+function falhou(e,g){if(g!==geracao)return;if(e.cod==='rede'){semRede=true;pintar()}else if(e.cod==='nao_existe'||e.cod==='nao_participa'){avisar(ERROS[e.cod]);sair()}else avisar(ERROS[e.cod]||'')}
+async function agir(acao,d){const g=geracao;try{receber(await pedir(acao,d),g)}catch(e){if(g!==geracao)return;if(e.cod==='rede')avisar(ERROS.rede);falhou(e,g)}}
+function avisar(t){if(!t)return;aviso=t;avisoAte=Date.now()+6000;pintar()}
+
+/* ---------- tempo real: só avisa que algo mudou e quem está presente ---------- */
+// identifica o aparelho na presença sem revelar a chave secreta
+const apelido=async()=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('presenca|'+E.canal+'|'+chave())))].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('');
+let carregando=null;
+const carregarRT=()=>carregando=carregando||new Promise((ok,erro)=>{document.head.append(el('script',{src:PASTA+'realtime.js',onload:ok,onerror:()=>{carregando=null;erro()}}))});
+async function escutar(){
+  const g=geracao;try{await carregarRT()}catch(e){return}
+  if(g!==geracao||!E||canal)return;
+  const eu=await apelido();if(g!==geracao||canal)return;
+  rt=rt||new WakoRT.RealtimeClient(CFG.url.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:CFG.chave}});
+  const c=canal=rt.channel('sala:'+E.canal,{config:{presence:{key:eu},broadcast:{self:false}}});c.minhaChave=eu;
+  c.on('broadcast',{event:'mudou'},m=>{if(E&&!(m.payload.versao<=E.versao))puxar()})
+   .on('broadcast',{event:'emoji'},m=>{const p=m.payload||{};if(E&&EMOJIS.includes(p.e))mostrarEmoji(p.e,false)})
+   .on('presence',{event:'sync'},()=>pintar())
+   .subscribe(s=>{if(c!==canal)return;ligado=s==='SUBSCRIBED';if(ligado){c.track({cor:E.cor,partida:E.partida});puxar()}else pintar()});
+}
+function calar(){if(canal){const c=canal;canal=null;try{rt.removeChannel(c)}catch(e){}}ligado=false}
+// as cores trocam na revanche, então a presença conta aparelhos diferentes do meu
+function amigoPresente(){return!!canal&&Object.keys(canal.presenceState()).some(k=>k!==canal.minhaChave)}
+
+/* ---------- pôr o tabuleiro igual ao servidor ---------- */
+async function acertar(){
+  if(rodando)return;rodando=true;
+  try{for(;;){
+    const e=E;if(!e||e.status==='esperando'||!e.lances)break;
+    if(e.partida!==partida){partida=e.partida;enviando=0;J.identificar(e.codigo+'#'+e.partida,e.cor);await J.usarSala(e);J.repor(e.lances);continue}
+    if(J.ocupado){if(e.status==='fim')J.soltarPromo();await new Promise(r=>setTimeout(r,80));continue}
+    const meus=J.lances(),n=meus.length,srv=e.lances;
+    const igual=meus.slice(0,srv.length).every((t,i)=>t===srv[i]);
+    if(!igual||(n>srv.length&&(!enviando||e.status==='fim'))){J.repor(srv);continue}
+    if(n<srv.length){if(srv.length-n>2)J.repor(srv.slice(0,-1));if(!await J.jogar(srv[J.lances().length]))J.repor(srv);continue}
+    if(e.fim&&!J.over&&n===srv.length)J.encerrar(e.fim);
+    break;
+  }}finally{rodando=false}
+  pintar();
+}
+async function enviar(m){
+  const g=geracao,p=E.partida,n=E.lances.length,lance=J.lanceTxt(m),id=enviando=Date.now()+Math.random();
+  for(let i=0;g===geracao&&E.partida===p&&enviando===id;i++){
+    try{const o=await pedir('lance',{lance,n,partida:p});if(enviando===id)enviando=0;receber(o,g);return}
+    catch(e){
+      if(e.cod!=='rede'){if(enviando===id)enviando=0;return puxar().then(acertar)}
+      semRede=true;pintar();await new Promise(r=>setTimeout(r,Math.min(5000,600*(i+1))));
+      if(E&&E.status==='fim'){enviando=0;acertar();return}
+    }
+  }
+}
+
+/* ---------- entrar, criar e sair ---------- */
+const link=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('sala',E.codigo);return u.href};
+const naBarra=c=>{const u=new URL(location.href);c?u.searchParams.set('sala',c):u.searchParams.delete('sala');history.replaceState(null,'',u)};
+const convite=()=>'Te desafio para uma partida de xadrez no Wako Chess! Entre por aqui: '+link();
+async function abrir(acao,d){
+  if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;aviso='';J.definirModo('online');pintar();
+  try{const o=await pedir(acao,d);if(g!==geracao)return;entrando=false;naBarra(o.codigo);receber(o);if(o.status==='jogando')comecou();escutar()}
+  catch(e){if(g!==geracao)return;entrando=false;if(e.cod!=='rede')naBarra(null);avisar(ERROS[e.cod]||'Não deu para abrir a sala. Tente de novo.')}
+}
+const criar=()=>abrir('criar',{ritmo:esc.ritmo,cor:esc.cor,duelo:J.duelo,cenario:J.cenario});
+const entrar=c=>abrir('entrar',{codigo:c});
+function comecou(){J.som(660,.12);setTimeout(()=>J.som(990,.2),130)}
+async function sair(){
+  geracao++;calar();E=null;partida=0;enviando=0;entrando=false;sumiu=pediuAusente=0;naBarra(null);
+  J.identificar(null);await J.soltarSala();J.novo();
+}
+function clicarDesistir(){
+  if(Date.now()-confirmar>4000){confirmar=Date.now();pintar();return}
+  confirmar=0;agir('desistir');
+}
+async function compartilhar(){
+  const f=E&&E.fim,l=J.notacao();let t='Partida no Wako Chess';
+  if(f)t+=': '+(f.w?'vitória das '+COR[f.w]:'empate')+' em '+Math.ceil(l.length/2)+' lances';
+  let s='';l.forEach((x,i)=>{s+=(i%2?' ':(i?' ':'')+(i/2+1)+'. ')+x});
+  const url=new URL('..',PASTA+'../').href.replace(/jogar\/$/,'');
+  dividir(t+'.\n\n'+s+'\n\n'+url);
+}
+async function dividir(texto){
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text:texto});return}catch(e){if(e.name==='AbortError')return}}
+  avisar(await copiar(texto)?'Copiado. É só colar na conversa.':'Não deu para copiar neste navegador.');
+}
+async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=el('textarea',{value:t});document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}}
+
+/* ---------- emojis ---------- */
+let ultimoEmoji=0;
+function mandarEmoji(e){if(!ligado||Date.now()-ultimoEmoji<900)return;ultimoEmoji=Date.now();canal.send({type:'broadcast',event:'emoji',payload:{e}});mostrarEmoji(e,true)}
+function mostrarEmoji(e,meu){const s=el('span',{className:'on-emoji '+(meu?'meu':'dele'),textContent:e});$('stage').append(s);setTimeout(()=>s.remove(),2600)}
+
+/* ---------- textos ---------- */
+function textoFim(o){
+  const eu=E&&E.cor,v=o.w===eu;
+  const T={mate:['Xeque-mate!',v?'Você venceu a partida.':'Seu adversário venceu desta vez.'],desistencia:[v?'Você venceu!':'Você desistiu',v?'Seu adversário desistiu.':'A vitória ficou com o adversário.'],tempo:[v?'Você venceu!':'Seu tempo acabou',v?'O tempo do adversário acabou.':'A vitória ficou com o adversário.'],abandono:[v?'Você venceu!':'Partida encerrada',v?'O adversário saiu e não voltou em 60 segundos.':'Você ficou mais de 60 segundos fora da partida.'],
+    tempo_empate:['Empate','O tempo acabou, mas o outro lado só tem o rei e não pode dar mate.'],acordo:['Empate','Vocês dois concordaram com o empate.'],stale:['Empate','Afogamento: o lado da vez não tem lance legal.'],'50':['Empate','Regra dos 50 lances sem captura ou movimento de peão.'],rep:['Empate','A mesma posição se repetiu três vezes.'],mat:['Empate','Não há material suficiente para dar mate.']};
+  return T[o.t]||['Fim de partida',''];
+}
+function textoVez(x){
+  if(entrando)return['Abrindo a sala…',''];
+  if(!E)return['Jogar on-line','Crie uma sala ou entre com um código.'];
+  if(E.status==='esperando')return['Esperando seu amigo','Mande o link e deixe esta página aberta.'];
+  if(x.over){const[t,p]=textoFim(x.over);return[t,p]}
+  if(x.busy)return['Em movimento',''];
+  const minha=vezDe()===E.cor;
+  return[minha?'Sua vez':'Vez do adversário',minha&&x.xeque?'Xeque! Proteja o rei.':x.ultimo?'Último lance: '+x.ultimo:'O relógio começa depois do primeiro lance de cada um.'];
+}
+const vezDe=()=>(E.lances.length+(enviando?1:0))%2?'b':'w';
+
+/* ---------- relógio ---------- */
+const srv=()=>Date.now()+desvio;
+function resta(c){let r=E.rel[c];if(E.status==='jogando'&&E.em&&c===vezDe()&&!enviando)r-=Math.max(0,srv()-E.em);return Math.max(0,r)}
+const rel=ms=>{const s=Math.ceil(ms/1000);return ms<10000?(Math.floor(ms/100)/10).toFixed(1).replace('.',','):Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const relogios=['topBar','botBar'].map(id=>{const s=el('span',{className:'clk',hidden:true});$(id).append(s);return s});
+function pintarRelogio(){
+  const tem=J.modo==='online'&&E&&E.rel&&E.status!=='esperando',cima=J.virado?'w':'b';
+  relogios.forEach((s,i)=>{s.hidden=!tem;if(!tem)return;const c=i?opp(cima):cima,r=resta(c),corre=E.status==='jogando'&&E.em&&c===vezDe()&&!enviando;
+    s.textContent=rel(r);s.classList.toggle('corre',!!corre&&srv()>=E.em);s.classList.toggle('pausa',!!corre&&srv()<E.em);s.classList.toggle('pouco',corre&&r<20000)});
+}
+
+/* ---------- telas ---------- */
+const botao=(t,f,ghost)=>el('button',{type:'button',textContent:t,onclick:f,className:ghost?'ghost':''});
+function segmento(k,itens){const d=el('div',{className:'seg wrap'});for(const[v,t]of itens){const b=el('button',{type:'button',textContent:t,onclick:()=>{esc[k]=v;for(const x of d.children)x.setAttribute('aria-pressed',String(x===b))}});b.setAttribute('aria-pressed',String(esc[k]===v));d.append(b)}return d}
+{ // opções no painel
+  const cod=el('input',{id:'onCod',placeholder:'WK-7F3QX',maxLength:12,autocomplete:'off',spellcheck:false});cod.setAttribute('autocapitalize','characters');cod.setAttribute('aria-label','Código da sala');
+  const f=el('form',{className:'on-cod'},cod,el('button',{textContent:'Entrar'}));f.onsubmit=e=>{e.preventDefault();if(cod.value.trim())entrar(cod.value)};
+  $('onOpts').append(el('label',{textContent:'Tempo para cada um'}),segmento('ritmo',[['5+0','5 min'],['10+5','10 min + 5 s'],['15+10','15 min + 10 s'],['livre','Sem relógio']]),
+    el('label',{textContent:'Você joga com'}),segmento('cor',[['w','Brancas'],['s','Sorteio'],['b','Pretas']]),
+    Object.assign(botao('Criar sala e chamar um amigo',criar),{id:'onCriar',className:'big'}),
+    el('p',{className:'note',textContent:'A sala usa o cenário e o estilo de partida escolhidos aqui. Ninguém precisa de cadastro.'}),
+    el('label',{className:'on-ou',textContent:'Recebeu um código?',htmlFor:'onCod'}),f);
+}
+const bEmojis=el('div',{className:'on-emojis'},...EMOJIS.map(e=>{const b=botao(e,()=>mandarEmoji(e),true);b.setAttribute('aria-label','Mandar '+e);return b}));
+const bEmpate=botao('Propor empate',()=>agir('empate'),true),bDesistir=botao('Desistir',clicarDesistir,true),bNova=botao('Sair da sala',sair,true),pAviso=el('p',{className:'on-aviso'});
+pAviso.setAttribute('role','status');
+$('onBar').append(pAviso,el('div',{className:'on-linha'},bEmojis,bEmpate,bDesistir,bNova));
+$('shareB').onclick=compartilhar;
+
+let cartao='';
+function mostrarCartao(tipo,montar){
+  if(tipo!==cartao){cartao=tipo;$('onCard').replaceChildren(...(tipo?montar():[]))}
+  $('onOv').hidden=!tipo;
+}
+function cartaoEspera(){
+  const zap=el('a',{className:'on-zap',textContent:'Mandar no WhatsApp',href:'https://wa.me/?text='+encodeURIComponent(convite()),target:'_blank',rel:'noopener'});
+  const bC=botao('Copiar link',async()=>{bC.textContent=await copiar(link())?'Link copiado':'Copie o código acima';setTimeout(()=>bC.textContent='Copiar link',2500)},true);
+  return[el('h2',{textContent:'Sala criada'}),el('p',{textContent:'Mande o link para o seu amigo. A partida começa quando ele abrir.'}),el('div',{className:'on-codigo',textContent:E.codigo}),el('div',{className:'on-botoes'},zap,bC,botao('Cancelar',()=>{agirCancelar()},true))];
+}
+function agirCancelar(){pedir('desistir').catch(()=>{});sair()}
+function pintar(){
+  const on=J.modo==='online',jog=on&&E&&E.status==='jogando',naSala=on&&(!!E||entrando),agora=Date.now();
+  $('onOpts').hidden=!on||naSala;$('newG').hidden=on;$('newG').parentElement.querySelector('.tools').hidden=on;
+  for(const id of['modeSeg','thSeg','duelSeg','tabSeg'])$(id).inert=naSala;
+  document.body.classList.toggle('on-sala',naSala);
+  // cartões sobre o tabuleiro
+  if(!on)mostrarCartao('');
+  else if(entrando)mostrarCartao('entrando',()=>[el('h2',{textContent:'Abrindo a sala…'})]);
+  else if(E&&E.status==='esperando')mostrarCartao('espera'+E.codigo,cartaoEspera);
+  else if(jog&&E.empate===opp(E.cor))mostrarCartao('empate',()=>[el('h2',{textContent:'Empate?'}),el('p',{textContent:'Seu adversário está propondo empate.'}),el('div',{className:'row'},botao('Aceitar',()=>agir('empate')),botao('Continuar jogando',()=>agir('recusar'),true))]);
+  else mostrarCartao('');
+  // barra da partida
+  const partidaOn=on&&E&&E.status!=='esperando';
+  let t='',grave=false;
+  if(on){
+    if(partidaOn&&(semRede||!navigator.onLine)&&jog){t='Sem conexão. Tentando voltar para a partida…';grave=true}
+    else if(jog&&E.aus[opp(E.cor)]){t='O adversário caiu. Esperando ele voltar ('+Math.max(0,Math.ceil((60000-(srv()-E.aus[opp(E.cor)]))/1000))+' s)';grave=true}
+    else if(agora<avisoAte)t=aviso;
+    else if(jog&&E.empate===E.cor)t='Você propôs empate. Esperando a resposta.';
+    else if(jog&&E.em&&srv()<E.em-600)t='Relógio parado durante o confronto.';
+    else if(E&&E.status==='fim'&&E.revanche===opp(E.cor))t='Seu adversário quer revanche!';
+    else if(E&&E.status==='fim'&&E.revanche===E.cor)t='Esperando o adversário aceitar a revanche.';
+  }
+  if(pAviso.textContent!==t)pAviso.textContent=t;pAviso.classList.toggle('grave',grave);pAviso.hidden=!t;
+  $('onBar').hidden=!on||!(partidaOn||t);$('onBar').lastChild.hidden=!partidaOn;
+  bEmpate.hidden=bDesistir.hidden=!jog;bNova.hidden=!partidaOn||jog;
+  bEmpate.disabled=!jog||E.lances.length<2||E.empate===E.cor;
+  bDesistir.textContent=agora-confirmar<4000?'Confirmar desistência':'Desistir';
+  for(const b of bEmojis.children)b.disabled=!ligado;
+  $('shareB').hidden=!partidaOn;$('again').textContent=!on?'Jogar de novo':E&&E.revanche===opp(E.cor)?'Aceitar revanche':E&&E.revanche===E.cor?'Esperando…':'Revanche';
+  $('again').disabled=!!(on&&E&&E.revanche===E.cor);
+  document.title=(jog&&!J.over&&vezDe()===E.cor?'Sua vez · ':'')+'Wako Chess';
+  pintarRelogio();
+}
+
+/* ---------- batida: relógio, quedas e reconexão ---------- */
+let ultimaPuxada=0;
+setInterval(()=>{
+  if(J.modo!=='online'||!E)return;
+  pintar();
+  const t=Date.now(),jog=E.status==='jogando';
+  // sem o aviso em tempo real, pergunta de vez em quando; com ele, só por segurança
+  if(t-ultimaPuxada>(ligado&&!semRede?25000:3000)&&!enviando&&(jog||!ligado||semRede)){ultimaPuxada=t;puxar()}
+  if(!jog)return;
+  if(E.rel&&E.em&&!enviando&&resta(vezDe())<=0&&t-puxandoTempo>1500){puxandoTempo=t;puxar()}
+  if(ligado&&E.lances.length>=2){
+    if(amigoPresente())sumiu=0;
+    else{sumiu=sumiu||t;const a=E.aus[opp(E.cor)];
+      if(t-sumiu>5000&&(a?srv()-a>=60000&&t-pediuAusente>1500:t-pediuAusente>10000)){pediuAusente=t;agir('ausente')}}
+  }
+},250);
+addEventListener('online',()=>puxar());addEventListener('offline',()=>pintar());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E)puxar()});
+
+J.ligar({get cor(){return E&&E.status!=='esperando'?E.cor:null},enviar,pintar,textoFim,textoVez,
+  revanche(){agir('revanche')},
+  iniciar(){const c=new URLSearchParams(location.search).get('sala');if(c)entrar(c)}});
+window.__online={get estado(){return E},get ligado(){return ligado}};
+}
+}
