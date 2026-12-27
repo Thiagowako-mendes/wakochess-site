@@ -10,7 +10,7 @@ function lista(b){
   for(const i of document.querySelectorAll('#thSeg img'))l.push(i.getAttribute('src'));
   if(X.temClipes(b)){
     const u='boards/'+X.lutas(b)+'/';
-    if(X.temFundo(b))l.push(d+'loop'+ext);if(X.temFinal(b))l.push(d+'final-w'+ext,d+'final-b'+ext);
+    if(X.temFundo(b))l.push(d+'loop'+ext);if(X.temFinal(b))l.push(d+X.temFinal(b)+'-w'+ext,d+X.temFinal(b)+'-b'+ext);
     for(const s of['','-pretas'])for(const a of P){if(a!=='rei')l.push(u+'mate'+s+'/'+a+ext);for(const v of P)if(v!=='rei')l.push(X.noTabuleiro(b)?u+'tabuleiro/'+(s?'b_':'w_')+a+'_x_'+v+'.mp4':u+'duelos'+s+'/'+a+'_x_'+v+ext)}
   }
   return l;
