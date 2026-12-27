@@ -469,7 +469,7 @@ function setAmb(){if(AM&&AM.stop)AM.stop();AM=AMB[S.board]||null;if(AM&&AM.init&
 function rnd(a,b){return a+Math.random()*(b-a)}
 // batalha final em vídeo: boards/<arena>/<nome do arquivo>-<w|b>.mp4 (w: brancas vencem, b: pretas vencem), começando no quadro 0 do loop.
 // COM_FINAL diz o nome do arquivo em cada cenário (nome novo a cada troca, para não vir o antigo do cache); sub é a frase de cada desfecho; reserva é a batalha usada se o vídeo falhar.
-const COM_FINAL={agua:'final3'};
+const COM_FINAL={agua:'final'};
 function finalDe(nome,sub,reserva){
   const CLIP={};let VB=null;
   function clip(k){if(CLIP[k]||RM||!COM_FINAL[nome])return CLIP[k];const v=document.createElement('video');let src='boards/'+nome+'/'+COM_FINAL[nome]+'-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;v.load();return CLIP[k]=v}
