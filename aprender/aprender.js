@@ -88,7 +88,7 @@ function abre(k){
   monta();
   $('passoTxt').textContent='Passo '+(k+1)+' de '+L.passos.length;
   $('pontos').innerHTML=L.passos.map((_,i)=>'<i'+(i<=k?' class="f"':'')+'></i>').join('');
-  $('nome').textContent=L.nome;$('titulo').textContent=P.titulo;$('texto').innerHTML=P.texto;
+  $('nome').textContent=L.nome;$('titulo').textContent=P.titulo;$('texto').innerHTML=(window.tr||String)(P.texto);
   aviso('');botoes();
   if(ult){const m=legal(pos).find(m=>nomeLance(m)===ult);preso=true;cMarca.textContent='';cSetas.textContent='';
     setTimeout(()=>{if(v!==vez)return;pos=make(pos,m);anima(m);setTimeout(()=>{if(v!==vez)return;preso=false;pinta()},420)},650)}
@@ -184,5 +184,8 @@ function rotaPagina(){
   $('lista').hidden=!!L;$('licao').hidden=!L;scrollTo(0,0);
   if(L)abre(0);else{P=null;lista()}
 }
-addEventListener('hashchange',rotaPagina);rotaPagina();
+addEventListener('hashchange',rotaPagina);
+// trocou o idioma no meio da lição: mostra o passo de novo
+addEventListener('wako-idioma',()=>{if(L)$('texto').innerHTML=(window.tr||String)(P.texto)});
+rotaPagina();
 }

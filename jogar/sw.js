@@ -1,10 +1,10 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v20';
+const C='wako-chess-v23';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
 // pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
 const novos=l=>l.map(u=>new Request(u,{cache:'reload'}));
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','index.html','manifest.webmanifest','icons/icon-192.png']))))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','index.html','manifest.webmanifest','icons/icon-192.png','../idioma/idioma.js','../idioma/en.js']))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF);await Promise.all(velhos.map(n=>caches.delete(n)));
   await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']));
