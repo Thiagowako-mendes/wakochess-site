@@ -94,7 +94,8 @@ section{padding:88px 0}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
 .rail article{position:relative}
-.rail .lock img{filter:grayscale(.8) brightness(.6)}
+.rail .lock img{filter:grayscale(.2) brightness(.85)}
+.rail .gd{display:block;margin-top:4px;font-weight:700;font-size:15px;color:var(--sea)}
 .rail .cad{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#10202ae6;color:#fff;font-weight:700;font-size:14px}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
@@ -177,7 +178,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Boards are released one at a time, as soon as each animation is ready.</p></div>
+    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Each world has two rival guardians at the edge of the board. Boards are released one at a time, as soon as each animation is ready.</p></div>
     <div class="arrows"><button id="prev" aria-label="Previous board">←</button><button id="next" aria-label="Next board">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Boards"></div>
@@ -223,23 +224,24 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <script>
 {
 const $=id=>document.getElementById(id);
+// cenário, nome, texto, guardiões
 const boards=[
- ['agua',"Ocean","Sunken ruins with coral, fish and light rippling across the seafloor."],
- ['coliseu',"Colosseum","A Roman arena in marble, with legionaries and busts of emperors."],
- ['floresta',"Forest","Roots, moss and glowing blue mushrooms around the squares."],
- ['castelo',"Castle","A hall with a green marble floor, lit by braziers."],
- ['fortaleza',"Fortress","A fortress above rivers of lava, with pieces of red-hot metal."],
- ['cristal',"Crystal","A cave of crystals that reflect every move."],
- ['egito',"Egypt","A temple of stone and gold among columns and hieroglyphs."],
- ['gelo',"Ice","Frozen ruins under a rain that never stops."],
- ['industria',"Factory","A steam factory full of gears and copper."],
- ['ceu',"Sky","Floating marble islands above the clouds, with winged pieces."],
- ['deserto',"Desert","A desert temple, with pharaohs, sphinxes and pyramids on the board."],
- ['selva',"Jungle","An ancient temple swallowed by the jungle."]];
+ ['agua',"Ocean","A city swallowed by the sea. The shark circles the ruins, the octopus waits in the shadows, and both want the same throne.","Shark and Octopus"],
+ ['coliseu',"Colosseum","The arena woke up hungry. The lion bares its claws, the minotaur raises his weapon, and Rome only cheers for the last one standing.","Lion and Minotaur"],
+ ['floresta',"Forest","Here even the roots have teeth. The wolf hunts by the glow of the mushrooms, and the forest grew its own beast to answer.","Wolf and Wooden Beast"],
+ ['castelo',"Castle","The king is gone, his guards are not. The gargoyle has left its stone, and the hellhound sniffs out every step in the hall.","Gargoyle and Hellhound"],
+ ['fortaleza',"Fortress","The lava flows and no one backs down. The salamander burns from within, and the dragon keeps watch from its rock.","Salamander and Dragon"],
+ ['cristal',"Crystal","Deep in the cave, the light has an owner. The golem guards the blue crystals, and the winged beast claims the purple ones.","Golem and Winged Beast"],
+ ['egito',"Egypt","The pharaoh sleeps, the curse does not. The crocodile has left the Nile, and the scorpion saves its venom for the final move.","Crocodile and Scorpion"],
+ ['gelo',"Ice","The cold beats anyone who hesitates. The polar bear roars among the ruins, and the ice golem wakes to silence it.","Polar Bear and Ice Golem"],
+ ['industria',"Factory","The machines have learned to hate. The clockwork lion roars steam, and the robot marches with a furnace burning in its chest.","Clockwork Lion and Robot"],
+ ['ceu',"Sky","Above the clouds there is nowhere to hide. The griffin defends the islands, and the blue dragon has come to take them.","Griffin and Blue Dragon"],
+ ['deserto',"Desert","The sand hides those who lost. The spider feels every step, and the cobra rises before it strikes.","Spider and Cobra"],
+ ['selva',"Jungle","The temple has two kings and only one throne. The gorilla will not give an inch, and the tiger has already picked its prey.","Gorilla and Tiger"]];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Coming soon</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
-$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>'}).join('');
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
