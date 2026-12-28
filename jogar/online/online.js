@@ -15,6 +15,7 @@ const tr=window.tr||(s=>s),ingles=()=>!!window.WakoIdioma&&WakoIdioma.lang==='en
 let E=null;            // último estado vindo do servidor
 let desvio=0;          // relógio do servidor menos o do aparelho
 let partida=0,enviando=0,rodando=false,semRede=false,ligado=false,canal=null,rt=null;
+let voando=0,avisada=0; // pedidos meus a caminho e a última versão avisada nesse meio-tempo
 let sumiu=0,pediuAusente=0,puxandoTempo=0,confirmar=0,aviso='',avisoAte=0,entrando=false,geracao=0;
 // os tempos do Chess.com e do Lichess; 10 min é o mais jogado no Chess.com
 const TEMPOS=[['1+0','1 min'],['3+0','3 min'],['3+2','3 min + 2 s'],['5+0','5 min'],['10+0','10 min'],['15+10','15 min + 10 s'],['30+0','30 min'],['livre','Sem relógio'],['meu','Personalizar']];
@@ -29,9 +30,10 @@ function chave(){try{let c=localStorage.getItem('wako-online');if(!c){c=uuid();l
 
 /* ---------- conversa com o servidor ---------- */
 async function pedir(acao,d){
+  const muda=acao!=='estado';if(muda)voando++;
   const t0=Date.now(),corta=new AbortController(),t=setTimeout(()=>corta.abort(),10000);let r,o;
   try{r=await fetch(CFG.url+'/functions/v1/sala',{method:'POST',signal:corta.signal,headers:{'Content-Type':'application/json',apikey:CFG.chave},body:JSON.stringify({acao,chave:chave(),codigo:E&&E.codigo,...d})});o=await r.json()}
-  catch(e){throw Object.assign(new Error('rede'),{cod:'rede'})}finally{clearTimeout(t)}
+  catch(e){throw Object.assign(new Error('rede'),{cod:'rede'})}finally{clearTimeout(t);if(muda)voando--}
   if(!r.ok)throw Object.assign(new Error(o.erro),{cod:!o.erro||o.erro==='falha'?'rede':o.erro});
   o.recebido=Date.now();o.desvio=o.agora-(t0+o.recebido)/2;return o;
 }
@@ -43,6 +45,8 @@ function receber(o,g){
   if(antes&&antes.status==='esperando'&&o.status==='jogando')comecou();
   if(!o.aus[opp(o.cor)])pediuAusente=pediuAusente&&Date.now()-pediuAusente<10000?pediuAusente:0;
   J.atualizar();acertar();
+  // chegou aviso de algo ainda mais novo enquanto o meu pedido estava a caminho
+  if(!voando&&avisada){const v=avisada;avisada=0;if(v>E.versao)puxar()}
 }
 async function puxar(){if(!E)return;const g=geracao;try{receber(await pedir('estado'),g)}catch(e){falhou(e,g)}}
 function falhou(e,g){if(g!==geracao)return;if(e.cod==='rede'){semRede=true;pintar()}else if(e.cod==='nao_existe'||e.cod==='nao_participa'){avisar(ERROS[e.cod]);sair()}else avisar(ERROS[e.cod]||'')}
@@ -60,7 +64,7 @@ async function escutar(){
   const eu=await apelido();if(g!==geracao||canal)return;
   rt=rt||new WakoRT.RealtimeClient(CFG.url.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:CFG.chave}});
   const c=canal=rt.channel('sala:'+E.canal,{config:{presence:{key:eu},broadcast:{self:false}}});c.minhaChave=eu;
-  c.on('broadcast',{event:'mudou'},m=>{if(E&&!(m.payload.versao<=E.versao))puxar()})
+  c.on('broadcast',{event:'mudou'},m=>{const v=+m.payload.versao||0;if(!E||v&&v<=E.versao)return;if(voando)avisada=Math.max(avisada,v);else puxar()})
    .on('broadcast',{event:'emoji'},m=>{const p=m.payload||{};if(E&&EMOJIS.includes(p.e))mostrarEmoji(p.e,false)})
    .on('presence',{event:'sync'},()=>pintar())
    .subscribe(s=>{if(c!==canal)return;ligado=s==='SUBSCRIBED';if(ligado){c.track({cor:E.cor,partida:E.partida});puxar()}else pintar()});
@@ -105,7 +109,7 @@ const convite=()=>tr('Te desafio para uma partida de xadrez no Wako Chess! Entre
 // em tela estreita o painel fica embaixo do tabuleiro: sem isto a sala abria fora da vista e parecia que nada aconteceu
 function mostrar(e){const q=e.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight)e.scrollIntoView({block:q.height>innerHeight?'start':'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function abrir(acao,d){
-  if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;aviso='';J.definirModo('online');pintar();mostrar($('stage'));
+  if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;avisada=0;aviso='';J.definirModo('online');pintar();mostrar($('stage'));
   try{const o=await pedir(acao,d);if(g!==geracao)return;entrando=false;naBarra(o.codigo);receber(o);if(o.status==='jogando')comecou();escutar()}
   catch(e){if(g!==geracao)return;entrando=false;if(e.cod!=='rede')naBarra(null);avisar(ERROS[e.cod]||'Não deu para abrir a sala. Tente de novo.');mostrar($('onBar'))}
 }
@@ -117,7 +121,7 @@ const criar=()=>{
 const entrar=c=>abrir('entrar',{codigo:c});
 function comecou(){J.som(660,.12);setTimeout(()=>J.som(990,.2),130)}
 async function sair(){
-  geracao++;calar();E=null;partida=0;enviando=0;entrando=false;sumiu=pediuAusente=0;naBarra(null);
+  geracao++;calar();E=null;partida=0;enviando=avisada=0;entrando=false;sumiu=pediuAusente=0;naBarra(null);
   J.identificar(null);await J.soltarSala();J.novo();
 }
 function clicarDesistir(){
@@ -247,8 +251,8 @@ setInterval(()=>{
   if(J.modo!=='online'||!E)return;
   pintar();
   const t=Date.now(),jog=E.status==='jogando';
-  // sem o aviso em tempo real, pergunta de vez em quando; com ele, só por segurança
-  if(t-ultimaPuxada>(ligado&&!semRede?25000:3000)&&!enviando&&(jog||!ligado||semRede)){ultimaPuxada=t;puxar()}
+  // sem o aviso em tempo real, pergunta de vez em quando; com ele, só por segurança (menos que os 60 s de ausência)
+  if(t-ultimaPuxada>(ligado&&!semRede?45000:3000)&&!enviando&&(jog||!ligado||semRede)){ultimaPuxada=t;puxar()}
   if(!jog)return;
   if(E.rel&&E.em&&!enviando&&resta(vezDe())<=0&&t-puxandoTempo>1500){puxandoTempo=t;puxar()}
   if(ligado&&E.lances.length>=2){

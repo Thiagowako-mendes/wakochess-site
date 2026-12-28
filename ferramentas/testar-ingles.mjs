@@ -11,6 +11,7 @@ async function abre(locale, extra = {}) {
   const p = await c.newPage(); p.on('pageerror', e => erros.push(e.message)); return p;
 }
 const foto = async (p, n) => { if (fotos) await p.screenshot({ path: fotos + '/' + n + '.png' }); };
+let textosAprender = [];
 const soltos = new Set(), junta = async p => { for (const s of await p.evaluate(() => [...window.WAKO_FALTAM])) soltos.add(s); };
 
 // as três partes não dependem uma da outra: rodam juntas
@@ -67,13 +68,16 @@ for (const s of await p.evaluate(async () => {
 })(), (async () => {
 /* aprender: todos os textos das lições */
 let p = await abre('en-US'); await p.goto(B + 'aprender/index.html'); await foto(p, 'aprender-en');
-await p.evaluate(() => { for (const l of LICOES) { for (const s of [l.grupo, l.nome, l.resumo]) tr(s); for (const x of l.passos) { for (const k of ['titulo', 'texto', 'certo', 'erro', 'ilegal']) if (typeof x[k] === 'string') tr(x[k]); if (typeof x.erro === 'function') for (const m of String(x.erro).matchAll(/'([^']{9,})'/g)) tr(m[1]); } } });
+await p.evaluate(() => { for (const l of LICOES) { for (const s of [l.grupo, l.nome, l.resumo]) tr(s); for (const x of l.passos) { for (const k of ['titulo', 'texto', 'certo', 'erro', 'ilegal']) if (typeof x[k] === 'string') tr(x[k]); if (typeof x.erro === 'function') for (const m of String(x.erro).matchAll(/'([^']{9,})'/g)) tr(m[1]); } } for (const t of TRILHAS) for (const k of ['nivel', 'nome', 'ideia']) tr(t[k]); });
 for (const id of await p.evaluate(() => LICOES.map(l => l.id))) { await p.evaluate(i => { location.hash = i; }, id); await p.waitForTimeout(60); }
 await p.evaluate(() => { location.hash = 'torre'; }); await p.waitForTimeout(700); await foto(p, 'licao-en');
+for (const h of ['exercicios', 't-garfo', 't-garfo-1']) { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(1600); await foto(p, h + '-en'); }
+await p.click('#dica'); await p.click('#solucao'); await p.waitForFunction(() => !document.getElementById('vai').disabled);
+textosAprender = await p.evaluate(() => Object.values(WAKO_EN_MAIS));
 await junta(p);
 })()]);
 // o que já saiu em inglês passa de novo pelo tradutor e não interessa aqui
-const ING = await (async () => { const vm = await import('node:vm'), fs = await import('node:fs'), c = { window: {} }; vm.runInNewContext(fs.readFileSync(new URL('../idioma/en.js', import.meta.url), 'utf8'), c); return Object.values(c.window.WAKO_EN.textos).join('\n').replace(/<[^>]+>/g, ''); })();
+const ING = await (async () => { const vm = await import('node:vm'), fs = await import('node:fs'), c = { window: {} }; vm.runInNewContext(fs.readFileSync(new URL('../idioma/en.js', import.meta.url), 'utf8'), c); return Object.values(c.window.WAKO_EN.textos).concat(textosAprender).join('\n').replace(/<[^>]+>/g, ''); })();
 const SO_TESTE = ['No grátis é 1 análise por dia.', 'o peão', 'peões', '% de precisão.', 'viu a solução', 'Guarda o cenário e as lutas neste aparelho', 'vídeo sem som']; // pedaços de frases e aviso do console
 const pts = [...soltos].filter(s => !ING.includes(s) && !SO_TESTE.includes(s) && !/^(PT|EN|Wako|Chess|Wako Chess|VS|Português|English|Idioma \/ Language|abcdefgh|https:.*|\d+ MB|\d+ min( \+ \d+ s)?|WK-7F3QX|\d+ h \d+ min)$/.test(s));
 confere(!pts.length, 'nada em português no modo inglês'); if (pts.length) console.log(pts.map(s => '   - ' + s).join('\n'));

@@ -30,6 +30,7 @@ await Promise.all([(async () => {
   await p.waitForSelector('#endOv:not([hidden])'); await foto(p, 'fim-pc'); await p.click('#anEnd');
   await p.waitForSelector('#anGraf', { timeout: 60000 }); await foto(p, 'resumo-pc');
   let t = await fala(p); confere(/A partida virou no lance 5, com Bxd1/.test(t), 'acha a virada do mate de Légal: ' + t);
+  confere(await p.locator('.an-treino').getAttribute('href') === '../aprender/index.html#t-mate2', 'manda para a trilha do ponto fraco');
   await p.locator('.an-lista button', { hasText: 'Bxd1' }).click(); t = await fala(p);
   confere(/permite xeque-mate em 2 lances, começando com Bxf7\+/.test(t), 'explica o erro: ' + t); await foto(p, 'erro-pc');
   const antes = await p.evaluate(() => JSON.stringify(WK.pos));

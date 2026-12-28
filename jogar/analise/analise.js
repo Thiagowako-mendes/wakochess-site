@@ -122,13 +122,13 @@ function pinta(d){
     (A.chave.length?'<label class="sec">Lances para rever</label><ul class="hx an-lista">'+A.chave.map(l=>'<li><button data-i="'+(l.i+1)+'"><i class="'+nivel(l.n)+'"></i><span><b>Lance '+((l.i>>1)+1)+'</b> <b>'+l.s+'</b><small><span>'+l.nota+'</span>'+(A.eu?l.lado===A.eu?'':' · <span>do adversário</span>':' · <span>'+X.NAME[l.lado].toLowerCase()+'</span>')+(l===A.virada?' · <span>virada da partida</span>':'')+'</small></span></button></li>').join('')+'</ul>':'')+
     '<label class="sec">Resumo</label><table class="an-tab"><thead><tr><td></td>'+nomes.map(s=>'<th scope="col">'+tit(s)+'</th>').join('')+'</tr></thead><tbody>'+
       [['precisao','Precisão'],['melhor','Melhores lances'],['impreciso','Imprecisões'],['erro','Erros'],['grave','Erros graves']].map(([k,t])=>'<tr><th scope="row">'+t+'</th>'+nomes.map(s=>'<td>'+(A.lados[s][k]===null?'-':A.lados[s][k]+(k==='precisao'?'%':''))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
-    sair+'<p class="note">Análise feita neste aparelho com o <a href="analise/stockfish/LEIA-ME.md" target="_blank" rel="noopener">Stockfish</a>, programa livre (licença GPL 3).</p>');
+    sair+'<p class="note">Análise feita neste aparelho com o <a href="analise/stockfish/LEIA-ME.txt" target="_blank" rel="noopener">Stockfish</a>, programa livre (licença GPL 3).</p>');
   a.i=n;H.irPara(n);falaAqui(true);
 }
 function falaAqui(inicio){
   if(modo!=='ver')return;
   const i=part.i,t=$('anTxt');let h;
-  if(inicio){A.capa=true;h=balao(frases([quem()[2],...TR.resumo(A)]))+(A.chave.length?'<button class="big" data-k="rever">'+(A.meus.length&&A.eu?'Ver meus erros':'Ver os lances importantes')+'</button>':'')}
+  if(inicio){A.capa=true;h=balao(frases([quem()[2],...TR.resumo(A)]))+(A.chave.length?'<button class="big" data-k="rever">'+(A.meus.length&&A.eu?'Ver meus erros':'Ver os lances importantes')+'</button>':'')+(A.trilha?'<a class="an-treino" href="../aprender/index.html#t-'+A.trilha+'">Treinar este ponto</a>':'')}
   else if(!i)h=balao(frases(['Posição inicial.','Avance os lances e eu comento cada um.']));
   else{
     A.capa=false;

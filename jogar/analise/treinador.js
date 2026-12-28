@@ -141,6 +141,8 @@ const CONSELHO={
   rei:'Para treinar: proteja o rei cedo, de preferência com o roque.',
   abertura:'Para treinar: no começo, traga cavalos e bispos antes da dama.',
   posicao:'Para treinar: melhore a sua peça pior colocada quando não houver ataque direto.'};
+// trilha de exercícios do modo Aprender (aprender/trilhas.js) que treina cada ponto fraco
+const TRILHA={solta:'solta',mate:'mate2',garfo:'garfo',tatica:'defesa',chance:'solta',fim:'mate2'};
 function resumo(A){
   const f=[],{eu,res,lados,virada}=A;
   if(eu){
@@ -153,7 +155,7 @@ function resumo(A){
   if(!A.meus.length)f.push('Não encontrei nenhum erro importante.');
   else{
     const peso={};for(const l of A.meus){const t=motivo(l).tipo;peso[t]=(peso[t]||0)+l.perda}
-    f.push(CONSELHO[Object.keys(peso).sort((a,b)=>peso[b]-peso[a])[0]]);
+    const t=Object.keys(peso).sort((a,b)=>peso[b]-peso[a])[0];f.push(CONSELHO[t]);A.trilha=TRILHA[t];
   }
   return f;
 }
