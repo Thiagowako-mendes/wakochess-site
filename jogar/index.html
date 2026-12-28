@@ -46,9 +46,10 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 @keyframes rise{from{transform:translateY(20px) scale(.9);opacity:0}}
 .card h2{font:900 clamp(22px,4vw,32px)/1.1 Unbounded,system-ui,sans-serif;color:var(--gold);margin:0 0 6px}
 .card p{margin:0 0 14px;color:var(--mute)}
-.promo{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.promo button{width:72px;height:96px;padding:4px;background:#164047}
-.promo button img{height:100%;width:auto}
+.promo{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:8px;justify-content:center}
+.promo button{display:grid;gap:4px;justify-items:center;padding:8px 2px 6px;font-size:13px;line-height:1.2;color:#fff;background:radial-gradient(circle at 50% 38%,#5f9a98,#164047 72%)}
+.promo button:is(:hover,:focus-visible){box-shadow:0 0 0 2px #ffcf4a,0 0 20px #ffcf4a88}
+.promo img{height:clamp(64px,17vw,92px);width:auto;max-width:100%;object-fit:contain}
 #cine{position:absolute;inset:0;z-index:16;pointer-events:none}
 #cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:10%;background:#000;animation:barIn .4s ease-out both}
 #cine::before{top:0}#cine::after{bottom:0;animation-name:barIn2}
@@ -412,7 +413,8 @@ const IMG={};const PK=1.5,BASE=.3;/* tallest piece = PK square widths; base sits
 // o vídeo entra inteiro (blob): a Cloudflare não entrega vídeo aos pedaços, e sem isso o Safari do iPhone não toca
 function porVid(v,src){return(src.startsWith('blob:')?Promise.resolve(src):fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>src)).then(u=>{v.src=u;return v})}
 function loadVid(src){const v=document.createElement('video');if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');window.__bgv=v;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';porVid(v,src).then(()=>v.play().catch(()=>{}));return v}
-async function loadBoard(n){if(IMG[n])return;const o={};o.bg=await load('boards/'+n+'/bg.jpg');if(META[n]&&META[n].video&&!RM)o.vid=loadVid(META[n].video);for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])o[k]=await load('boards/'+n+'/'+k+'.webp');IMG[n]=o}
+async function loadBoard(n){if(IMG[n])return;const o={};o.bg=await load('boards/'+n+'/bg.jpg');if(META[n]&&META[n].video&&!RM)o.vid=loadVid(META[n].video);for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])o[k]=await load('boards/'+n+'/'+k+'.webp');IMG[n]=o;
+  o.coroadas={};for(const k of['wQ','wR','wB','wN','bQ','bR','bB','bN'])load('boards/'+n+'/coroadas/'+k+'.webp').then(i=>o.coroadas[k]=i)}
 const CH={};async function loadChars(){for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])CH[k]=await load('chars/'+k+'.webp')}
 const ck=p=>(isW(p)?'w':'b')+p.toUpperCase();
 
@@ -458,7 +460,34 @@ const wait=ms=>new Promise(r=>{if(skipping||RM)return r();setTimeout(r,ms)});
 /* ---------- pieces ---------- */
 let P={};  // square -> obj {p,x,y,lift,a(alpha),cs(character scale),rot,flipX}
 function mkObj(p,i){const c=center(i);return{p,x:c[0],y:c[1],lift:0,a:1,cs:0,ca:1,rot:0,dx:0,glow:0}}
-function placeAll(){P={};for(let i=0;i<64;i++)if(pos.b[i])P[i]=mkObj(pos.b[i],i)}
+function placeAll(){P={};const pr=promos(hist);for(let i=0;i<64;i++)if(pos.b[i]){P[i]=mkObj(pos.b[i],i);P[i].pro=pr.has(i)}}
+/* ---------- peão coroado: a peça que nasceu de um peão ganha detalhes dourados, aura leve, faíscas e a medalha do peão até o fim ---------- */
+// casas onde estão hoje as peças promovidas; sai do histórico, então vale também ao desfazer, rever e voltar para a sala
+function promos(hist){const s=new Set();for(const{m}of hist){const era=s.delete(m.f);s.delete(m.t);if(era||m.pr)s.add(m.t)}return s}
+// versão com os detalhes dourados (ferramentas/pecas-coroadas.py); enquanto não chega, vale a peça comum
+const coroada=(n,k)=>{const B=IMG[n],c=B.coroadas;return c&&c[k]||B[k]};
+const AURA=new WeakMap(),AP=.3; // brilho em volta da peça, já desfocado (AP = folga, em alturas da peça)
+function aura(im){let c=AURA.get(im);if(c)return c;const p=im.height*AP,g=(c=document.createElement('canvas')).getContext('2d');c.width=im.width+2*p;c.height=im.height+2*p;
+  g.shadowColor='#ffc93c';for(const b of[.16,.07,.03]){g.shadowBlur=im.height*b;g.drawImage(im,p,p)}
+  g.globalCompositeOperation='destination-out';g.shadowBlur=0;g.shadowColor='transparent';g.drawImage(im,p,p);AURA.set(im,c);return c}
+const COROA=1.5; // duração da coluna de luz da coroação
+// luz no chão e coluna da coroação: ficam atrás da peça
+function coroaTras(o,X,Y,w,h){const by=Y+h*(BASE-.06),p=.5+.5*Math.sin(T*2.6);cx.save();cx.globalAlpha=o.a;cx.globalCompositeOperation='lighter';
+  cx.save();cx.translate(X,by);cx.scale(1,.46);const g=cx.createRadialGradient(0,0,w*.1,0,0,w*.62);g.addColorStop(0,'rgba(255,200,70,'+(.3+.12*p)+')');g.addColorStop(1,'rgba(255,170,30,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,w*.62,0,7);cx.fill();cx.restore();
+  const t=T-(o.nasce??-9);if(t<COROA&&!RM){const a=Math.min(1,t/.25)*Math.min(1,(COROA-t)/.6),H=h*4.5,W=w*(.36+.12*Math.sin(t*9)),l=cx.createLinearGradient(0,by-H,0,by);l.addColorStop(0,'rgba(255,220,120,0)');l.addColorStop(.6,'rgba(255,215,110,'+.45*a+')');l.addColorStop(1,'rgba(255,245,200,'+.85*a+')');
+    cx.fillStyle=l;for(const k of[1,.55]){cx.beginPath();cx.moveTo(X-W*k*1.5,by-H);cx.lineTo(X+W*k*1.5,by-H);cx.lineTo(X+W*k,by);cx.ellipse(X,by,W*k,W*k*.4,0,0,Math.PI);cx.closePath();cx.fill()}
+    for(const d of[0,.3]){const q=(t-.45-d)/.8;if(q>0&&q<1){cx.strokeStyle='rgba(255,225,130,'+(1-q)+')';cx.lineWidth=w*.07*(1-q)+1;cx.beginPath();cx.ellipse(X,by,w*(.4+1.6*eout(q)),w*(.4+1.6*eout(q))*.5,0,0,7);cx.stroke()}}}
+  cx.restore()}
+// faíscas que sobem e a medalha com o peão: ficam na frente
+function coroaFrente(o,X,Y,w,h,ph,lift){cx.save();const by=Y+h*BASE-lift;cx.fillStyle='#fff0b0';
+  for(let n=0;n<5;n++){const u=RM?(n+.5)/5:(T*.3+n/5+n*n*.13)%1,x=X+Math.sin(n*2.4+T*.9)*w*(.42-.12*u),y=by-u*ph*1.08,r=w*.05*Math.sin(u*Math.PI)*(.7+.3*Math.sin(T*8+n*2));if(r<.3)continue;cx.globalAlpha=o.a*Math.sin(u*Math.PI);
+    cx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,q=k%2?r*.28:r*1.5;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.fill()}
+  const r=w*.19,x=X+w*.33,y=by-r*.75;cx.globalAlpha=o.a;cx.translate(x,y);const g=cx.createRadialGradient(-r*.3,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#fff3bd');g.addColorStop(.6,'#ffc935');g.addColorStop(1,'#c97f08');
+  cx.fillStyle='#3a2204';cx.beginPath();cx.arc(0,0,r*1.16,0,7);cx.fill();cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+  cx.fillStyle='#3a2204';cx.beginPath();cx.arc(0,-r*.36,r*.27,0,7);cx.fill();cx.beginPath();cx.moveTo(-r*.13,-r*.2);cx.lineTo(r*.13,-r*.2);cx.lineTo(r*.27,r*.36);cx.lineTo(-r*.27,r*.36);cx.closePath();cx.fill();cx.fillRect(-r*.44,r*.33,r*.88,r*.24);cx.restore()}
+// o peão sobe na luz, some no clarão e desce já como a peça escolhida
+async function coroar(o,i,p){const h=sqH(i);o.nasce=T;for(const[k,f]of[523,659,784,1047].entries())setTimeout(()=>tone(f,.5,'triangle',.13),RM?0:k*110);
+  await tween(.45,k=>{o.lift=h*.28*k},eout);o.p=p;o.pro=true;burst(o.x,o.y-h*.8,'255,214,90',RM?0:60,360,7);await tween(.4,k=>{o.lift=h*.28*(1-k)},ein)}
 function glide(o,i,dur,arc){const x0=o.x,y0=o.y,[x1,y1]=center(i);const h=sqH(i)*(arc||0);return tween(dur,k=>{o.x=x0+(x1-x0)*k;o.y=y0+(y1-y0)*k;o.lift=Math.sin(k*Math.PI)*h},eio)}
 
 /* ---------- particles ---------- */
@@ -643,10 +672,11 @@ function frame(now){
   // pieces, back to front
   const list=Object.values(P).concat(extra).sort((a,b)=>a.y-b.y);
   for(const o of list){
-    const k=ck(o.p),im=B[k],[w,h]=sizeAt(o.x,o.y),[X,Y]=toScr(o.x,o.y),lift=o.lift*s;
+    const k=ck(o.p),im=o.pro?coroada(S.board,k):B[k],[w,h]=sizeAt(o.x,o.y),[X,Y]=toScr(o.x,o.y),lift=o.lift*s;
+    if(o.pro&&o.a>.02||T-o.nasce<COROA)coroaTras(o,X,Y,w*s,h*s);
     // contact shadow
     if(o.a>.02){cx.save();cx.globalAlpha=.5*o.a*(1-Math.min(1,o.lift/(h*.8)));cx.beginPath();cx.ellipse(X+w*s*.04,Y+h*s*(BASE-.04),w*s*.34,h*s*.16,0,0,Math.PI*2);const g=cx.createRadialGradient(X,Y+h*s*(BASE-.04),1,X,Y+h*s*(BASE-.04),w*s*.36);g.addColorStop(0,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fill();cx.restore()}
-    if(o.a>.01){cx.save();if(o.glow){cx.shadowColor='rgba(255,205,0,'+o.glow+')';cx.shadowBlur=18*s*w/160}if(o.rot){cx.translate(X,Y);cx.rotate(o.rot);cx.translate(-X,-Y)}if(im){const ph=im.height/440*PK*w*s,pw=ph*im.width/im.height;cx.globalAlpha=o.a;for(let n=o.glow&&o.a>=1?4:1;n--;)cx.drawImage(im,X-pw/2,Y+h*s*BASE-ph-lift,pw,ph);cx.globalAlpha=1}cx.restore()}
+    if(o.a>.01){cx.save();if(o.glow){cx.shadowColor='rgba(255,205,0,'+o.glow+')';cx.shadowBlur=18*s*w/160}if(o.rot){cx.translate(X,Y);cx.rotate(o.rot);cx.translate(-X,-Y)}if(im){const ph=im.height/440*PK*w*s,pw=ph*im.width/im.height;if(o.pro){const e=ph*AP;cx.globalAlpha=o.a*(.42+.13*Math.sin(T*2.6));cx.drawImage(aura(B[k]),X-pw/2-e,Y+h*s*BASE-ph-lift-e,pw+2*e,ph+2*e)}cx.globalAlpha=o.a;for(let n=o.glow&&o.a>=1?4:1;n--;)cx.drawImage(im,X-pw/2,Y+h*s*BASE-ph-lift,pw,ph);if(o.pro)coroaFrente(o,X,Y,w*s,h*s,ph,lift);cx.globalAlpha=1}cx.restore()}
     if(o.cs>.01){const im=CH[k];if(im){const ch=h*s*3.1*o.cs,cw=ch*im.width/im.height;cx.save();cx.globalAlpha=o.ca;cx.translate(X+o.dx*s,Y+h*s*.25-lift);cx.rotate(o.rot);if(o.fx)cx.scale(-1,1);cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=18*s;cx.drawImage(im,-cw/2,-ch,cw,ch);cx.restore()}}
   }
   tbDesenha(s);
@@ -671,7 +701,7 @@ async function animateMove(before,m,attackerDone){
   if(m.castle){const rk={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.t];const r=P[rk[0]];if(r){delete P[rk[0]];P[rk[1]]=r;jobs.push(glide(r,rk[1],.5,.3))}}
   await Promise.all(jobs);
   if(AM&&AM.land)AM.land(m.t,capSq>=0,Wt);
-  if(m.pr){o.p=Wt?m.pr.toUpperCase():m.pr;burst(o.x,o.y-sqH(m.t)*.4,'255,240,160',40,320,8);flash();tone(880,.3,'sine',.15)}
+  if(m.pr)await coroar(o,m.t,Wt?m.pr.toUpperCase():m.pr);
 }
 function syncChars(){let ok=true;for(let i=0;i<64;i++){const o=P[i],p=pos.b[i];if(!!o!==!!p||(o&&o.p!==p)){ok=false;break}}if(!ok)placeAll();else for(const k in P){const c=center(+k);Object.assign(P[k],{x:c[0],y:c[1],lift:0,a:1,cs:0,rot:0,dx:0})}}
 function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
@@ -973,7 +1003,7 @@ async function tryMove(f,t){
 }
 let promoFim=null;
 function pickPromo(side){return new Promise(res=>{promoFim=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(null)};const box=$('promo');box.innerHTML='';busy=true;
-  for(const k of'qrbn'){const b=document.createElement('button');b.innerHTML=imgTag(side==='w'?k.toUpperCase():k);b.setAttribute('aria-label',PT[k]);b.onclick=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
+  for(const k of'qrbn'){const b=document.createElement('button');const p=side==='w'?k.toUpperCase():k,c=coroada(S.board,ck(p));if(c){const i=c.cloneNode();i.alt='';i.draggable=false;b.append(i)}else b.innerHTML=imgTag(p);b.append(Object.assign(document.createElement('span'),{textContent:PT[k]}));b.onclick=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
   $('promoOv').hidden=false})}
 let drag=null;
 cv.addEventListener('pointerdown',e=>{
@@ -1019,7 +1049,7 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- encaixe dos extras ---------- */
 Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
-  META,IMG,CH,loadBoard,duelTitle,noTabuleiro:b=>!!TB[b]&&TBH,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
+  META,IMG,CH,loadBoard,promos,coroada,duelTitle,noTabuleiro:b=>!!TB[b]&&TBH,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
   set(st){gid++;tbPara();finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];paraCena();
@@ -1030,7 +1060,7 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);if(ON)ON.iniciar();
 })();
 X.temClipes=b=>!!ARENA_CLIPS[b];
-window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD}};
+window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD},promos:()=>promos(hist)};
 /* ---------- ponte para o modo on-line ---------- */
 const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
 window.WakoJogo={
