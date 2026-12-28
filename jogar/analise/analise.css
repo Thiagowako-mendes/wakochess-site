@@ -27,3 +27,5 @@
 #anBox .note a{color:inherit}
 #anBox .plus{margin:0 0 12px}
 .an-treino{display:grid;place-items:center;min-height:44px;margin:0 0 8px;border-radius:12px;background:var(--deep);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}.an-treino:focus-visible{outline:3px solid #36c2ff;outline-offset:2px}
+/* fim da partida no celular: com o ranking e a análise juntos o cartão não cabe sobre o tabuleiro, então ocupa a tela */
+@media(max-width:560px),(max-height:760px){#endOv:has(#rkFim:not([hidden])):has(#anEnd:not([hidden])){position:fixed;inset:0;z-index:60;border-radius:0;overflow:auto}}
