@@ -7,6 +7,7 @@ let rodando=false,erro=false;
 function lista(b){
   const ext=document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"')?'.mp4':'.webm',d='boards/'+b+'/',l=[d+'bg.jpg'];
   for(const s of'wb')for(const k of'PRNBQK')l.push(d+s+k+'.webp','chars/'+s+k+'.webp');
+  for(const s of'wb')for(const k of'QRBN')l.push(d+'coroadas/'+s+k+'.webp');
   for(const i of document.querySelectorAll('#thSeg img'))l.push(i.getAttribute('src'));
   const cl=X.temClipes(b);
   if(cl||X.noTabuleiro(b)){
