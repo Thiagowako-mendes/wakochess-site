@@ -3,7 +3,9 @@
 // deixe a linha sem "vale" e chame WK.medalha('id') na hora do feito.
 {
 const X=window.WK,$=id=>document.getElementById(id);
-const CH='wako-conquistas',LICOES=16;
+const CH='wako-conquistas';
+// as 16 lições do começo (aprender/licoes.js) e o total com as de licoes-mais.js
+const BASICAS='tabuleiro torre bispo dama rei cavalo peao capturas xeque mate empate roque promocao enpassant abertura partida'.split(' '),TODAS_LICOES=74;
 const ler=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')||{}}catch(e){return{}}};
 const salvo=ler(CH),primeira=!salvo.l,ganhas=salvo.l||{};
 let diaOk=salvo.dia||0; // puzzles do dia resolvidos de primeira
@@ -43,7 +45,11 @@ const LISTA=[
   {id:'diario-7',pc:'bK',nv:'o',n:'Compromisso diário',d:'Resolva o puzzle do dia 7 dias seguidos.',meta:7,conta:t=>t.diario}]],
  ['Aprender',[
   {id:'licao-1',pc:'wP',nv:'b',n:'Primeira lição',d:'Conclua uma lição do modo Aprender.',meta:1,conta:t=>t.licoes},
-  {id:'licoes-todas',pc:'wK',nv:'o',n:'Formatura',d:'Conclua as '+LICOES+' lições.',meta:LICOES,conta:t=>t.licoes}]]];
+  {id:'licoes-todas',pc:'wK',nv:'o',n:'Formatura',d:'Conclua as 16 lições para quem está começando.',meta:BASICAS.length,conta:t=>t.basicas},
+  {id:'licoes-74',pc:'wQ',nv:'o',n:'Professor',d:'Conclua todas as lições.',meta:TODAS_LICOES,conta:t=>t.licoes},
+  {id:'trilha-10',pc:'bP',nv:'b',n:'Primeira etapa',d:'Resolva 10 exercícios das trilhas de primeira.',meta:10,conta:t=>t.trilhas},
+  {id:'trilha-100',pc:'bN',nv:'p',n:'Cem de primeira',d:'Resolva 100 exercícios das trilhas de primeira.',meta:100,conta:t=>t.trilhas},
+  {id:'trilha-1000',pc:'bK',nv:'o',n:'Mil de primeira',d:'Resolva 1000 exercícios das trilhas de primeira.',meta:1000,conta:t=>t.trilhas}]]];
 const TODAS=LISTA.flatMap(g=>g[1]),visivel=c=>ganhas[c.id]||!c.se||c.se();
 const NIVEL={b:'Bronze',p:'Prata',o:'Ouro'};
 
@@ -63,7 +69,8 @@ const partidas=()=>{const l=ler('wako-historico').l;return Array.isArray(l)?l:[]
 function totais(){
   const l=partidas(),v=l.filter(venceu),p=ler('wako-puzzles');
   return{vitorias:v.length,cenarios:new Set(v.map(g=>g.board)).size,dias:new Set(l.map(g=>new Date(g.id).toDateString())).size,
-    puzzles:(p.ok||0)+diaOk,diario:ler('wako-puzzle-dia').melhor||0,seq:p.seq||0,licoes:Object.values(ler('wako-aprender')).filter(Boolean).length};
+    puzzles:(p.ok||0)+diaOk,diario:ler('wako-puzzle-dia').melhor||0,seq:p.seq||0,licoes:Object.values(ler('wako-aprender')).filter(Boolean).length,basicas:(l=>BASICAS.filter(i=>l[i]).length)(ler('wako-aprender')),
+    trilhas:Object.entries(ler('wako-trilhas')).reduce((s,[k,v])=>s+(k==='ultima'?0:String(v).split('2').length-1),0)};
 }
 
 /* ---------- ganhar ---------- */
