@@ -98,10 +98,12 @@ async function enviar(m){
 const link=()=>{const u=ingles()?new URL('../../en/jogar/',PASTA):new URL(location.href);u.search='';u.hash='';u.searchParams.set('sala',E.codigo);return u.href};
 const naBarra=c=>{const u=new URL(location.href);c?u.searchParams.set('sala',c):u.searchParams.delete('sala');history.replaceState(null,'',u)};
 const convite=()=>tr('Te desafio para uma partida de xadrez no Wako Chess! Entre por aqui:')+' '+link();
+// em tela estreita o painel fica embaixo do tabuleiro: sem isto a sala abria fora da vista e parecia que nada aconteceu
+function mostrar(e){const q=e.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight)e.scrollIntoView({block:q.height>innerHeight?'start':'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function abrir(acao,d){
-  if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;aviso='';J.definirModo('online');pintar();
+  if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;aviso='';J.definirModo('online');pintar();mostrar($('stage'));
   try{const o=await pedir(acao,d);if(g!==geracao)return;entrando=false;naBarra(o.codigo);receber(o);if(o.status==='jogando')comecou();escutar()}
-  catch(e){if(g!==geracao)return;entrando=false;if(e.cod!=='rede')naBarra(null);avisar(ERROS[e.cod]||'Não deu para abrir a sala. Tente de novo.')}
+  catch(e){if(g!==geracao)return;entrando=false;if(e.cod!=='rede')naBarra(null);avisar(ERROS[e.cod]||'Não deu para abrir a sala. Tente de novo.');mostrar($('onBar'))}
 }
 const criar=()=>abrir('criar',{ritmo:esc.ritmo,cor:esc.cor,duelo:J.duelo,cenario:J.cenario});
 const entrar=c=>abrir('entrar',{codigo:c});
