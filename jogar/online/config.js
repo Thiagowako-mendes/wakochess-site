@@ -1,3 +1,6 @@
-// Endereço do servidor das partidas on-line (Supabase). A chave "publishable" é pública por natureza:
-// ela não dá acesso à tabela das salas. Sem endereço aqui, o botão on-line não aparece no jogo.
-window.WAKO_ONLINE={url:'https://qjcjbxnomsjvqklnieln.supabase.co',chave:'sb_publishable_FlDIZ6Pec1-2G5MtgRZF8A_XYv2K2Ru'};
+// Endereço do servidor das partidas on-line e das contas (Supabase). A chave "publishable" é pública por natureza:
+// ela não dá acesso às tabelas. Sem endereço aqui, o botão on-line não aparece no jogo.
+// conta: liga as contas e o ranking para todo mundo (antes disso, só com ?conta=teste no endereço).
+// google: Client ID do login com Google, também público. email: true só depois de configurar o envio de e-mail no Supabase.
+// juiz: endereço do juiz na Cloudflare (cloudflare/online). Vazio, as partidas usam a função "sala" do Supabase.
+window.WAKO_ONLINE={url:'https://qjcjbxnomsjvqklnieln.supabase.co',chave:'sb_publishable_FlDIZ6Pec1-2G5MtgRZF8A_XYv2K2Ru',juiz:'https://online.wakochess.com.br',conta:false,google:'725650723761-tnkh8ketppdp4m2j9vkkg3of4gud26rt.apps.googleusercontent.com',email:false};

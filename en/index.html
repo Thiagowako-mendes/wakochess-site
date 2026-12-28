@@ -96,7 +96,8 @@ section{padding:88px 0}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
 .rail article{position:relative}
-.rail .lock img{filter:grayscale(.8) brightness(.6)}
+.rail .lock img{filter:grayscale(.2) brightness(.85)}
+.rail .gd{display:block;margin-top:4px;font-weight:700;font-size:15px;color:var(--sea)}
 .rail .cad{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#10202ae6;color:#fff;font-weight:700;font-size:14px}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
@@ -129,13 +130,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
  .modes{background:#e6decf!important}.tag{color:#fff!important}.next .tag{color:#14211c!important}
  .final{background:radial-gradient(700px 360px at 50% 100%,#1f7a5530 0,transparent 70%)!important}
  .shot>img,.clash figure img{box-shadow:0 30px 60px #14211c40!important}.shot .inset{box-shadow:0 20px 40px #14211c55,0 0 0 4px #efe9dd!important}
+[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="../apoio/apoio.css">
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="../brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Battles</a><a href="#cenarios">Boards</a><a href="#modos">Modes</a><a href="../aprender/index.html?lang=en">Learn</a><a href="../jogar/index.html?puzzle=dia&amp;lang=en">Daily puzzle</a></div>
+  <div class="links"><a href="#confronto">Battles</a><a href="#cenarios">Boards</a><a href="#modos">Modes</a><a href="#ranking" data-rk-link hidden>Leaderboard</a><a href="../aprender/index.html?lang=en">Learn</a><a href="../jogar/index.html?puzzle=dia&amp;lang=en">Daily puzzle</a></div>
   <div class="idioma" role="group" aria-label="Language"><a href="../?lang=pt" hreflang="pt-BR" lang="pt-BR" aria-label="Português">PT</a><span aria-current="true">EN</span></div>
   <a class="btn" href="../jogar/index.html?lang=en">Play now</a>
 </div></nav>
@@ -149,6 +151,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   </div>
   <div class="shot"><img src="../img/board-coliseu.webp" alt="A game on the Colosseum board, with Roman pieces carved in marble"><img class="inset" src="../img/clash-en.webp" alt="Battle screen: white pawn versus black pawn"></div>
 </div></header>
+
+<section class="rk-sec" id="ranking" hidden><div class="wrap">
+  <div>
+    <p class="kicker">Wins leaderboard</p>
+    <h2>Who wins the most on Wako Chess.</h2>
+    <p class="intro">Create a free account, pick one of 144 characters and compete for the weekly, monthly and all-time podium.</p>
+    <p class="rk-regras">Up to 10 wins a day count, in games of 15 moves or more without using Undo or Hint.</p>
+    <div data-rk-lado></div>
+  </div>
+  <div data-rk></div>
+</div></section>
 
 <section class="clash" id="confronto"><div class="wrap">
   <p class="kicker">What makes Wako Chess different</p>
@@ -169,7 +182,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Boards are released one at a time, as soon as each animation is ready.</p></div>
+    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Each world has two rival guardians at the edge of the board. Boards are released one at a time, as soon as each animation is ready.</p></div>
     <div class="arrows"><button id="prev" aria-label="Previous board">←</button><button id="next" aria-label="Next board">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Boards"></div>
@@ -179,7 +192,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <p class="kicker">Game modes</p>
   <h2>Learn, play solo or play with a friend.</h2>
   <div class="grid">
-    <div><span class="tag">Free</span><h3><a href="../aprender/index.html?lang=en">Learn from scratch</a></h3><p>Sixteen short lessons on a real board, from how each piece moves to your first game.</p></div>
+    <div><span class="tag">Free</span><h3><a href="../aprender/index.html?lang=en">Learn from scratch</a></h3><p>74 short lessons on a real board, from how each piece moves to tactics, openings and endgames. Plus 3,600 exercises by theme.</p></div>
     <div><span class="tag">Free</span><h3><a href="../jogar/index.html?puzzle=dia&amp;lang=en">Daily puzzle</a></h3><p>A new challenge every day, the same for everyone. Solve it and send your result to your friends.</p></div>
     <div><span class="tag">Available</span><h3>Against the computer</h3><p>Three levels: easy, medium and hard, with a hint when you get stuck.</p></div>
     <div><span class="tag">Available</span><h3>Two players</h3><p>Pass and play on the same device, with the board turning to face each player.</p></div>
@@ -205,29 +218,34 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <a class="btn" href="../jogar/index.html?lang=en">Play Wako Chess</a>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Wako Chess</span><span>Real chess on living boards.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="../privacidade/index.html" data-rk-link hidden>Privacy</a><span>Real chess on living boards.</span></div></footer>
 
 <script src="../liberados.js"></script>
+<script src="../jogar/online/config.js"></script>
+<script src="../idioma/en.js"></script>
+<script src="../conta/conta.js"></script>
+<script src="../ranking/ranking.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+// cenário, nome, texto, guardiões
 const boards=[
- ['agua',"Ocean","Sunken ruins with coral, fish and light rippling across the seafloor."],
- ['coliseu',"Colosseum","A Roman arena in marble, with legionaries and busts of emperors."],
- ['floresta',"Forest","Roots, moss and glowing blue mushrooms around the squares."],
- ['castelo',"Castle","A hall with a green marble floor, lit by braziers."],
- ['fortaleza',"Fortress","A fortress above rivers of lava, with pieces of red-hot metal."],
- ['cristal',"Crystal","A cave of crystals that reflect every move."],
- ['egito',"Egypt","A temple of stone and gold among columns and hieroglyphs."],
- ['gelo',"Ice","Frozen ruins under a rain that never stops."],
- ['industria',"Factory","A steam factory full of gears and copper."],
- ['ceu',"Sky","Floating marble islands above the clouds, with winged pieces."],
- ['deserto',"Desert","A desert temple, with pharaohs, sphinxes and pyramids on the board."],
- ['selva',"Jungle","An ancient temple swallowed by the jungle."]];
+ ['agua',"Ocean","A city swallowed by the sea. The shark circles the ruins, the octopus waits in the shadows, and both want the same throne.","Shark and Octopus"],
+ ['coliseu',"Colosseum","The arena woke up hungry. The lion bares its claws, the minotaur raises his weapon, and Rome only cheers for the last one standing.","Lion and Minotaur"],
+ ['floresta',"Forest","Here even the roots have teeth. The wolf hunts by the glow of the mushrooms, and the forest grew its own beast to answer.","Wolf and Wooden Beast"],
+ ['castelo',"Castle","The king is gone, his guards are not. The gargoyle has left its stone, and the hellhound sniffs out every step in the hall.","Gargoyle and Hellhound"],
+ ['fortaleza',"Fortress","The lava flows and no one backs down. The salamander burns from within, and the dragon keeps watch from its rock.","Salamander and Dragon"],
+ ['cristal',"Crystal","Deep in the cave, the light has an owner. The golem guards the blue crystals, and the winged beast claims the purple ones.","Golem and Winged Beast"],
+ ['egito',"Egypt","The pharaoh sleeps, the curse does not. The crocodile has left the Nile, and the scorpion saves its venom for the final move.","Crocodile and Scorpion"],
+ ['gelo',"Ice","The cold beats anyone who hesitates. The polar bear roars among the ruins, and the ice golem wakes to silence it.","Polar Bear and Ice Golem"],
+ ['industria',"Factory","The machines have learned to hate. The clockwork lion roars steam, and the robot marches with a furnace burning in its chest.","Clockwork Lion and Robot"],
+ ['ceu',"Sky","Above the clouds there is nowhere to hide. The griffin defends the islands, and the blue dragon has come to take them.","Griffin and Blue Dragon"],
+ ['deserto',"Desert","The sand hides those who lost. The spider feels every step, and the cobra rises before it strikes.","Spider and Cobra"],
+ ['selva',"Jungle","The temple has two kings and only one throne. The gorilla will not give an inch, and the tiger has already picked its prey.","Gorilla and Tiger"]];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Coming soon</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
-$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>'}).join('');
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});

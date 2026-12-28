@@ -29,12 +29,14 @@ let chaveMem='';
 function chave(){try{let c=localStorage.getItem('wako-online');if(!c){c=uuid();localStorage.setItem('wako-online',c)}return c}catch(e){return chaveMem=chaveMem||uuid()}}
 
 /* ---------- conversa com o servidor ---------- */
+// com CFG.juiz o pedido vai como texto simples: assim o navegador não manda antes um pedido extra de permissão (CORS)
 async function pedir(acao,d){
   const muda=acao!=='estado';if(muda)voando++;
   const t0=Date.now(),corta=new AbortController(),t=setTimeout(()=>corta.abort(),10000);let r,o;
-  try{r=await fetch(CFG.url+'/functions/v1/sala',{method:'POST',signal:corta.signal,headers:{'Content-Type':'application/json',apikey:CFG.chave},body:JSON.stringify({acao,chave:chave(),codigo:E&&E.codigo,...d})});o=await r.json()}
+  try{r=await fetch(CFG.juiz?CFG.juiz+'/sala':CFG.url+'/functions/v1/sala',{method:'POST',signal:corta.signal,headers:CFG.juiz?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave},body:JSON.stringify({acao,chave:chave(),codigo:E&&E.codigo,...d})});o=await r.json()}
   catch(e){throw Object.assign(new Error('rede'),{cod:'rede'})}finally{clearTimeout(t);if(muda)voando--}
-  if(!r.ok)throw Object.assign(new Error(o.erro),{cod:!o.erro||o.erro==='falha'?'rede':o.erro});
+  // recusa por excesso de pedidos vale como queda de rede: o jogo espera e tenta de novo, sem perder o lance
+  if(!r.ok)throw Object.assign(new Error(o.erro),{cod:!o.erro||o.erro==='falha'||o.erro==='muitos_pedidos'?'rede':o.erro});
   o.recebido=Date.now();o.desvio=o.agora-(t0+o.recebido)/2;return o;
 }
 function receber(o,g){

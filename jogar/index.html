@@ -46,9 +46,10 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 @keyframes rise{from{transform:translateY(20px) scale(.9);opacity:0}}
 .card h2{font:900 clamp(22px,4vw,32px)/1.1 Unbounded,system-ui,sans-serif;color:var(--gold);margin:0 0 6px}
 .card p{margin:0 0 14px;color:var(--mute)}
-.promo{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.promo button{width:72px;height:96px;padding:4px;background:#164047}
-.promo button img{height:100%;width:auto}
+.promo{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:8px;justify-content:center}
+.promo button{display:grid;gap:4px;justify-items:center;padding:8px 2px 6px;font-size:13px;line-height:1.2;color:#fff;background:radial-gradient(circle at 50% 38%,#5f9a98,#164047 72%)}
+.promo button:is(:hover,:focus-visible){box-shadow:0 0 0 2px #ffcf4a,0 0 20px #ffcf4a88}
+.promo img{height:clamp(64px,17vw,92px);width:auto;max-width:100%;object-fit:contain}
 #cine{position:absolute;inset:0;z-index:16;pointer-events:none}
 #cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:10%;background:#000;animation:barIn .4s ease-out both}
 #cine::before{top:0}#cine::after{bottom:0;animation-name:barIn2}
@@ -211,7 +212,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
     <div class="ov" id="onOv" hidden><div class="card" id="onCard"></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="anEnd" hidden>Analisar com o treinador</button><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
   <div id="onBar" hidden></div>
@@ -361,11 +362,12 @@ function ab(pos,depth,a,be,ply,useQ){
   for(const m of order(ms)){const v=-ab(make(pos,m),depth-1,-be,-a,ply+1,useQ);if(v>=be)return be;if(v>a)a=v}
   return a;
 }
-function bestMove(pos,lvl){
+function bestMove(pos,lvl,rnd=Math.random){
   const ms=order(legal(pos));if(!ms.length)return null;
   const depth=lvl===1?1:lvl===2?2:4,noise=lvl===1?140:lvl===2?20:0,useQ=lvl>1;
   let best=null,bv=-Infinity;
-  for(const m of ms){const v=-ab(make(pos,m),depth-1,-Infinity,Infinity,1,useQ)+Math.random()*noise;if(v>bv){bv=v;best=m}}
+  // sem sorteio (difícil), o melhor valor até aqui corta a busca: o lance é o mesmo, só que bem mais rápido
+  for(const m of ms){const v=-ab(make(pos,m),depth-1,-Infinity,best&&!noise?-bv:Infinity,1,useQ)+rnd()*noise;if(v>bv){bv=v;best=m}}
   return best;
 }
 function san(pos,m,ms){
@@ -411,7 +413,8 @@ const IMG={};const PK=1.5,BASE=.3;/* tallest piece = PK square widths; base sits
 // o vídeo entra inteiro (blob): a Cloudflare não entrega vídeo aos pedaços, e sem isso o Safari do iPhone não toca
 function porVid(v,src){return(src.startsWith('blob:')?Promise.resolve(src):fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>src)).then(u=>{v.src=u;return v})}
 function loadVid(src){const v=document.createElement('video');if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');window.__bgv=v;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';porVid(v,src).then(()=>v.play().catch(()=>{}));return v}
-async function loadBoard(n){if(IMG[n])return;const o={};o.bg=await load('boards/'+n+'/bg.jpg');if(META[n]&&META[n].video&&!RM)o.vid=loadVid(META[n].video);for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])o[k]=await load('boards/'+n+'/'+k+'.webp');IMG[n]=o}
+async function loadBoard(n){if(IMG[n])return;const o={};o.bg=await load('boards/'+n+'/bg.jpg');if(META[n]&&META[n].video&&!RM)o.vid=loadVid(META[n].video);for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])o[k]=await load('boards/'+n+'/'+k+'.webp');IMG[n]=o;
+  o.coroadas={};for(const k of['wQ','wR','wB','wN','bQ','bR','bB','bN'])load('boards/'+n+'/coroadas/'+k+'.webp').then(i=>o.coroadas[k]=i)}
 const CH={};async function loadChars(){for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])CH[k]=await load('chars/'+k+'.webp')}
 const ck=p=>(isW(p)?'w':'b')+p.toUpperCase();
 
@@ -457,7 +460,34 @@ const wait=ms=>new Promise(r=>{if(skipping||RM)return r();setTimeout(r,ms)});
 /* ---------- pieces ---------- */
 let P={};  // square -> obj {p,x,y,lift,a(alpha),cs(character scale),rot,flipX}
 function mkObj(p,i){const c=center(i);return{p,x:c[0],y:c[1],lift:0,a:1,cs:0,ca:1,rot:0,dx:0,glow:0}}
-function placeAll(){P={};for(let i=0;i<64;i++)if(pos.b[i])P[i]=mkObj(pos.b[i],i)}
+function placeAll(){P={};const pr=promos(hist);for(let i=0;i<64;i++)if(pos.b[i]){P[i]=mkObj(pos.b[i],i);P[i].pro=pr.has(i)}}
+/* ---------- peão coroado: a peça que nasceu de um peão ganha detalhes dourados, aura leve, faíscas e a medalha do peão até o fim ---------- */
+// casas onde estão hoje as peças promovidas; sai do histórico, então vale também ao desfazer, rever e voltar para a sala
+function promos(hist){const s=new Set();for(const{m}of hist){const era=s.delete(m.f);s.delete(m.t);if(era||m.pr)s.add(m.t)}return s}
+// versão com os detalhes dourados (ferramentas/pecas-coroadas.py); enquanto não chega, vale a peça comum
+const coroada=(n,k)=>{const B=IMG[n],c=B.coroadas;return c&&c[k]||B[k]};
+const AURA=new WeakMap(),AP=.3; // brilho em volta da peça, já desfocado (AP = folga, em alturas da peça)
+function aura(im){let c=AURA.get(im);if(c)return c;const p=im.height*AP,g=(c=document.createElement('canvas')).getContext('2d');c.width=im.width+2*p;c.height=im.height+2*p;
+  g.shadowColor='#ffc93c';for(const b of[.16,.07,.03]){g.shadowBlur=im.height*b;g.drawImage(im,p,p)}
+  g.globalCompositeOperation='destination-out';g.shadowBlur=0;g.shadowColor='transparent';g.drawImage(im,p,p);AURA.set(im,c);return c}
+const COROA=1.5; // duração da coluna de luz da coroação
+// luz no chão e coluna da coroação: ficam atrás da peça
+function coroaTras(o,X,Y,w,h){const by=Y+h*(BASE-.06),p=.5+.5*Math.sin(T*2.6);cx.save();cx.globalAlpha=o.a;cx.globalCompositeOperation='lighter';
+  cx.save();cx.translate(X,by);cx.scale(1,.46);const g=cx.createRadialGradient(0,0,w*.1,0,0,w*.62);g.addColorStop(0,'rgba(255,200,70,'+(.3+.12*p)+')');g.addColorStop(1,'rgba(255,170,30,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,w*.62,0,7);cx.fill();cx.restore();
+  const t=T-(o.nasce??-9);if(t<COROA&&!RM){const a=Math.min(1,t/.25)*Math.min(1,(COROA-t)/.6),H=h*4.5,W=w*(.36+.12*Math.sin(t*9)),l=cx.createLinearGradient(0,by-H,0,by);l.addColorStop(0,'rgba(255,220,120,0)');l.addColorStop(.6,'rgba(255,215,110,'+.45*a+')');l.addColorStop(1,'rgba(255,245,200,'+.85*a+')');
+    cx.fillStyle=l;for(const k of[1,.55]){cx.beginPath();cx.moveTo(X-W*k*1.5,by-H);cx.lineTo(X+W*k*1.5,by-H);cx.lineTo(X+W*k,by);cx.ellipse(X,by,W*k,W*k*.4,0,0,Math.PI);cx.closePath();cx.fill()}
+    for(const d of[0,.3]){const q=(t-.45-d)/.8;if(q>0&&q<1){cx.strokeStyle='rgba(255,225,130,'+(1-q)+')';cx.lineWidth=w*.07*(1-q)+1;cx.beginPath();cx.ellipse(X,by,w*(.4+1.6*eout(q)),w*(.4+1.6*eout(q))*.5,0,0,7);cx.stroke()}}}
+  cx.restore()}
+// faíscas que sobem e a medalha com o peão: ficam na frente
+function coroaFrente(o,X,Y,w,h,ph,lift){cx.save();const by=Y+h*BASE-lift;cx.fillStyle='#fff0b0';
+  for(let n=0;n<5;n++){const u=RM?(n+.5)/5:(T*.3+n/5+n*n*.13)%1,x=X+Math.sin(n*2.4+T*.9)*w*(.42-.12*u),y=by-u*ph*1.08,r=w*.05*Math.sin(u*Math.PI)*(.7+.3*Math.sin(T*8+n*2));if(r<.3)continue;cx.globalAlpha=o.a*Math.sin(u*Math.PI);
+    cx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,q=k%2?r*.28:r*1.5;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.fill()}
+  const r=w*.19,x=X+w*.33,y=by-r*.75;cx.globalAlpha=o.a;cx.translate(x,y);const g=cx.createRadialGradient(-r*.3,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#fff3bd');g.addColorStop(.6,'#ffc935');g.addColorStop(1,'#c97f08');
+  cx.fillStyle='#3a2204';cx.beginPath();cx.arc(0,0,r*1.16,0,7);cx.fill();cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+  cx.fillStyle='#3a2204';cx.beginPath();cx.arc(0,-r*.36,r*.27,0,7);cx.fill();cx.beginPath();cx.moveTo(-r*.13,-r*.2);cx.lineTo(r*.13,-r*.2);cx.lineTo(r*.27,r*.36);cx.lineTo(-r*.27,r*.36);cx.closePath();cx.fill();cx.fillRect(-r*.44,r*.33,r*.88,r*.24);cx.restore()}
+// o peão sobe na luz, some no clarão e desce já como a peça escolhida
+async function coroar(o,i,p){const h=sqH(i);o.nasce=T;for(const[k,f]of[523,659,784,1047].entries())setTimeout(()=>tone(f,.5,'triangle',.13),RM?0:k*110);
+  await tween(.45,k=>{o.lift=h*.28*k},eout);o.p=p;o.pro=true;burst(o.x,o.y-h*.8,'255,214,90',RM?0:60,360,7);await tween(.4,k=>{o.lift=h*.28*(1-k)},ein)}
 function glide(o,i,dur,arc){const x0=o.x,y0=o.y,[x1,y1]=center(i);const h=sqH(i)*(arc||0);return tween(dur,k=>{o.x=x0+(x1-x0)*k;o.y=y0+(y1-y0)*k;o.lift=Math.sin(k*Math.PI)*h},eio)}
 
 /* ---------- particles ---------- */
@@ -744,10 +774,11 @@ function frame(now){
   // pieces, back to front
   const list=Object.values(P).concat(extra).sort((a,b)=>a.y-b.y);
   for(const o of list){
-    const k=ck(o.p),im=B[k],[w,h]=sizeAt(o.x,o.y),[X,Y]=toScr(o.x,o.y),lift=o.lift*s;
+    const k=ck(o.p),im=o.pro?coroada(S.board,k):B[k],[w,h]=sizeAt(o.x,o.y),[X,Y]=toScr(o.x,o.y),lift=o.lift*s;
+    if(o.pro&&o.a>.02||T-o.nasce<COROA)coroaTras(o,X,Y,w*s,h*s);
     // contact shadow
     if(o.a>.02){cx.save();cx.globalAlpha=.5*o.a*(1-Math.min(1,o.lift/(h*.8)));cx.beginPath();cx.ellipse(X+w*s*.04,Y+h*s*(BASE-.04),w*s*.34,h*s*.16,0,0,Math.PI*2);const g=cx.createRadialGradient(X,Y+h*s*(BASE-.04),1,X,Y+h*s*(BASE-.04),w*s*.36);g.addColorStop(0,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fill();cx.restore()}
-    if(o.a>.01){cx.save();if(o.glow){cx.shadowColor='rgba(255,205,0,'+o.glow+')';cx.shadowBlur=18*s*w/160}if(o.rot){cx.translate(X,Y);cx.rotate(o.rot);cx.translate(-X,-Y)}if(im){const ph=im.height/440*PK*w*s,pw=ph*im.width/im.height;cx.globalAlpha=o.a;for(let n=o.glow&&o.a>=1?4:1;n--;)cx.drawImage(im,X-pw/2,Y+h*s*BASE-ph-lift,pw,ph);cx.globalAlpha=1}cx.restore()}
+    if(o.a>.01){cx.save();if(o.glow){cx.shadowColor='rgba(255,205,0,'+o.glow+')';cx.shadowBlur=18*s*w/160}if(o.rot){cx.translate(X,Y);cx.rotate(o.rot);cx.translate(-X,-Y)}if(im){const ph=im.height/440*PK*w*s,pw=ph*im.width/im.height;if(o.pro){const e=ph*AP;cx.globalAlpha=o.a*(.42+.13*Math.sin(T*2.6));cx.drawImage(aura(B[k]),X-pw/2-e,Y+h*s*BASE-ph-lift-e,pw+2*e,ph+2*e)}cx.globalAlpha=o.a;for(let n=o.glow&&o.a>=1?4:1;n--;)cx.drawImage(im,X-pw/2,Y+h*s*BASE-ph-lift,pw,ph);if(o.pro)coroaFrente(o,X,Y,w*s,h*s,ph,lift);cx.globalAlpha=1}cx.restore()}
     if(o.cs>.01){const im=CH[k];if(im){const ch=h*s*3.1*o.cs,cw=ch*im.width/im.height;cx.save();cx.globalAlpha=o.ca;cx.translate(X+o.dx*s,Y+h*s*.25-lift);cx.rotate(o.rot);if(o.fx)cx.scale(-1,1);cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=18*s;cx.drawImage(im,-cw/2,-ch,cw,ch);cx.restore()}}
   }
   tbDesenha(s);
@@ -771,7 +802,7 @@ async function animateMove(before,m,attackerDone){
   if(m.castle){const rk={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.t];const r=P[rk[0]];if(r){delete P[rk[0]];P[rk[1]]=r;jobs.push(glide(r,rk[1],.5,.3))}}
   await Promise.all(jobs);
   if(AM&&AM.land)AM.land(m.t,capSq>=0,Wt);
-  if(m.pr){o.p=Wt?m.pr.toUpperCase():m.pr;burst(o.x,o.y-sqH(m.t)*.4,'255,240,160',40,320,8);flash();tone(880,.3,'sine',.15)}
+  if(m.pr)await coroar(o,m.t,Wt?m.pr.toUpperCase():m.pr);
 }
 function syncChars(){let ok=true;for(let i=0;i<64;i++){const o=P[i],p=pos.b[i];if(!!o!==!!p||(o&&o.p!==p)){ok=false;break}}if(!ok)placeAll();else for(const k in P){const c=center(+k);Object.assign(P[k],{x:c[0],y:c[1],lift:0,a:1,cs:0,rot:0,dx:0})}}
 function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
@@ -833,7 +864,7 @@ async function duel(before,m){
 /* ---------- batalha dentro do tabuleiro ----------
    boards/<arena>/tabuleiro/<w|b>_<atacante>_x_<vitima>.mp4 = vídeo 1280x1440: cor em cima, transparência embaixo.
    Nos clipes o atacante começa à esquerda (x .30) e a vítima à direita (x .703), com os pés em y .944. */
-const TB={egito:{"b_bispo_x_bispo":{"x":0.334,"g":[[0.88,0.517,0.89],[2.71,0.548,1.0],[3.54,0.601,0.82]]},"b_bispo_x_cavalo":{"x":0.308,"g":[[0.75,0.489,0.97],[1.67,0.532,0.97],[4.08,0.59,1.0]]},"b_bispo_x_dama":{"x":0.397,"g":[[1.08,0.538,0.71],[3.38,0.584,1.0]]},"b_bispo_x_peao":{"x":0.316,"g":[[1.21,0.518,0.77],[2.29,0.472,0.68],[3.21,0.578,1.0]]},"b_bispo_x_torre":{"x":0.369,"g":[[0.96,0.571,0.81],[1.88,0.532,1.0],[2.92,0.572,0.83]]},"b_cavalo_x_bispo":{"x":0.346,"g":[[1.17,0.439,0.6],[2.33,0.555,1.0]]},"b_cavalo_x_cavalo":{"x":0.293,"g":[[2.12,0.5,1.0],[3.67,0.517,0.81]]},"b_cavalo_x_dama":{"x":0.315,"g":[[2.17,0.608,1.0],[2.96,0.617,0.63]]},"b_cavalo_x_peao":{"x":0.336,"g":[[1.83,0.533,0.69],[3.42,0.634,1.0]]},"b_cavalo_x_torre":{"x":0.3,"g":[[1.33,0.666,1.0],[2.29,0.581,0.73],[3.42,0.677,0.82]]},"b_dama_x_bispo":{"x":0.358,"g":[[1.21,0.608,0.75],[2.04,0.512,0.82],[3.5,0.574,1.0]]},"b_dama_x_cavalo":{"x":0.314,"g":[[1.54,0.435,0.64],[3.29,0.53,1.0]]},"b_dama_x_dama":{"x":0.372,"g":[[2.75,0.543,0.64],[4.04,0.643,1.0]]},"b_dama_x_peao":{"x":0.329,"g":[[1.0,0.494,0.75],[2.38,0.597,1.0],[3.21,0.601,0.76]]},"b_dama_x_torre":{"x":0.313,"g":[[1.12,0.63,0.78],[2.29,0.621,0.79],[3.08,0.675,1.0]]},"b_peao_x_bispo":{"x":0.325,"g":[[2.88,0.619,1.0]]},"b_peao_x_cavalo":{"x":0.341,"g":[[2.62,0.561,0.6],[3.54,0.673,1.0]]},"b_peao_x_dama":{"x":0.31,"g":[[1.42,0.607,0.81],[3.08,0.687,1.0],[3.88,0.727,0.65]]},"b_peao_x_peao":{"x":0.31,"g":[[2.58,0.686,1.0]]},"b_peao_x_torre":{"x":0.321,"g":[[2.12,0.659,1.0],[2.96,0.638,0.97],[3.96,0.729,0.97]]},"b_rei_x_bispo":{"x":0.303,"g":[[1.25,0.573,0.71],[2.54,0.558,1.0],[3.33,0.571,0.62]]},"b_rei_x_cavalo":{"x":0.502,"g":[[0.79,0.526,0.68],[2.88,0.57,1.0],[3.75,0.508,0.7]]},"b_rei_x_dama":{"x":0.483,"g":[[0.71,0.539,0.81],[2.38,0.549,0.72],[3.54,0.59,1.0]]},"b_rei_x_peao":{"x":0.32,"g":[[2.54,0.513,0.76],[3.58,0.528,1.0]]},"b_rei_x_torre":{"x":0.496,"g":[[1.17,0.588,0.71],[2.33,0.601,0.91],[3.21,0.585,1.0]]},"b_torre_x_bispo":{"x":0.312,"g":[[1.33,0.528,1.0],[2.46,0.55,0.85],[3.54,0.601,0.99]]},"b_torre_x_cavalo":{"x":0.365,"g":[[2.08,0.505,0.72],[3.17,0.635,1.0]]},"b_torre_x_dama":{"x":0.317,"g":[[1.04,0.538,0.87],[2.71,0.54,1.0],[3.71,0.617,0.87]]},"b_torre_x_peao":{"x":0.313,"g":[[0.92,0.488,0.81],[2.08,0.556,0.74],[2.88,0.592,1.0]]},"b_torre_x_torre":{"x":0.322,"g":[[1.04,0.56,1.0],[2.58,0.554,0.85],[3.42,0.64,0.75]]},"w_bispo_x_bispo":{"x":0.3,"g":[[2.54,0.533,1.0]]},"w_bispo_x_cavalo":{"x":0.319,"g":[[1.33,0.482,0.62],[2.38,0.475,0.63],[3.54,0.587,1.0]]},"w_bispo_x_dama":{"x":0.316,"g":[[2.29,0.484,0.67],[3.08,0.442,1.0]]},"w_bispo_x_peao":{"x":0.464,"g":[[1.0,0.34,0.83],[1.88,0.451,0.85],[2.71,0.52,1.0]]},"w_bispo_x_torre":{"x":0.335,"g":[[0.83,0.452,0.85],[2.67,0.549,1.0]]},"w_cavalo_x_bispo":{"x":0.503,"g":[[1.04,0.486,0.93],[2.04,0.574,0.88],[3.21,0.596,1.0]]},"w_cavalo_x_cavalo":{"x":0.322,"g":[[2.54,0.41,1.0],[3.33,0.549,0.64]]},"w_cavalo_x_dama":{"x":0.48,"g":[[0.62,0.476,0.99],[1.42,0.528,0.92],[2.25,0.467,1.0]]},"w_cavalo_x_peao":{"x":0.334,"g":[[0.92,0.489,0.74],[2.12,0.487,0.77],[3.33,0.503,1.0]]},"w_cavalo_x_torre":{"x":0.328,"g":[[0.5,0.46,0.85],[1.71,0.551,1.0],[2.88,0.583,0.95]]},"w_dama_x_bispo":{"x":0.308,"g":[[1.08,0.399,0.62],[2.21,0.446,0.78],[3.25,0.537,1.0]]},"w_dama_x_cavalo":{"x":0.353,"g":[[1.0,0.332,0.79],[1.92,0.483,0.87],[3.79,0.524,1.0]]},"w_dama_x_dama":{"x":0.312,"g":[[0.96,0.453,0.81],[2.08,0.395,0.86],[3.75,0.502,1.0]]},"w_dama_x_peao":{"x":0.317,"g":[[1.38,0.483,0.7],[2.29,0.483,1.0],[3.17,0.516,0.92]]},"w_dama_x_torre":{"x":0.297,"g":[[3.08,0.492,1.0]]},"w_peao_x_bispo":{"x":0.314,"g":[[0.83,0.433,0.64],[2.5,0.579,0.65],[3.38,0.643,1.0]]},"w_peao_x_cavalo":{"x":0.329,"g":[[0.75,0.505,0.78],[2.42,0.546,0.8],[3.25,0.555,1.0]]},"w_peao_x_dama":{"x":0.319,"g":[[0.83,0.523,0.99],[1.67,0.523,0.94],[3.38,0.584,1.0]]},"w_peao_x_peao":{"x":0.309,"g":[[1.0,0.414,0.7],[1.83,0.52,1.0],[2.67,0.511,0.6]]},"w_peao_x_torre":{"x":0.309,"g":[[0.88,0.483,0.67],[1.79,0.534,0.77],[3.21,0.664,1.0]]},"w_rei_x_bispo":{"x":0.496,"g":[[1.17,0.519,0.9],[2.21,0.563,1.0],[3.08,0.524,0.62]]},"w_rei_x_cavalo":{"x":0.295,"g":[[0.71,0.457,0.69],[2.54,0.544,1.0],[3.33,0.474,0.9]]},"w_rei_x_dama":{"x":0.366,"g":[[0.67,0.362,0.89],[1.54,0.474,1.0],[2.83,0.551,0.95]]},"w_rei_x_peao":{"x":0.407,"g":[[1.5,0.465,0.71],[2.75,0.514,1.0]]},"w_rei_x_torre":{"x":0.342,"g":[[1.38,0.467,0.63],[2.46,0.514,0.62],[3.71,0.529,1.0]]},"w_torre_x_bispo":{"x":0.335,"g":[[1.04,0.399,0.88],[2.08,0.454,1.0],[3.21,0.447,0.96]]},"w_torre_x_cavalo":{"x":0.361,"g":[[1.04,0.401,1.0],[2.25,0.43,0.96],[3.21,0.427,0.92]]},"w_torre_x_dama":{"x":0.306,"g":[[1.0,0.403,1.0],[1.92,0.39,0.97],[3.12,0.397,0.93]]},"w_torre_x_peao":{"x":0.342,"g":[[1.04,0.363,1.0],[2.21,0.427,0.94],[3.83,0.4,0.75]]},"w_torre_x_torre":{"x":0.326,"g":[[1.12,0.438,0.88],[2.38,0.456,0.97],[3.25,0.421,1.0]]}},agua:{"b_bispo_x_bispo":{"x":0.298,"g":[[2.54,0.646,1.0]]},"b_bispo_x_cavalo":{"x":0.298,"g":[[0.62,0.659,0.62],[2.46,0.535,1.0]]},"b_bispo_x_dama":{"x":0.294,"g":[[1.62,0.515,1.0]]},"b_bispo_x_peao":{"x":0.294,"g":[[1.0,0.666,0.83],[2.75,0.732,1.0],[3.71,0.641,0.82]]},"b_bispo_x_torre":{"x":0.298,"g":[[2.96,0.632,1.0]]},"b_cavalo_x_bispo":{"x":0.409,"g":[[1.71,0.353,0.9],[3.38,0.604,1.0]]},"b_cavalo_x_cavalo":{"x":0.397,"g":[[1.42,0.522,1.0],[2.79,0.602,0.86]]},"b_cavalo_x_dama":{"x":0.371,"g":[[2.17,0.619,1.0]]},"b_cavalo_x_peao":{"x":0.286,"g":[[1.79,0.568,0.78],[2.62,0.569,1.0]]},"b_cavalo_x_torre":{"x":0.281,"g":[[1.79,0.514,1.0],[3.21,0.557,0.87]]},"b_dama_x_bispo":{"x":0.287,"g":[[1.75,0.68,1.0],[2.83,0.685,0.96],[3.75,0.652,0.66]]},"b_dama_x_cavalo":{"x":0.345,"g":[[1.21,0.671,0.76],[2.12,0.4,1.0]]},"b_dama_x_dama":{"x":0.385,"g":[[0.58,0.579,0.89],[1.88,0.552,1.0]]},"b_dama_x_peao":{"x":0.445,"g":[[1.12,0.572,1.0],[2.08,0.561,0.92]]},"b_dama_x_torre":{"x":0.457,"g":[[3.33,0.638,1.0]]},"b_peao_x_bispo":{"x":0.624,"g":[[3.08,0.617,1.0]]},"b_peao_x_cavalo":{"x":0.517,"g":[[1.21,0.458,1.0]]},"b_peao_x_dama":{"x":0.499,"g":[[1.38,0.469,1.0],[2.83,0.523,0.83]]},"b_peao_x_peao":{"x":0.317,"g":[[1.54,0.56,0.61],[2.62,0.559,1.0]]},"b_peao_x_torre":{"x":0.369,"g":[[1.0,0.469,1.0]]},"b_rei_x_bispo":{"x":0.25,"g":[[3.58,0.741,1.0]]},"b_rei_x_cavalo":{"x":0.375,"g":[[1.33,0.655,0.95],[2.38,0.61,1.0],[3.62,0.629,0.9]]},"b_rei_x_dama":{"x":0.298,"g":[[0.92,0.516,1.0],[1.88,0.584,0.96],[2.67,0.543,0.95]]},"b_rei_x_peao":{"x":0.3,"g":[[2.5,0.537,1.0]]},"b_rei_x_torre":{"x":0.34,"g":[[1.75,0.451,0.66],[2.62,0.654,1.0],[3.42,0.742,0.64]]},"b_torre_x_bispo":{"x":0.465,"g":[[1.29,0.418,0.74],[3.79,0.621,1.0]]},"b_torre_x_cavalo":{"x":0.344,"g":[[0.71,0.563,0.98],[1.92,0.593,0.72],[3.04,0.421,1.0]]},"b_torre_x_dama":{"x":0.229,"g":[[2.04,0.537,1.0]]},"b_torre_x_peao":{"x":0.382,"g":[[1.62,0.592,1.0]]},"b_torre_x_torre":{"x":0.329,"g":[[0.71,0.482,1.0],[3.04,0.47,0.72]]},"w_bispo_x_bispo":{"x":0.289,"g":[[2.12,0.53,0.87],[3.38,0.668,1.0]]},"w_bispo_x_cavalo":{"x":0.293,"g":[[3.17,0.59,1.0]]},"w_bispo_x_dama":{"x":0.297,"g":[[1.04,0.493,1.0],[2.67,0.623,0.66],[3.71,0.612,0.75]]},"w_bispo_x_peao":{"x":0.294,"g":[[1.58,0.617,1.0],[3.04,0.673,0.83]]},"w_bispo_x_torre":{"x":0.293,"g":[[3.54,0.598,1.0]]},"w_cavalo_x_bispo":{"x":0.395,"g":[[1.58,0.329,1.0],[2.38,0.593,0.73]]},"w_cavalo_x_cavalo":{"x":0.477,"g":[[0.92,0.473,0.89],[1.92,0.497,0.72],[2.75,0.584,1.0]]},"w_cavalo_x_dama":{"x":0.4,"g":[[1.38,0.504,1.0]]},"w_cavalo_x_peao":{"x":0.272,"g":[[1.83,0.579,1.0]]},"w_cavalo_x_torre":{"x":0.493,"g":[[0.62,0.502,0.7],[2.38,0.61,1.0]]},"w_dama_x_bispo":{"x":0.379,"g":[[2.25,0.541,1.0],[4.0,0.727,0.71]]},"w_dama_x_cavalo":{"x":0.389,"g":[[2.38,0.488,1.0],[3.67,0.453,0.73]]},"w_dama_x_dama":{"x":0.338,"g":[[0.75,0.46,1.0],[1.79,0.429,0.92],[2.83,0.528,0.71]]},"w_dama_x_peao":{"x":0.296,"g":[[1.33,0.419,1.0]]},"w_dama_x_torre":{"x":0.443,"g":[[3.04,0.534,0.61],[4.04,0.604,1.0]]},"w_peao_x_bispo":{"x":0.559,"g":[[1.08,0.35,0.73],[2.04,0.45,1.0]]},"w_peao_x_cavalo":{"x":0.299,"g":[[1.42,0.42,0.7],[2.5,0.61,1.0],[3.55,0.85,0.5]]},"w_peao_x_dama":{"x":0.233,"g":[[1.62,0.445,0.66],[2.42,0.489,1.0]]},"w_peao_x_peao":{"x":0.393,"g":[[1.33,0.486,1.0]]},"w_peao_x_torre":{"x":0.331,"g":[[0.58,0.506,1.0],[3.58,0.391,0.64]]},"w_rei_x_bispo":{"x":0.304,"g":[[1.96,0.299,1.0]]},"w_rei_x_cavalo":{"x":0.365,"g":[[3.42,0.583,1.0]]},"w_rei_x_dama":{"x":0.25,"g":[[1.58,0.476,1.0]]},"w_rei_x_peao":{"x":0.304,"g":[[1.79,0.519,1.0],[2.62,0.554,0.88]]},"w_rei_x_torre":{"x":0.309,"g":[[1.5,0.676,1.0],[3.17,0.671,0.88]]},"w_torre_x_bispo":{"x":0.415,"g":[[0.92,0.449,1.0],[3.25,0.492,0.8]]},"w_torre_x_cavalo":{"x":0.434,"g":[[1.29,0.445,1.0],[2.38,0.476,0.98],[3.17,0.607,0.77]]},"w_torre_x_dama":{"x":0.3,"g":[[1.92,0.568,1.0]]},"w_torre_x_peao":{"x":0.349,"g":[[2.04,0.514,1.0]]},"w_torre_x_torre":{"x":0.368,"g":[[1.25,0.48,0.98],[2.62,0.488,1.0],[3.54,0.481,0.76]]}}},TBX=.703,TBA=.297,TBY=.944;
+const TB={egito:{"b_bispo_x_bispo":{"x":0.334,"g":[[0.88,0.517,0.89],[2.71,0.548,1.0],[3.54,0.601,0.82]]},"b_bispo_x_cavalo":{"x":0.308,"g":[[0.75,0.489,0.97],[1.67,0.532,0.97],[4.08,0.59,1.0]]},"b_bispo_x_dama":{"r":0.5,"x":0.397,"g":[[1.08,0.538,0.71],[3.38,0.584,1.0]]},"b_bispo_x_peao":{"r":0.478,"x":0.316,"g":[[1.21,0.518,0.77],[2.29,0.472,0.68],[3.21,0.578,1.0]]},"b_bispo_x_torre":{"x":0.369,"g":[[0.96,0.571,0.81],[1.88,0.532,1.0],[2.92,0.572,0.83]]},"b_cavalo_x_bispo":{"r":0.512,"x":0.346,"g":[[1.17,0.439,0.6],[2.33,0.555,1.0]]},"b_cavalo_x_cavalo":{"r":0.417,"x":0.293,"g":[[2.12,0.5,1.0],[3.67,0.517,0.81]]},"b_cavalo_x_dama":{"r":0.472,"x":0.315,"g":[[2.17,0.608,1.0],[2.96,0.617,0.63]]},"b_cavalo_x_peao":{"r":0.45,"x":0.336,"g":[[1.83,0.533,0.69],[3.42,0.634,1.0]]},"b_cavalo_x_torre":{"r":0.462,"x":0.3,"g":[[1.33,0.666,1.0],[2.29,0.581,0.73],[3.42,0.677,0.82]]},"b_dama_x_bispo":{"r":0.57,"x":0.358,"g":[[1.21,0.608,0.75],[2.04,0.512,0.82],[3.5,0.574,1.0]]},"b_dama_x_cavalo":{"x":0.314,"g":[[1.54,0.435,0.64],[3.29,0.53,1.0]]},"b_dama_x_dama":{"r":0.515,"x":0.372,"g":[[2.75,0.543,0.64],[4.04,0.643,1.0]]},"b_dama_x_peao":{"r":0.505,"x":0.329,"g":[[1.0,0.494,0.75],[2.38,0.597,1.0],[3.21,0.601,0.76]]},"b_dama_x_torre":{"r":0.492,"x":0.313,"g":[[1.12,0.63,0.78],[2.29,0.621,0.79],[3.08,0.675,1.0]]},"b_peao_x_bispo":{"r":0.51,"x":0.325,"g":[[2.88,0.619,1.0]]},"b_peao_x_cavalo":{"r":0.495,"x":0.341,"g":[[2.62,0.561,0.6],[3.54,0.673,1.0]]},"b_peao_x_dama":{"r":0.448,"x":0.31,"g":[[1.42,0.607,0.81],[3.08,0.687,1.0],[3.88,0.727,0.65]]},"b_peao_x_peao":{"x":0.31,"g":[[2.58,0.686,1.0]]},"b_peao_x_torre":{"r":0.45,"x":0.321,"g":[[2.12,0.659,1.0],[2.96,0.638,0.97],[3.96,0.729,0.97]]},"b_rei_x_bispo":{"x":0.303,"g":[[1.25,0.573,0.71],[2.54,0.558,1.0],[3.33,0.571,0.62]]},"b_rei_x_cavalo":{"x":0.502,"g":[[0.79,0.526,0.68],[2.88,0.57,1.0],[3.75,0.508,0.7]]},"b_rei_x_dama":{"r":0.585,"x":0.483,"g":[[0.71,0.539,0.81],[2.38,0.549,0.72],[3.54,0.59,1.0]]},"b_rei_x_peao":{"r":0.488,"x":0.32,"g":[[2.54,0.513,0.76],[3.58,0.528,1.0]]},"b_rei_x_torre":{"x":0.496,"g":[[1.17,0.588,0.71],[2.33,0.601,0.91],[3.21,0.585,1.0]]},"b_torre_x_bispo":{"x":0.312,"g":[[1.33,0.528,1.0],[2.46,0.55,0.85],[3.54,0.601,0.99]]},"b_torre_x_cavalo":{"x":0.365,"g":[[2.08,0.505,0.72],[3.17,0.635,1.0]]},"b_torre_x_dama":{"r":0.515,"x":0.317,"g":[[1.04,0.538,0.87],[2.71,0.54,1.0],[3.71,0.617,0.87]]},"b_torre_x_peao":{"x":0.313,"g":[[0.92,0.488,0.81],[2.08,0.556,0.74],[2.88,0.592,1.0]]},"b_torre_x_torre":{"x":0.322,"g":[[1.04,0.56,1.0],[2.58,0.554,0.85],[3.42,0.64,0.75]]},"w_bispo_x_bispo":{"x":0.3,"g":[[2.54,0.533,1.0]]},"w_bispo_x_cavalo":{"r":0.475,"x":0.319,"g":[[1.33,0.482,0.62],[2.38,0.475,0.63],[3.54,0.587,1.0]]},"w_bispo_x_dama":{"r":0.485,"x":0.316,"g":[[2.29,0.484,0.67],[3.08,0.442,1.0]]},"w_bispo_x_peao":{"x":0.464,"g":[[1.0,0.34,0.83],[1.88,0.451,0.85],[2.71,0.52,1.0]]},"w_bispo_x_torre":{"r":0.49,"x":0.335,"g":[[0.83,0.452,0.85],[2.67,0.549,1.0]]},"w_cavalo_x_bispo":{"x":0.503,"g":[[1.04,0.486,0.93],[2.04,0.574,0.88],[3.21,0.596,1.0]]},"w_cavalo_x_cavalo":{"r":0.505,"x":0.322,"g":[[2.54,0.41,1.0],[3.33,0.549,0.64]]},"w_cavalo_x_dama":{"x":0.48,"g":[[0.62,0.476,0.99],[1.42,0.528,0.92],[2.25,0.467,1.0]]},"w_cavalo_x_peao":{"r":0.51,"x":0.334,"g":[[0.92,0.489,0.74],[2.12,0.487,0.77],[3.33,0.503,1.0]]},"w_cavalo_x_torre":{"r":0.468,"x":0.328,"g":[[0.5,0.46,0.85],[1.71,0.551,1.0],[2.88,0.583,0.95]]},"w_dama_x_bispo":{"x":0.308,"g":[[1.08,0.399,0.62],[2.21,0.446,0.78],[3.25,0.537,1.0]]},"w_dama_x_cavalo":{"x":0.353,"g":[[1.0,0.332,0.79],[1.92,0.483,0.87],[3.79,0.524,1.0]]},"w_dama_x_dama":{"x":0.312,"g":[[0.96,0.453,0.81],[2.08,0.395,0.86],[3.75,0.502,1.0]]},"w_dama_x_peao":{"x":0.317,"g":[[1.38,0.483,0.7],[2.29,0.483,1.0],[3.17,0.516,0.92]]},"w_dama_x_torre":{"x":0.297,"g":[[3.08,0.492,1.0]]},"w_peao_x_bispo":{"x":0.314,"g":[[0.83,0.433,0.64],[2.5,0.579,0.65],[3.38,0.643,1.0]]},"w_peao_x_cavalo":{"x":0.329,"g":[[0.75,0.505,0.78],[2.42,0.546,0.8],[3.25,0.555,1.0]]},"w_peao_x_dama":{"r":0.442,"x":0.319,"g":[[0.83,0.523,0.99],[1.67,0.523,0.94],[3.38,0.584,1.0]]},"w_peao_x_peao":{"r":0.46,"x":0.309,"g":[[1.0,0.414,0.7],[1.83,0.52,1.0],[2.67,0.511,0.6]]},"w_peao_x_torre":{"r":0.465,"x":0.309,"g":[[0.88,0.483,0.67],[1.79,0.534,0.77],[3.21,0.664,1.0]]},"w_rei_x_bispo":{"x":0.496,"g":[[1.17,0.519,0.9],[2.21,0.563,1.0],[3.08,0.524,0.62]]},"w_rei_x_cavalo":{"r":0.47,"x":0.295,"g":[[0.71,0.457,0.69],[2.54,0.544,1.0],[3.33,0.474,0.9]]},"w_rei_x_dama":{"x":0.366,"g":[[0.67,0.362,0.89],[1.54,0.474,1.0],[2.83,0.551,0.95]]},"w_rei_x_peao":{"x":0.407,"g":[[1.5,0.465,0.71],[2.75,0.514,1.0]]},"w_rei_x_torre":{"r":0.485,"x":0.342,"g":[[1.38,0.467,0.63],[2.46,0.514,0.62],[3.71,0.529,1.0]]},"w_torre_x_bispo":{"r":0.502,"x":0.335,"g":[[1.04,0.399,0.88],[2.08,0.454,1.0],[3.21,0.447,0.96]]},"w_torre_x_cavalo":{"x":0.361,"g":[[1.04,0.401,1.0],[2.25,0.43,0.96],[3.21,0.427,0.92]]},"w_torre_x_dama":{"r":0.478,"x":0.306,"g":[[1.0,0.403,1.0],[1.92,0.39,0.97],[3.12,0.397,0.93]]},"w_torre_x_peao":{"r":0.505,"x":0.342,"g":[[1.04,0.363,1.0],[2.21,0.427,0.94],[3.83,0.4,0.75]]},"w_torre_x_torre":{"r":0.475,"x":0.326,"g":[[1.12,0.438,0.88],[2.38,0.456,0.97],[3.25,0.421,1.0]]}},agua:{"b_bispo_x_bispo":{"x":0.298,"g":[[2.54,0.646,1.0]]},"b_bispo_x_cavalo":{"x":0.298,"g":[[0.62,0.659,0.62],[2.46,0.535,1.0]]},"b_bispo_x_dama":{"x":0.294,"g":[[1.62,0.515,1.0]]},"b_bispo_x_peao":{"x":0.294,"g":[[1.0,0.666,0.83],[2.75,0.732,1.0],[3.71,0.641,0.82]]},"b_bispo_x_torre":{"r":0.442,"x":0.298,"g":[[2.96,0.632,1.0]]},"b_cavalo_x_bispo":{"x":0.409,"g":[[1.71,0.353,0.9],[3.38,0.604,1.0]]},"b_cavalo_x_cavalo":{"r":0.507,"x":0.303,"g":[[1.42,0.522,1.0],[2.79,0.602,0.86]]},"b_cavalo_x_dama":{"x":0.371,"g":[[2.17,0.619,1.0]]},"b_cavalo_x_peao":{"x":0.286,"g":[[1.79,0.568,0.78],[2.62,0.569,1.0]]},"b_cavalo_x_torre":{"r":0.468,"x":0.281,"g":[[1.79,0.514,1.0],[3.21,0.557,0.87]]},"b_dama_x_bispo":{"x":0.287,"g":[[1.75,0.68,1.0],[2.83,0.685,0.96],[3.75,0.652,0.66]]},"b_dama_x_cavalo":{"r":0.452,"x":0.196,"g":[[1.21,0.671,0.76],[2.12,0.4,1.0]]},"b_dama_x_dama":{"r":0.63,"x":0.385,"g":[[0.58,0.579,0.89],[1.88,0.552,1.0]]},"b_dama_x_peao":{"x":0.445,"g":[[1.12,0.572,1.0],[2.08,0.561,0.92]]},"b_dama_x_torre":{"r":0.565,"x":0.391,"g":[[3.33,0.638,1.0]]},"b_peao_x_bispo":{"r":0.545,"x":0.434,"g":[[3.08,0.617,1.0]]},"b_peao_x_cavalo":{"r":0.485,"x":0.304,"g":[[1.21,0.458,1.0]]},"b_peao_x_dama":{"r":0.395,"x":0.313,"g":[[1.38,0.469,1.0],[2.83,0.523,0.83]]},"b_peao_x_peao":{"x":0.317,"g":[[1.54,0.56,0.61],[2.62,0.559,1.0]]},"b_peao_x_torre":{"r":0.472,"x":0.306,"g":[[1.0,0.469,1.0]]},"b_rei_x_bispo":{"x":0.25,"g":[[3.58,0.741,1.0]]},"b_rei_x_cavalo":{"r":0.48,"x":0.316,"g":[[1.33,0.655,0.95],[2.38,0.61,1.0],[3.62,0.629,0.9]]},"b_rei_x_dama":{"r":0.475,"x":0.273,"g":[[0.92,0.516,1.0],[1.88,0.584,0.96],[2.67,0.543,0.95]]},"b_rei_x_peao":{"r":0.485,"x":0.3,"g":[[2.5,0.537,1.0]]},"b_rei_x_torre":{"r":0.507,"x":0.302,"g":[[1.75,0.451,0.66],[2.62,0.654,1.0],[3.42,0.742,0.64]]},"b_torre_x_bispo":{"r":0.583,"x":0.32,"g":[[1.29,0.418,0.74],[3.79,0.621,1.0]]},"b_torre_x_cavalo":{"r":0.585,"x":0.344,"g":[[0.71,0.563,0.98],[1.92,0.593,0.72],[3.04,0.421,1.0]]},"b_torre_x_dama":{"r":0.458,"x":0.211,"g":[[2.04,0.537,1.0]]},"b_torre_x_peao":{"r":0.565,"x":0.382,"g":[[1.62,0.592,1.0]]},"b_torre_x_torre":{"r":0.502,"x":0.294,"g":[[0.71,0.482,1.0],[3.04,0.47,0.72]]},"w_bispo_x_bispo":{"x":0.289,"g":[[2.12,0.53,0.87],[3.38,0.668,1.0]]},"w_bispo_x_cavalo":{"x":0.293,"g":[[3.17,0.59,1.0]]},"w_bispo_x_dama":{"x":0.297,"g":[[1.04,0.493,1.0],[2.67,0.623,0.66],[3.71,0.612,0.75]]},"w_bispo_x_peao":{"x":0.294,"g":[[1.58,0.617,1.0],[3.04,0.673,0.83]]},"w_bispo_x_torre":{"r":0.41,"x":0.293,"g":[[3.54,0.598,1.0]]},"w_cavalo_x_bispo":{"x":0.395,"g":[[1.58,0.329,1.0],[2.38,0.593,0.73]]},"w_cavalo_x_cavalo":{"x":0.477,"g":[[0.92,0.473,0.89],[1.92,0.497,0.72],[2.75,0.584,1.0]]},"w_cavalo_x_dama":{"x":0.4,"g":[[1.38,0.504,1.0]]},"w_cavalo_x_peao":{"x":0.272,"g":[[1.83,0.579,1.0]]},"w_cavalo_x_torre":{"r":0.525,"x":0.294,"g":[[0.62,0.502,0.7],[2.38,0.61,1.0]]},"w_dama_x_bispo":{"r":0.462,"x":0.298,"g":[[2.25,0.541,1.0],[4.0,0.727,0.71]]},"w_dama_x_cavalo":{"r":0.458,"x":0.3,"g":[[2.38,0.488,1.0],[3.67,0.453,0.73]]},"w_dama_x_dama":{"x":0.338,"g":[[0.75,0.46,1.0],[1.79,0.429,0.92],[2.83,0.528,0.71]]},"w_dama_x_peao":{"r":0.488,"x":0.296,"g":[[1.33,0.419,1.0]]},"w_dama_x_torre":{"r":0.512,"x":0.309,"g":[[3.04,0.534,0.61],[4.04,0.604,1.0]]},"w_peao_x_bispo":{"x":0.559,"g":[[1.08,0.35,0.73],[2.04,0.45,1.0]]},"w_peao_x_cavalo":{"x":0.299,"g":[[1.42,0.42,0.7],[2.5,0.61,1.0],[3.55,0.85,0.5]]},"w_peao_x_dama":{"x":0.233,"g":[[1.62,0.445,0.66],[2.42,0.489,1.0]]},"w_peao_x_peao":{"r":0.52,"x":0.393,"g":[[1.33,0.486,1.0]]},"w_peao_x_torre":{"r":0.445,"x":0.295,"g":[[0.58,0.506,1.0],[3.58,0.391,0.64]]},"w_rei_x_bispo":{"r":0.492,"x":0.304,"g":[[1.96,0.299,1.0]]},"w_rei_x_cavalo":{"r":0.472,"x":0.316,"g":[[3.42,0.583,1.0]]},"w_rei_x_dama":{"x":0.25,"g":[[1.58,0.476,1.0]]},"w_rei_x_peao":{"x":0.304,"g":[[1.79,0.519,1.0],[2.62,0.554,0.88]]},"w_rei_x_torre":{"r":0.46,"x":0.309,"g":[[1.5,0.676,1.0],[3.17,0.671,0.88]]},"w_torre_x_bispo":{"r":0.49,"x":0.351,"g":[[0.92,0.449,1.0],[3.25,0.492,0.8]]},"w_torre_x_cavalo":{"r":0.462,"x":0.343,"g":[[1.29,0.445,1.0],[2.38,0.476,0.98],[3.17,0.607,0.77]]},"w_torre_x_dama":{"x":0.3,"g":[[1.92,0.568,1.0]]},"w_torre_x_peao":{"r":0.475,"x":0.349,"g":[[2.04,0.514,1.0]]},"w_torre_x_torre":{"r":0.488,"x":0.294,"g":[[1.25,0.48,0.98],[2.62,0.488,1.0],[3.54,0.481,0.76]]}}},TBX=.703,TBA=.297,TBY=.944;
 const tbNome=(ap,vp)=>(isW(ap)?'w':'b')+'_'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()];
 const TBH=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"'); // os clipes são só H.264
 // dupla ainda sem clipe recortado, sem H.264 ou WebGL, com movimento reduzido ou com vídeo próprio carregado para a dupla, os personagens duelam no tabuleiro sem o clipe (duel)
@@ -879,7 +910,7 @@ function tbDesenha(s){const b=BD;if(!b)return;const W=cv.width,H=cv.height,L=tbG
   if(b.toca||b.sujo){L.up();b.sujo=false}
   const Uw=b.U*s,Uh=Uw*720/1280,sx=b.d>0?-1:1;
   // parte = [recorte inicial, recorte final, deslocamento x, y, opacidade]
-  const partes=b.junto?[[0,1,b.ox,b.oy,b.a]]:[[0,.5,b.adx,b.ady,b.aa],[.5,1,0,0,b.va]];
+  const partes=b.junto?b.resto==null?[[0,1,b.ox,b.oy,b.a]]:[[0,b.corte,b.ox,b.oy,b.a],[b.corte,1,0,0,b.resto]]:[[0,.5,b.adx,b.ady,b.aa],[.5,1,0,0,b.va]];
   for(const pass of[0,1])for(const[p0,p1,dx,dy,al]of partes){if(al<.01)continue;const[X,Y]=toScr(b.vx+dx,b.fy+dy);cx.save();cx.translate(X,Y);cx.scale(sx,1);cx.globalAlpha=al*(pass?1:.38);
     const u0=(p0-TBX)*Uw,w=(p1-p0)*Uw;
     if(!pass){cx.translate(0,-2*s);cx.transform(1,0,-.55*sx,-.2,0,0);cx.drawImage(L.c,p0*1280,720,(p1-p0)*1280,720*TBY,u0,-Uh*TBY,w,Uh*TBY)}
@@ -924,6 +955,9 @@ async function duelTab(before,m){
     v.play().catch(()=>b.fim&&b.fim());setTimeout(()=>b.fim&&b.fim(),9000)});
   if(g!==gid)return false;
   b.toca=false;delete P[capSq];
+  // o que sobrou do vencido (corpo, areia, entulho) some onde caiu: "r" separa o resto do vencedor no último quadro e só ele desliza
+  if(!pulou&&info.r){b.corte=info.r;b.resto=1;await tween(.3,k=>{b.resto=1-k})}
+  if(g!==gid)return false;
   // o vencedor ocupa a casa conquistada e volta a ser peça
   if(!pulou){const fx=-(info.x-TBX)*U*(d>0?-1:1);sWhoosh();await tween(.45,k=>{b.ox=fx*k},eio)}
   if(g!==gid)return false;
@@ -977,7 +1011,7 @@ async function girar(espera){
 function maybeAI(){
   if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
   thinking=true;update();const g=gid;
-  setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
+  setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl,X.sorteio?X.sorteio(hist.length):undefined);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
 }
 function checkOver(){
   const ms=legal(pos);
@@ -1018,7 +1052,10 @@ function captured(){
 }
 function fillBar(bar,s,cap){
   bar.querySelector('.dot').className='dot '+s;
-  bar.querySelector('b').textContent=who(s)+(!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'');
+  const cor=!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'',pf=X.perfilDe&&X.perfilDe(s),nm=bar.querySelector('b'),av=bar.querySelector('.wk-av');
+  // com conta: personagem e apelido (jogar/ranque.js); o apelido nunca é traduzido
+  if(pf&&pf.apelido){const n=document.createElement('span'),c=document.createElement('small');n.translate=false;n.textContent=pf.apelido;if(cor)c.append(' · ',cor.slice(3));nm.replaceChildren(n,c)}else nm.textContent=who(s)+cor;
+  if((av&&av.dataset.a)!==(pf&&pf.avatar)){if(av)av.remove();if(pf){const i=X.figura(pf.avatar);i.dataset.a=pf.avatar;bar.prepend(i)}}
   const pz=X.ctl&&'quick'in X.ctl; // puzzle começa no meio da partida: sem capturadas
   bar.querySelector('.caps').innerHTML=pz?'':cap.lost[opp(s)];
   const d=pz?0:(cap.mat[s]-cap.mat[opp(s)])/100;
@@ -1067,7 +1104,7 @@ async function tryMove(f,t){
 }
 let promoFim=null;
 function pickPromo(side){return new Promise(res=>{promoFim=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(null)};const box=$('promo');box.innerHTML='';busy=true;
-  for(const k of'qrbn'){const b=document.createElement('button');b.innerHTML=imgTag(side==='w'?k.toUpperCase():k);b.setAttribute('aria-label',PT[k]);b.onclick=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
+  for(const k of'qrbn'){const b=document.createElement('button');const p=side==='w'?k.toUpperCase():k,c=coroada(S.board,ck(p));if(c){const i=c.cloneNode();i.alt='';i.draggable=false;b.append(i)}else b.innerHTML=imgTag(p);b.append(Object.assign(document.createElement('span'),{textContent:PT[k]}));b.onclick=()=>{promoFim=null;$('promoOv').hidden=true;busy=false;res(k)};box.appendChild(b)}
   $('promoOv').hidden=false})}
 let drag=null;
 cv.addEventListener('pointerdown',e=>{
@@ -1094,7 +1131,7 @@ cv.addEventListener('pointercancel',()=>{if(drag){const o=P[drag.s];if(o){const 
 /* ---------- controls ---------- */
 function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[k]=conv(b.dataset.v);save();after?after():update()})}
 seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
-async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update()}
+async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update();if(X.analise)X.analise.cenario()}
 seg('thSeg','board',String,trocarCenario);
 $('newG').onclick=newGame;$('again').onclick=()=>{if(S.mode==='online')ON.revanche();else newGame()};$('look').onclick=()=>{$('endOv').hidden=true};
 $('undo').onclick=undo;
@@ -1113,7 +1150,7 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- encaixe dos extras ---------- */
 Object.defineProperties(X,{pos:{get:()=>pos},hist:{get:()=>hist},over:{get:()=>over}});
 Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
-  META,IMG,CH,loadBoard,duelTitle,noTabuleiro:b=>!!TB[b]&&TBH,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
+  META,IMG,CH,loadBoard,promos,coroada,duelTitle,noTabuleiro:b=>!!TB[b]&&TBH,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
   set(st){gid++;tbPara();finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];if(AM&&AM.stop)AM.stop();
@@ -1124,7 +1161,7 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);if(ON)ON.iniciar();
 })();
 X.temClipes=b=>!!ARENA_CLIPS[b];
-window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD}};
+window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD},promos:()=>promos(hist)};
 /* ---------- ponte para o modo on-line ---------- */
 const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
 window.WakoJogo={
@@ -1143,14 +1180,19 @@ window.WakoJogo={
   soltarPromo(){if(promoFim)promoFim()},
   encerrar(f){if(over)return;over=f;endShown=true;sel=-1;if(X.onMove)X.onMove();update();showEnd()},
   // o histórico reconhece a partida pela sala, mesmo depois de recarregar a página
-  identificar(id,me){X.sala=id?{id,me}:null}
+  identificar(id,me){X.sala=id?{id,me}:null;if(X.onSala)X.onSala()}
 };
 }
 </script>
 <script src="familia.js"></script>
 <script src="extras.js"></script>
 <script src="replay/replay.js"></script>
+<script src="analise/treinador.js"></script>
+<script src="analise/analise.js"></script>
 <script src="online/config.js"></script>
+<script src="../conta/conta.js"></script>
+<script src="../ranking/ranking.js"></script>
+<script src="ranque.js"></script>
 <script src="online/online.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
