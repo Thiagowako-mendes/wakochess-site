@@ -5,7 +5,7 @@ const X=window.WK,cx=document.getElementById('offBox'),OFF='wako-offline-1',MB={
 const P=['peao','cavalo','bispo','torre','dama','rei'];
 let rodando=false,erro=false;
 function lista(b){
-  const ext=document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"')?'.mp4':'.webm',d='boards/'+b+'/',l=[d+'bg.jpg'];
+  const ext=document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"')?'.mp4':'.webm',d='boards/'+b+'/',l=[d+'bg.jpg','../conta/guerra/g/'+b+'-wK.webp','../conta/guerra/g/'+b+'-bK.webp'];
   for(const s of'wb')for(const k of'PRNBQK')l.push(d+s+k+'.webp','chars/'+s+k+'.webp');
   for(const i of document.querySelectorAll('#thSeg img'))l.push(i.getAttribute('src'));
   const cl=X.temClipes(b);

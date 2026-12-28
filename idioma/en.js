@@ -159,9 +159,7 @@ textos: {
 'Pensando na dica…': 'Finding a hint…',
 'O tubarão das brancas atravessa o tabuleiro e devora o polvo': "White's shark charges across the board and devours the octopus",
 'O polvo das pretas atravessa o tabuleiro e agarra o tubarão': "Black's octopus reaches across the board and grabs the shark",
-'O tubarão das brancas domina o fundo do mar': "White's shark rules the ocean floor",
-'O polvo das sombras arrasta o inimigo para o abismo': 'The shadow octopus drags its enemy into the abyss',
-'Os dois monstros recuam para as profundezas': 'Both monsters retreat into the deep',
+'Os dois reis saem de pé': 'Both kings walk away standing',
 'O escorpião envenena o jacaré': 'The scorpion poisons the crocodile',
 'O jacaré esmaga o escorpião': 'The crocodile crushes the scorpion',
 
