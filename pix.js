@@ -7,3 +7,5 @@ window.WAKO_PIX = {
   nome: 'WAKO CHESS', // até 25 letras
   cidade: 'BRASIL'    // até 15 letras
 };
+// No site de testes o Pix fica desligado, para ninguém pagar por engano.
+if (/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$/.test(location.hostname)) window.WAKO_PIX.chave = '';
