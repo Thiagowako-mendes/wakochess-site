@@ -1,9 +1,25 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-en="en/">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wako Chess</title>
+<title>Wako Chess | Xadrez animado e grátis no navegador</title>
+<meta name="description" content="Jogue xadrez grátis em tabuleiros vivos: cada captura vira uma luta entre personagens. Contra o computador ou a dois, no celular ou no computador, sem cadastro.">
+<link rel="canonical" href="https://wakochess.com.br/">
+<link rel="alternate" hreflang="pt-BR" href="https://wakochess.com.br/">
+<link rel="alternate" hreflang="en" href="https://wakochess.com.br/en/">
+<link rel="alternate" hreflang="x-default" href="https://wakochess.com.br/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wako Chess">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://wakochess.com.br/">
+<meta property="og:title" content="Wako Chess | Xadrez animado e grátis no navegador">
+<meta property="og:description" content="Jogue xadrez grátis em tabuleiros vivos: cada captura vira uma luta entre personagens. Contra o computador ou a dois, no celular ou no computador, sem cadastro.">
+<meta property="og:image" content="https://wakochess.com.br/img/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script src="idioma/idioma.js"></script>
 <meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32">
@@ -36,7 +52,12 @@ nav .links{display:flex;gap:22px;margin-left:auto;font-weight:600;color:var(--mu
 nav .links a{text-decoration:none}nav .links a:hover{color:var(--ink)}
 nav .btn{min-height:42px;padding:6px 16px;font-size:15px;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 nav.scrolled .btn{opacity:1;visibility:visible}
-@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+.idioma{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:#14211c14}
+.idioma>*{min-width:40px;min-height:36px;padding:0 10px;border-radius:999px;font:700 14px/36px Figtree,sans-serif;text-align:center;text-decoration:none;color:var(--mute)}
+.idioma>[aria-current]{background:#1f7a55;color:#fff}
+@media(max-width:760px){nav .links{display:none}nav .idioma{margin-left:auto}nav .wrap{gap:12px}nav:not(.scrolled) .btn{display:none}}
+nav .logo img{flex:none}
+@media(max-width:480px){nav.scrolled .logo{font-size:0!important}}
 
 .hero{padding:56px 0 72px;background:radial-gradient(900px 520px at 85% 0,#0f4a50 0,transparent 65%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:center}
@@ -113,6 +134,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="brand/icon-192.png" alt="">Wako <span>Chess</span></a>
   <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
+  <div class="idioma" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="en/" hreflang="en" lang="en" aria-label="English" data-lang="en">EN</a></div>
   <a class="btn" href="jogar/index.html">Jogar agora</a>
 </div></nav>
 

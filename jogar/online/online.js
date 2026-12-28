@@ -9,6 +9,9 @@ const EMOJIS=['👍','👏','😮','😅','🔥','🤝'];
 const ERROS={nao_existe:'Essa sala não existe mais. Confira o código ou crie uma sala nova.',cheia:'Essa sala já tem dois jogadores.',nao_participa:'Você não está nessa sala.',muitas_salas:'Muitas salas criadas em pouco tempo. Tente de novo daqui a uma hora.',espere_para_propor:'Você já propôs empate. Faça um lance antes de propor de novo.',rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.'};
 const el=(tag,props,...filhos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...filhos);return e};
 
+// em inglês, os textos que saem do jogo (convite, resultado) passam por tr(); os da tela o idioma/idioma.js troca sozinho
+const tr=window.tr||(s=>s),ingles=()=>!!window.WakoIdioma&&WakoIdioma.lang==='en';
+
 let E=null;            // último estado vindo do servidor
 let desvio=0;          // relógio do servidor menos o do aparelho
 let partida=0,enviando=0,rodando=false,semRede=false,ligado=false,canal=null,rt=null;
@@ -91,9 +94,10 @@ async function enviar(m){
 }
 
 /* ---------- entrar, criar e sair ---------- */
-const link=()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('sala',E.codigo);return u.href};
+// convite em inglês passa por en/jogar/, que dá a prévia em inglês; o jogo abre no idioma de quem recebe
+const link=()=>{const u=ingles()?new URL('../../en/jogar/',PASTA):new URL(location.href);u.search='';u.hash='';u.searchParams.set('sala',E.codigo);return u.href};
 const naBarra=c=>{const u=new URL(location.href);c?u.searchParams.set('sala',c):u.searchParams.delete('sala');history.replaceState(null,'',u)};
-const convite=()=>'Te desafio para uma partida de xadrez no Wako Chess! Entre por aqui: '+link();
+const convite=()=>tr('Te desafio para uma partida de xadrez no Wako Chess! Entre por aqui:')+' '+link();
 async function abrir(acao,d){
   if(entrando)return;entrando=true;geracao++;const g=geracao;calar();E=null;partida=0;aviso='';J.definirModo('online');pintar();
   try{const o=await pedir(acao,d);if(g!==geracao)return;entrando=false;naBarra(o.codigo);receber(o);if(o.status==='jogando')comecou();escutar()}
@@ -111,10 +115,10 @@ function clicarDesistir(){
   confirmar=0;agir('desistir');
 }
 async function compartilhar(){
-  const f=E&&E.fim,l=J.notacao();let t='Partida no Wako Chess';
-  if(f)t+=': '+(f.w?'vitória das '+COR[f.w]:'empate')+' em '+Math.ceil(l.length/2)+' lances';
-  let s='';l.forEach((x,i)=>{s+=(i%2?' ':(i?' ':'')+(i/2+1)+'. ')+x});
-  const url=new URL('..',PASTA+'../').href.replace(/jogar\/$/,'');
+  const f=E&&E.fim,l=J.notacao();let t=tr('Partida no Wako Chess');
+  if(f)t+=': '+tr((f.w?'vitória das '+COR[f.w]:'empate')+' em '+Math.ceil(l.length/2)+' lances');
+  let s='';l.forEach((x,i)=>{s+=(i%2?' ':(i?' ':'')+(i/2+1)+'. ')+tr(x)});
+  const url=new URL(ingles()?'../../en/':'../../',PASTA).href;
   dividir(t+'.\n\n'+s+'\n\n'+url);
 }
 async function dividir(texto){
@@ -175,7 +179,8 @@ pAviso.setAttribute('role','status');
 $('onBar').append(pAviso,el('div',{className:'on-linha'},bEmojis,bEmpate,bDesistir,bNova));
 $('shareB').onclick=compartilhar;
 
-let cartao='';
+let cartao='',avisoPosto='';
+addEventListener('wako-idioma',()=>{cartao='';pintar()}); // o convite do WhatsApp já vem escrito no botão
 function mostrarCartao(tipo,montar){
   if(tipo!==cartao){cartao=tipo;$('onCard').replaceChildren(...(tipo?montar():[]))}
   $('onOv').hidden=!tipo;
@@ -209,7 +214,7 @@ function pintar(){
     else if(E&&E.status==='fim'&&E.revanche===opp(E.cor))t='Seu adversário quer revanche!';
     else if(E&&E.status==='fim'&&E.revanche===E.cor)t='Esperando o adversário aceitar a revanche.';
   }
-  if(pAviso.textContent!==t)pAviso.textContent=t;pAviso.classList.toggle('grave',grave);pAviso.hidden=!t;
+  if(t!==avisoPosto)pAviso.textContent=avisoPosto=t;pAviso.classList.toggle('grave',grave);pAviso.hidden=!t;
   $('onBar').hidden=!on||!(partidaOn||t);$('onBar').lastChild.hidden=!partidaOn;
   bEmpate.hidden=bDesistir.hidden=!jog;bNova.hidden=!partidaOn||jog;
   bEmpate.disabled=!jog||E.lances.length<2||E.empate===E.cor;
@@ -243,6 +248,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E)puxar()
 J.ligar({get cor(){return E&&E.status!=='esperando'?E.cor:null},enviar,pintar,textoFim,textoVez,
   revanche(){agir('revanche')},
   iniciar(){const c=new URLSearchParams(location.search).get('sala');if(c)entrar(c)}});
-window.__online={get estado(){return E},get ligado(){return ligado}};
+window.__online={get estado(){return E},get ligado(){return ligado},fim:textoFim};
 }
 }

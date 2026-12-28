@@ -4,7 +4,7 @@ import assert from'node:assert/strict';import{createRequire}from'node:module';im
 const{chromium,devices}=createRequire(import.meta.url)('playwright');
 const S=await subir(8123),FOTOS=process.argv[2],b=await chromium.launch(),erros=[];
 const foto=(p,n)=>FOTOS&&p.screenshot({path:FOTOS+'/'+n+'.png'});
-async function pessoa(nome,op){const c=await b.newContext({serviceWorkers:'block',...op}),p=await c.newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))erros.push(nome+': '+m.text())});p.c=c;return p}
+async function pessoa(nome,op){const c=await b.newContext({serviceWorkers:'block',locale:'pt-BR',...op}),p=await c.newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))erros.push(nome+': '+m.text())});p.c=c;return p}
 const A=await pessoa('A',{viewport:{width:1280,height:800}}),B=await pessoa('B',devices['Pixel 7']);
 const pronto=p=>p.waitForFunction(()=>document.getElementById('load').hidden&&window.__online,null,{timeout:60000});
 const lances=p=>p.evaluate(()=>WakoJogo.lances().join(' '));

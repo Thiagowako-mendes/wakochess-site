@@ -1,6 +1,7 @@
 // Wako Chess: abas Puzzles e Histórico. Usa o tabuleiro do jogo por meio de window.WK (index.html).
 {
 const X=window.WK,$=id=>document.getElementById(id);
+const tr=window.tr||(s=>s); // inglês: ver ../idioma/idioma.js
 const PL=Object.assign({puzzlesPorDia:3,partidasNoHistorico:5,aVenda:false},window.WAKO_PLANO);
 const get=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -58,7 +59,7 @@ function pgn(a){
   const nome=s=>g.mode==='ai'?(s===g.me?'Jogador':'Computador ('+NIV[g.lvl]+')'):g.mode==='online'?(s===g.me?'Jogador':'Adversário'):(s==='w'?'Brancas':'Pretas');
   const tags={Event:'Wako Chess',Site:'https://wakochess.com.br',Date:d.getFullYear()+'.'+dois(d.getMonth()+1)+'.'+dois(d.getDate()),Round:'-',White:nome('w'),Black:nome('b'),Result:res};
   const lances=a.hist.map((h,i)=>(i%2?'':(i/2+1)+'. ')+h.s.replace(/[RDTC]/g,c=>EN[c])).join(' ');
-  return Object.entries(tags).map(([k,v])=>'['+k+' "'+v+'"]').join('\n')+'\n\n'+lances+' '+res+'\n';
+  return Object.entries(tags).map(([k,v])=>'['+k+' "'+tr(v)+'"]').join('\n')+'\n\n'+lances+' '+res+'\n';
 }
 function baixar(a){const u=URL.createObjectURL(new Blob([pgn(a)],{type:'application/x-chess-pgn'})),l=document.createElement('a');l.href=u;l.download='wako-chess-'+a.g.id+'.pgn';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const paraVideo=a=>({hist:a.hist,fim:a.fim,over:a.g.res,mode:a.g.mode,lvl:a.g.lvl,me:a.g.mode==='2p'?null:a.g.me,board:a.g.board});
@@ -226,7 +227,7 @@ function resumo(){
 }
 const quadros=()=>'<div class="quad" role="img" aria-label="'+D.marcas.map((m,i)=>'Lance '+(i+1)+': '+QUAD_T[m]).join('. ')+'">'+D.marcas.map(m=>'<i class="q-'+m+'"></i>').join('')+'</div>';
 // o texto mostra só como a pessoa foi, nunca os lances nem o tema
-const texto=()=>'♟️ Wako Chess: puzzle do dia nº '+D.n+'\n'+D.marcas.map(m=>QUAD[m]).join('')+'\n'+resumo()+(D.fim!=='sol'&&D.seq>1?' · 🔥 '+D.seq+' dias seguidos':'')+'\n\nE você, resolve? '+new URL('../puzzle/',location.href).href.split(/[?#]/)[0];
+const texto=()=>tr('♟️ Wako Chess: puzzle do dia nº '+D.n)+'\n'+D.marcas.map(m=>QUAD[m]).join('')+'\n'+tr(resumo())+(D.fim!=='sol'&&D.seq>1?' · '+tr('🔥 '+D.seq+' dias seguidos'):'')+'\n\n'+tr('E você, resolve?')+' '+new URL(window.WakoIdioma&&WakoIdioma.lang==='en'?'../en/puzzle/':'../puzzle/',location.href).href.split(/[?#]/)[0];
 const botoes=()=>'<a class="zap" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text='+encodeURIComponent(texto())+'">Compartilhar no WhatsApp</a><button class="big ghost" data-a="copia">Copiar resultado</button>';
 async function copia(b){
   let ok=true;

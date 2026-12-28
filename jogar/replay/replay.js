@@ -254,7 +254,7 @@ async function abre(j){
   }finally{if(trava)trava.release().catch(()=>{})}
 }
 $('rpX').onclick=()=>D.close();$('rpR').onclick=()=>abre(atual);D.addEventListener('close',limpa);
-$('rpS').onclick=async()=>{try{await navigator.share({files:[arq],text:'Minha partida no Wako Chess. Jogue grátis: https://wakochess.com.br'})}catch(e){if(e.name!=='AbortError')$('rpP').textContent='Não consegui abrir o compartilhamento. Use o botão Baixar vídeo.'}};
+$('rpS').onclick=async()=>{try{await navigator.share({files:[arq],text:(window.tr||String)('Minha partida no Wako Chess. Jogue grátis: https://wakochess.com.br')})}catch(e){if(e.name!=='AbortError')$('rpP').textContent='Não consegui abrir o compartilhamento. Use o botão Baixar vídeo.'}};
 
 /* ---------- botão no fim da partida ---------- */
 const daTela=()=>{const S=X.S;return{hist:X.hist.slice(),fim:X.pos,over:X.over,mode:S.mode,lvl:S.lvl,me:S.mode==='ai'?S.me:S.mode==='online'&&X.sala?X.sala.me:null,board:S.board}};
