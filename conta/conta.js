@@ -107,7 +107,7 @@ function telaEntrar(){
       try{const r=await auth('otp',{email:mail.value.trim(),create_user:true});if(!r.ok)throw new Falha(r.status>=500?'rede':'email');pedeCodigo(form,mail.value.trim(),erro)}catch(x){mostra(erro,x.cod);b.disabled=false}};
   }
   return[el('div',{className:'wk-trio','aria-hidden':'true'},figura('cristal-wK'),figura('agua-wN'),figura('egito-bQ')),
-    el('h2',{id:'wkT',textContent:'Entre para o ranking'}),el('p',{className:'wk-lead',textContent:'Escolha seu personagem, junte vitórias e apareça na lista dos que mais vencem. É grátis, sem senha, e dá para continuar jogando sem conta.'}),
+    el('h2',{id:'wkT',textContent:'Entre para o ranking'}),el('p',{className:'wk-lead',textContent:'Para entrar no ranking, é preciso ter uma conta grátis. Sem conta você pode jogar, mas suas vitórias não contam.'}),
     ...f,erro,el('p',{className:'wk-mini'},'Menor de idade? Peça a um responsável para criar a conta com você.',' ',el('a',{href:RAIZ+'privacidade/',textContent:'Como cuidamos dos seus dados'}))];
 }
 function pedeCodigo(form,email,erro){

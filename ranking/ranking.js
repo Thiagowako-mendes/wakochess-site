@@ -19,7 +19,7 @@ function lista(l){
 const eu=g=>C.perfil&&C.perfil.apelido===g.apelido;
 function minhaLinha(p){
   const s=C.posicoes&&C.posicoes[p];
-  if(!C.perfil)return el('div',{className:'rk-eu'},el('p',{},'Seu nome pode estar aqui. A conta é grátis e não tem senha.'),botao('Criar minha conta',()=>C.abrir()));
+  if(!C.perfil)return el('div',{className:'rk-eu'},el('p',{},'Para entrar no ranking, é preciso ter uma conta. Crie a sua, é grátis.'),botao('Criar minha conta',()=>C.abrir()));
   if(!s)return el('div',{className:'rk-eu'},figura(C.perfil.avatar),el('p',{},'Você ainda não entrou neste ranking. Vença uma partida com 15 lances ou mais.'),el('a',{className:'wk-b',href:RAIZ+'jogar/index.html',textContent:'Jogar agora'}));
   return el('div',{className:'rk-eu'},figura(C.perfil.avatar),el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º'}),' ',el('span',{textContent:falta(s)})),botao('Compartilhar',()=>compartilhar(p)));
 }
