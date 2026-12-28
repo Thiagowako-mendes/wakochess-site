@@ -31,7 +31,7 @@ const mudou=()=>dispatchEvent(new Event('wako-conta'));
 class Falha extends Error{constructor(c){super(c);this.cod=c}}
 async function buscar(cam,op={},token){
   const corta=new AbortController(),t=setTimeout(()=>corta.abort(),12000);
-  try{const r=await fetch(CFG.url+cam,{...op,signal:corta.signal,headers:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
+  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
   catch(e){throw new Falha('rede')}finally{clearTimeout(t)}
 }
 const auth=(cam,b)=>buscar('/auth/v1/'+cam,{method:'POST',body:JSON.stringify(b)});
@@ -47,7 +47,7 @@ function renovar(velho){return renovando=renovando||trava(async()=>{
 }).finally(()=>renovando=null)}
 async function pedir(acao,d,aberto){
   if(!ses&&!aberto)throw new Falha('sem_login');
-  const vai=()=>buscar('/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
+  const vai=()=>buscar(aberto&&CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
   if(!aberto&&ses.ate<Date.now()+30000)await renovar(ses.a);
   let r=await vai();
   if(r.status===401&&!aberto){await renovar(ses.a);r=await vai();if(r.status===401){esquecer();throw new Falha('sem_login')}}

@@ -9,7 +9,8 @@ const arrumaCodigo=c=>{const s=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,
 async function hash(t){return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
 export const LIMITE_SALAS=30; // por hora, por endereço
 
-export async function atender(req,{banco,avisar,segredo,relogio=Date.now}){
+// ip: endereço de quem pede, quando quem chama já sabe com certeza (Cloudflare)
+export async function atender(req,{banco,avisar,segredo,ip,relogio=Date.now}){
   if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
   if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
   try{
@@ -19,8 +20,8 @@ export async function atender(req,{banco,avisar,segredo,relogio=Date.now}){
     // a chave secreta do jogador fica só no aparelho dele; aqui guardamos apenas o resumo
     const eu=await hash(d.chave);
     if(d.acao==='criar'){
-      const ip=(req.headers.get('x-forwarded-for')||'').split(',')[0].trim();
-      const origem=(await hash(segredo+'|'+ip)).slice(0,24);
+      const de=ip??(req.headers.get('x-forwarded-for')||'').split(',')[0].trim();
+      const origem=(await hash(segredo+'|'+de)).slice(0,24);
       if(await banco.contar(origem)>=LIMITE_SALAS)throw new Erro('muitas_salas');
       const e=criar({...d,canal:crypto.randomUUID()},eu,Math.random());
       await banco.limpar();
