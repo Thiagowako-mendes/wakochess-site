@@ -63,6 +63,7 @@ textos: {
 'Feito por uma pessoa só': 'Made by one person',
 'O Wako Chess é criado e mantido por um desenvolvedor independente. Servidores, armazenamento e cada novo cenário animado têm custo, e esse custo cresce junto com o número de jogadores. Se o jogo te diverte, considere assinar ou apoiar com qualquer valor. Cada ajuda mantém o site no ar e traz novos mundos.': 'Wako Chess is created and run by one independent developer. Servers, storage and every new animated board cost money, and that cost grows with the number of players. If you enjoy the game, consider subscribing once it opens. Every bit of support keeps the site running and brings new worlds.',
 'Assinar': 'Subscribe',
+'Entrar na lista de Fundadores': 'Join the Founders waitlist',
 'em breve': 'coming soon',
 'Em breve': 'Coming soon',
 'Sua vez de jogar.': 'Your move.',
