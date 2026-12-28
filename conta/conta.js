@@ -14,7 +14,7 @@ const T=s=>{
 };
 const el=(tag,props,...f)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k==='textContent')e.textContent=T(v);else if(k==='nome'){e.textContent=v;e.setAttribute('translate','no')}else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...f.filter(x=>x!=null).map(x=>typeof x==='string'?T(x):x));return e};
 const botao=(t,f,c='')=>el('button',{type:'button',className:'wk-b '+c,textContent:t,onclick:f});
-const figura=(a,alt='')=>el('img',{className:'wk-av',src:RAIZ+'conta/av/'+a+'.webp',alt,width:66,height:88,decoding:'async'});
+const figura=(a,alt='')=>el('img',{className:'wk-av',src:RAIZ+'conta/guerra/'+a+'.webp',alt,width:264,height:352,decoding:'async'});
 
 const CEN=[['agua','Água'],['egito','Egito'],['castelo','Castelo'],['ceu','Céu'],['coliseu','Coliseu'],['cristal','Cristal'],['deserto','Deserto'],['floresta','Floresta'],['fortaleza','Fortaleza'],['gelo','Gelo'],['industria','Indústria'],['selva','Selva']];
 const PEC=[['K','Rei'],['Q','Dama'],['B','Bispo'],['N','Cavalo'],['R','Torre'],['P','Peão']];

@@ -56,7 +56,7 @@ test('apelido e personagem',()=>{
   for(const s of['Wako_Fã','João','rei-do-mate','Ana2015','Zé.Xadrez','Cristal','Computa'])assert.ok(!conferirApelido(s).erro,s+' '+conferirApelido(s).erro);
   for(const[s,e]of[['ab','apelido_formato'],['a b c','apelido_formato'],['x@y.com','apelido_formato'],['<b>oi</b>','apelido_formato'],['12345','apelido_formato'],['Админ','apelido_formato'],['a'.repeat(17),'apelido_formato'],['ze11999998888','apelido_telefone'],['Wako','apelido_reservado'],['adm1n','apelido_reservado'],['W.a.k.o','apelido_reservado'],['m3rd4','apelido_improprio'],['Pu.ta','apelido_improprio'],['xFUCKx','apelido_improprio']])assert.equal(conferirApelido(s).erro,e,s);
   assert.ok(avatarOk('agua-wB'));for(const a of['agua-wX','lua-wB','../x',null,'agua'])assert.ok(!avatarOk(a));
-  const av=new Set(fs.readdirSync(new URL('conta/av/',raiz)));assert.equal(av.size,144);for(const f of av)assert.ok(avatarOk(f.replace('.webp','')),f);
+  const av=new Set(fs.readdirSync(new URL('conta/guerra/',raiz)).filter(f=>f!=="g"));assert.equal(av.size,144);for(const f of av)assert.ok(avatarOk(f.replace('.webp','')),f);
 });
 
 let B;const salas=new Map();

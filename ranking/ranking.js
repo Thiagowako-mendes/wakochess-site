@@ -55,8 +55,8 @@ function montar(lugar,{limite=50,inicial='semana',lado}={}){
 const img=u=>new Promise((ok,erro)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=erro;i.src=RAIZ+u});
 const site=()=>ingles()?'wakochess.com':'wakochess.com.br';
 async function desenhar(per,W,H){
-  const s=C.posicoes[per],a=C.perfil.avatar,[cen,pc]=a.split('-'),cv=el('canvas',{width:W,height:H}),x=cv.getContext('2d'),alto=H>W;
-  const[fundo,peca,logo]=await Promise.all([img('img/board-'+cen+'.webp'),img('jogar/boards/'+cen+'/'+pc+'.webp'),img('brand/icon-192.png'),document.fonts.load('700 100px Fraunces','1º'),document.fonts.load('700 40px Figtree','a')]);
+  const s=C.posicoes[per],a=C.perfil.avatar,cen=a.split('-')[0],cv=el('canvas',{width:W,height:H}),x=cv.getContext('2d'),alto=H>W;
+  const[fundo,peca,logo]=await Promise.all([img('img/board-'+cen+'.webp'),img('conta/guerra/g/'+a+'.webp'),img('brand/icon-192.png'),document.fonts.load('700 100px Fraunces','1º'),document.fonts.load('700 40px Figtree','a')]);
   // fundo: o cenário do personagem, desfocado (encolhe e estica, funciona em qualquer navegador)
   const m=el('canvas',{width:54,height:Math.round(54*H/W)}),mx=m.getContext('2d'),e=Math.max(m.width/fundo.width,m.height/fundo.height);
   mx.drawImage(fundo,(m.width-fundo.width*e)/2,(m.height-fundo.height*e)/2,fundo.width*e,fundo.height*e);x.imageSmoothingQuality='high';x.drawImage(m,0,0,W,H);
@@ -67,13 +67,14 @@ async function desenhar(per,W,H){
   const F=(n,p=700)=>p+' '+n+'px Fraunces, serif',G=(n,p=700)=>p+' '+n+'px Figtree, sans-serif',t=s=>(window.tr||T)(s);
   const y0=alto?250:56,L=alto?96:72;
   x.font=F(alto?58:44);const lw=x.measureText('Wako Chess').width;x.save();x.beginPath();x.arc(W/2-(lw+L+20)/2+L/2,y0+L/2,L/2,0,7);x.clip();x.drawImage(logo,W/2-(lw+L+20)/2,y0,L,L);x.restore();x.textAlign='left';x.fillStyle='#fbf8f2';x.fillText('Wako Chess',W/2-(lw+L+20)/2+L+20,y0+L*.7);x.textAlign='center';
-  const chao=alto?1290:760,hp=alto?640:390,k=Math.min(hp/peca.height,(W*.62)/peca.width),pw=peca.width*k,ph=peca.height*k;
+  const chao=alto?1290:760,hp=alto?570:390,k=Math.min(hp/peca.height,(W*.62)/peca.width),pw=peca.width*k,ph=peca.height*k;
   const pos=ingles()?'#'+s.posicao:s.posicao+'º';
   if(alto){txt(t('Ranking '+CHAMADA[per]),y0+190,G(50),'#c9e4d5');txt(pos,y0+390,F(210),'#fbf8f2')}
   // base de pedra
   const bw=alto?620:460,bh=alto?250:180;x.fillStyle='#e6decf';x.fillRect(W/2-bw/2,chao,bw,bh);x.fillStyle='#fbf8f2';x.fillRect(W/2-bw/2-22,chao-20,bw+44,30);
-  x.save();x.translate(W/2,chao-4);x.scale(1,.13);const o=x.createRadialGradient(0,0,0,0,0,pw*.62);o.addColorStop(0,'rgba(20,33,28,.5)');o.addColorStop(1,'rgba(20,33,28,0)');x.fillStyle=o;x.fillRect(-pw,-pw,pw*2,pw*2);x.restore();
-  x.drawImage(peca,W/2-pw/2,chao-ph,pw,ph);
+  // retrato do personagem, com moldura clara, apoiado na base
+  const px=W/2-pw/2,py=chao-20-ph,arco=(d,r)=>{x.beginPath();x.roundRect?x.roundRect(px-d,py-d,pw+2*d,ph+d,[r,r,0,0]):x.rect(px-d,py-d,pw+2*d,ph+d)};
+  arco(10,34);x.fillStyle='#fbf8f2';x.fill();x.save();arco(0,26);x.clip();x.drawImage(peca,px,py,pw,ph);x.restore();
   txt('\u200b'+C.perfil.apelido,chao+(alto?112:82),F(alto?80:58),'#14211c',bw-50);txt(t(vit(s.vitorias)),chao+(alto?185:138),G(alto?48:36),'#1f7a55',bw-50);
   if(!alto){x.textAlign='left';x.font=F(150);x.fillStyle='#fbf8f2';x.fillText(pos,56,350);x.font=G(34);x.fillStyle='#c9e4d5';x.fillText(t('Ranking '+CHAMADA[per]),60,400);x.textAlign='center'}
   const yb=alto?1640:H-34;
