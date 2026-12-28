@@ -30,7 +30,7 @@ def coroada(im, preta):
     cor = np.hypot(u - mu, 1.6 * (v - mv)) if preta else np.maximum(0, u - mu)
     cor = borra(np.where(A, cor, 0), 1 / 400)
     p80, p92, p93 = np.percentile(cor[A], [80, 92, 93])
-    lo = max(p80, 12)
+    lo = max(p80, 29 if not preta and mu < 0 else 12)  # brancas azuladas (Água, Gelo): só o que é bem amarelo, senão mancha
     m = rampa(cor, lo, max(p93, lo + 14))
     # peça de uma cor só: entalhes ou quinas
     fraco = np.clip((34 - p92) / 16, 0, 1)
@@ -39,7 +39,7 @@ def coroada(im, preta):
     q80, q93 = np.percentile(rel[A], [80, 93])
     lo = max(q80, 8)
     m = np.maximum(m, rampa(rel, lo, max(q93, lo + 10)) * fraco) * .95 * A
-    l = np.clip(L * 1.55 + 18 if preta else L * .92, 0, 255)
+    l = np.clip(L * 1.55 + 18 if preta else np.maximum(L * .92, 125), 0, 255)
     x = [0, 70, 150, 215, 255]
     ouro = np.stack([np.interp(l, x, c) for c in ([30, 140, 232, 255, 255], [14, 80, 160, 214, 246], [0, 8, 25, 88, 190])], -1)
     a[..., :3] = a[..., :3] * (1 - m[..., None]) + ouro * m[..., None]
