@@ -23,7 +23,7 @@ export function subir(porta){
       const r=await atender(new Request('http://x/',{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(b):undefined}),{banco,avisar,segredo:'teste',relogio:()=>Date.now()+adianta});
       res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());return}
     let p=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
-    if(p==='/jogar/online/config.js'){res.writeHead(200,{'Content-Type':TIPO['.js']});res.end(`window.WAKO_ONLINE={url:location.origin,chave:'teste'}`);return}
+    if(p==='/jogar/online/config.js'){res.writeHead(200,{'Content-Type':TIPO['.js']});res.end(process.env.REAL?fs.readFileSync(path.join(RAIZ,p)):`window.WAKO_ONLINE={url:location.origin,chave:'teste'}`);return}
     p=path.join(RAIZ,path.normalize(decodeURIComponent(p)));
     if(!p.startsWith(RAIZ+path.sep)||!fs.existsSync(p)){res.writeHead(404);res.end();return}
     const tam=fs.statSync(p).size,m=/bytes=(\d+)-(\d*)/.exec(req.headers.range||''),h={'Content-Type':TIPO[path.extname(p)]||'application/octet-stream','Accept-Ranges':'bytes'};
