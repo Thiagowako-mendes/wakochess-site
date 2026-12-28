@@ -171,6 +171,7 @@ textos: {
 'As partidas que você jogar aparecem aqui para rever lance a lance.': 'Games you play show up here so you can review them move by move.',
 'As partidas ficam guardadas neste navegador.': 'Games are saved in this browser.',
 'Escolha uma partida para rever.': 'Choose a game to review.',
+'Toque em uma partida para rever e analisar com o treinador.': 'Tap a game to review it and analyze it with the coach.',
 'O plano pago chega em breve.': 'The paid plan is coming soon.',
 
 /* ---------- puzzles ---------- */

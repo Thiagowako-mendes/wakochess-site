@@ -67,6 +67,7 @@ const paraVideo=a=>({hist:a.hist,fim:a.fim,over:a.g.res,mode:a.g.mode,lvl:a.g.lv
 function pintaHx(){
   const todos=[...jogos].reverse(),lim=assinante()?todos.length:PL.partidasNoHistorico,vis=todos.slice(0,lim),resto=todos.length-vis.length;
   let h='<label class="sec">Suas partidas</label>';
+  if(!aberto&&vis.length)h+='<p class="note">Toque em uma partida para rever e analisar com o treinador.</p>';
   if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div>'+(X.analise&&X.analise.pode(aberto.g)?'<button class="big" data-n="an">'+(X.analise.pronta(aberto.g)?'Ver análise do treinador':'Analisar com o treinador')+'</button>':'')+'<button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>'+(X.video&&X.video.pode(paraVideo(aberto))?'<button class="big" data-n="vid">🎬 Criar vídeo da partida</button>':'');
   h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
     :'<p class="note">As partidas que você jogar aparecem aqui para rever lance a lance.</p>';
