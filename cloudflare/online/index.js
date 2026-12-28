@@ -25,8 +25,9 @@ export default{async fetch(req,env){
   // cf-connecting-ip é escrito pela Cloudflare; quem pede não consegue trocar
   const ip=endereco(req.headers.get('cf-connecting-ip'));
   if(!(await env.LIMITE.limit({key:ip})).success)return nao('muitos_pedidos',429,{'Retry-After':'10'});
-  const{rest,banco,avisar}=ligarSupabase(env.SUPABASE_URL,env.SUPABASE_CHAVE);
-  if(pathname==='/sala')return atender(req,{banco,avisar,segredo:env.SUPABASE_CHAVE,ip});
+  const chave=env.SUPABASE_CHAVE.replace(/[^\w.-]/g,''); // colada no painel, pode vir com quebra de linha ou espaço no meio
+  const{rest,banco,avisar}=ligarSupabase(env.SUPABASE_URL,chave);
+  if(pathname==='/sala')return atender(req,{banco,avisar,segredo:chave,ip});
   // só o "quem joga nesta sala", que é aberto; sem login, as outras ações de conta são recusadas
   return atenderConta(req,{banco:bancoRest(rest),usuario:async()=>null});
 }};
