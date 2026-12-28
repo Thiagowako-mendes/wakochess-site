@@ -2,6 +2,7 @@
 // REAL=1 usa o servidor de verdade, o do jogar/online/config.js (a espera do abandono vira 60 s reais)
 import assert from'node:assert/strict';import{createRequire}from'node:module';import{subir}from'./servidor.mjs';
 const{chromium,devices}=createRequire(import.meta.url)('playwright');
+const REAL=process.env.REAL||process.env.JUIZ; // relógio de verdade: não dá para adiantar
 const S=await subir(8123),FOTOS=process.argv[2],b=await chromium.launch(),erros=[];
 const foto=(p,n)=>FOTOS&&p.screenshot({path:FOTOS+'/'+n+'.png'});
 async function pessoa(nome,op){const c=await b.newContext({serviceWorkers:'block',locale:'pt-BR',...op}),p=await c.newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))erros.push(nome+': '+m.text())});p.c=c;return p}
@@ -40,7 +41,7 @@ await B.c.setOffline(true);await espera(B,()=>!WakoJogo.ocupado);await toca(B,'g
 await B.c.setOffline(false);await espera(A,()=>WakoJogo.lances().length===4&&!WakoJogo.ocupado);console.log('ok queda curta');
 // queda longa: A vê a contagem e vence por abandono
 await B.close();await espera(A,()=>/O adversário caiu/.test(document.querySelector('.on-aviso').textContent),null,20000);await foto(A,'5-caiu');
-if(!process.env.REAL)S.adiantar(61000);await espera(A,()=>WakoJogo.over?.t==='abandono',null,process.env.REAL?95000:30000);await A.waitForTimeout(500);await foto(A,'6-fim');console.log('ok abandono');
+if(!REAL)S.adiantar(61000);await espera(A,()=>WakoJogo.over?.t==='abandono',null,REAL?95000:30000);await A.waitForTimeout(500);await foto(A,'6-fim');console.log('ok abandono');
 // revanche com B de volta; cores trocadas; mate do louco
 const B2=await B.c.newPage();B2.on('pageerror',e=>erros.push('B2: '+e.message));await B2.goto(link);await pronto(B2);await espera(B2,()=>WakoJogo.over);
 await A.click('#again');await espera(B2,()=>document.getElementById('again').textContent==='Aceitar revanche');await B2.click('#again');
