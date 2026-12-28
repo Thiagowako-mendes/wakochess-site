@@ -25,13 +25,13 @@ function minhaLinha(p){
 }
 const falta=s=>s.posicao===1?'Ninguém tem mais vitórias que você.':'Falta'+(s.faltam===1?' 1 vitória':'m '+s.faltam+' vitórias')+' para passar o '+(s.posicao-1)+'º.';
 // no fim da partida: a pessoa de um lado, quem ela vai passar do outro, e quanto falta
-function duelo(s,hoje){
-  const a=s.alvo,resta=5-(hoje||0),lado=(g,v,n)=>el('div',{},figura(g.avatar),el('b',{nome:g.apelido}),el('small',{},n+'º',' · ',vit(v)));
+function duelo(s,{hoje=0,limite=10}={}){
+  const a=s.alvo,resta=limite-hoje,lado=(g,v,n)=>el('div',{},figura(g.avatar),el('b',{nome:g.apelido}),el('small',{},n+'º',' · ',vit(v)));
   const titulo=s.posicao===1?'Você é o 1º da semana!':s.faltam<=2?'Está quase!':s.posicao<=3?'Você está no pódio da semana!':'Você está subindo!';
   return[el('p',{className:'rk-tit'},el('b',{textContent:titulo})),
     a?el('div',{className:'rk-duelo'},lado(C.perfil,s.vitorias,s.posicao),el('span',{'aria-hidden':'true',textContent:'→'}),lado(a,a.vitorias,s.posicao-1)):null,
     el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º na semana.'}),' ',el('span',{textContent:falta(s)})),
-    el('p',{className:'rk-hoje',textContent:resta<=0?'Você já somou as 5 vitórias de hoje. Amanhã tem mais!':s.posicao===1?'Continue vencendo para ninguém passar você.':resta===1?'Hoje ainda vale mais 1 vitória. Vamos lá!':'Hoje ainda valem mais '+resta+' vitórias. Vamos lá!'})].filter(Boolean);
+    el('p',{className:'rk-hoje',textContent:resta<=0?'Você já somou todas as vitórias que valem hoje. Amanhã tem mais!':s.posicao===1?'Continue vencendo para ninguém passar você.':resta===1?'Hoje ainda vale mais 1 vitória. Vamos lá!':'Hoje ainda valem mais '+resta+' vitórias. Vamos lá!'})].filter(Boolean);
 }
 function montar(lugar,{limite=50,inicial='semana',lado}={}){
   let p=inicial,vez=0;const dados={};

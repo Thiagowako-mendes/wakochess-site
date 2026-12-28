@@ -78,14 +78,14 @@ X.perfilDe=s=>{
 X.figura=a=>figura(a);
 
 /* ---------- fim da partida ---------- */
-const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou as 5 que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};
+const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou todas as que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};
 const caixa=el('div',{id:'rkFim',hidden:true});$('mkVid').before(caixa);
 function pinta(){
   const f=fim,s=C.perfil&&f&&f.r&&f.r.posicoes&&f.r.posicoes.semana;caixa.hidden=true;if(!f)return;
   // perdeu ou empatou: só o incentivo, para quem já está na lista
-  if(!f.venceu){if(!s)return;caixa.replaceChildren(...R.duelo(s,f.r.hoje));caixa.hidden=false;return}
+  if(!f.venceu){if(!s)return;caixa.replaceChildren(...R.duelo(s,f.r));caixa.hidden=false;return}
   if(!C.perfil)caixa.replaceChildren(el('p',{textContent:'Com uma conta grátis, suas próximas vitórias valem no ranking.'}),botao('Criar minha conta',()=>C.abrir()));
-  else if(f.r&&f.r.conta){caixa.replaceChildren(...R.duelo(s,f.r.hoje),botao('Compartilhar minha posição',()=>R.compartilhar('semana')))}
+  else if(f.r&&f.r.conta){caixa.replaceChildren(...R.duelo(s,f.r),botao('Compartilhar minha posição',()=>R.compartilhar('semana')))}
   else if(f.r||f.motivo){const m=MOT[f.motivo||f.r.motivo];if(!m)return;caixa.replaceChildren(el('p',{textContent:m}))}
   else caixa.replaceChildren(el('p',{textContent:'Conferindo sua vitória para o ranking…'}));
   caixa.hidden=false;

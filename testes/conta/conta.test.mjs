@@ -88,10 +88,10 @@ test('vitória conta nos três rankings; repetida, com ajuda, rápida e reenvio 
   const q=await pessoa('Intruso');assert.equal((await pede(q,'terminar',{id,lances:'x'})).erro,'partida_invalida','partida de outra pessoa');
   const b1=await pede(q,'bilhete'),b2=await pede(q,'bilhete');assert.equal(b1.id,b2.id,'não dá para escolher o sorteio');assert.equal((await pede(q,'terminar',{id:b1.id,lances:FACIL.lances.join(' ')})).erro,'partida_invalida','sem começar');
 });
-test('limite de 5 por dia, mesmo com pedidos ao mesmo tempo',async()=>{
-  const p=await pessoa('Veloz');const ids=B.sql(`insert into partidas(user_id,modo,nivel,cor,semente,comecou_em) select '${p.id}','ai',1,'w',1,now() from generate_series(1,9) returning id`).split('\n');
-  const rs=await Promise.all(ids.map((id,i)=>B.banco.registrar(id,'v','partida '+i,null,false)));assert.equal(rs.filter(r=>r.conta).length,5);assert.equal(rs.filter(r=>r.motivo==='limite_dia').length,4);
-  assert.equal(B.sql(`select vitorias from placar where user_id='${p.id}' and periodo='G'`),'5');
+test('limite de 10 por dia, mesmo com pedidos ao mesmo tempo',async()=>{
+  const p=await pessoa('Veloz');const ids=B.sql(`insert into partidas(user_id,modo,nivel,cor,semente,comecou_em) select '${p.id}','ai',1,'w',1,now() from generate_series(1,14) returning id`).split('\n');
+  const rs=await Promise.all(ids.map((id,i)=>B.banco.registrar(id,'v','partida '+i,null,false)));assert.equal(rs.filter(r=>r.conta).length,10);assert.equal(rs.filter(r=>r.motivo==='limite_dia').length,4);
+  assert.equal(B.sql(`select vitorias from placar where user_id='${p.id}' and periodo='G'`),'10');
 });
 test('posição e quantas faltam; desempate; conta escondida',async()=>{
   const[a,b,c]=await Promise.all(['Alfa','Beta','Gama'].map(n=>pessoa(n)));B.sql('delete from placar');
