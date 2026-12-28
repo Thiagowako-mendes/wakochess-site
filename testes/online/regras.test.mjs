@@ -23,6 +23,10 @@ function mesa(){
     async abre(d={}){const o=await p(A,'criar',{ritmo:'5+0',cor:'w',duelo:true,cenario:'agua',...d});this.c=o.codigo;await p(B,'entrar',{codigo:o.codigo});return o},
     async lances(txt,ms=1000){let o;for(const l of txt.split(' ')){const e=await p(A,'estado',{codigo:this.c});t+=ms;const n=e.lances.length,w=n%2===0;o=await p((e.cor==='w')===w?A:B,'lance',{codigo:this.c,lance:l,n,partida:e.partida});assert.ok(!o.erro,l+' '+o.erro)}return o}};
 }
+test('tempos: prontos e personalizados',async()=>{
+  for(const[ritmo,ms]of[['1+0',6e4],['3+2',18e4],['10+0',6e5],['30+0',18e5],['180+60',108e5],['7+4',42e4],['livre',null]]){const o=await mesa().abre({ritmo});assert.deepEqual(o.rel,ms&&{w:ms,b:ms},ritmo)}
+  const m=mesa();await m.abre({ritmo:'7+4'});const o=await m.lances('e2e4 e7e5 g1f3');assert.equal(o.rel.w,42e4+4000-1000+PAUSA_LANCE);
+});
 test('mate, revanche com cores trocadas',async()=>{
   const m=mesa();await m.abre();const f=await m.lances('f2f3 e7e5 g2g4 d8h4');
   assert.deepEqual(f.fim,{t:'mate',w:'b'});
@@ -60,7 +64,7 @@ test('empate por acordo, recusa e desistência',async()=>{
 });
 test('repetição tripla',async()=>{const m=mesa();await m.abre();const o=await m.lances('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8');assert.deepEqual(o.fim,{t:'rep'})});
 test('limites e entradas ruins',async()=>{
-  const m=mesa();for(const d of[{ritmo:'1+0'},{ritmo:'toString'},{cenario:'../x'},{cor:'x'}])assert.equal((await m.p(m.A,'criar',{ritmo:'5+0',cor:'w',cenario:'agua',...d})).erro,'pedido_invalido');
+  const m=mesa();for(const d of[...['0+5','181+0','5+61','05+0','5+05','5','5+0 ','toString',null,['5+0']].map(ritmo=>({ritmo})),{cenario:'../x'},{cor:'x'}])assert.equal((await m.p(m.A,'criar',{ritmo:'5+0',cor:'w',cenario:'agua',...d})).erro,'pedido_invalido');
   assert.equal((await m.p('x','criar',{})).erro,'pedido_invalido');assert.equal((await m.p(m.A,'entrar',{codigo:"WK-'or1"})).erro,'nao_existe');
   for(let i=0;i<LIMITE_SALAS;i++)await m.p(m.A,'criar',{ritmo:'5+0',cor:'s',cenario:'agua'});
   assert.equal((await m.p(m.A,'criar',{ritmo:'5+0',cor:'s',cenario:'agua'})).erro,'muitas_salas');

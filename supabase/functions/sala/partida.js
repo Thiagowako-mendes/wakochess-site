@@ -2,7 +2,13 @@
 // O servidor é o juiz: valida cada lance, controla o relógio e decide o resultado.
 import{start,make,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
 
-export const RITMOS={'5+0':[5,0],'10+5':[10,5],'15+10':[15,10],'livre':null};
+// "minutos+acréscimo por lance em segundos" (1 a 180 min, 0 a 60 s) ou "livre", sem relógio
+export function lerRitmo(t){
+  if(t==='livre')return null;
+  const m=/^([1-9]\d{0,2})\+(0|[1-9]\d?)$/.exec(typeof t==='string'?t:'');
+  if(!m||+m[1]>180||+m[2]>60)throw new Erro('pedido_invalido');
+  return[+m[1],+m[2]];
+}
 export const CENARIOS=['agua','castelo','ceu','coliseu','cristal','deserto','egito','floresta','fortaleza','gelo','industria','selva'];
 export const PAUSA_DUELO=11000;   // vídeo de 5 s + entrada e saída dos personagens + folga para carregar
 export const PAUSA_LANCE=500;     // a peça deslizando
@@ -11,9 +17,9 @@ export const AUSENCIA=60000;      // tempo para voltar depois de cair
 export class Erro extends Error{constructor(cod){super(cod);this.cod=cod}}
 const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
 
-function relogioNovo(ritmo){const r=RITMOS[ritmo];return r?{w:r[0]*60000,b:r[0]*60000}:null}
+function relogioNovo(ritmo){const r=lerRitmo(ritmo);return r?{w:r[0]*60000,b:r[0]*60000}:null}
 export function criar({ritmo,cor,duelo,cenario,canal},eu,sorte){
-  if(!Object.hasOwn(RITMOS,ritmo)||!CENARIOS.includes(cenario)||!['w','b','s'].includes(cor))throw new Erro('pedido_invalido');
+  if(!CENARIOS.includes(cenario)||!['w','b','s'].includes(cor))throw new Erro('pedido_invalido');
   const c=cor==='s'?(sorte<.5?'w':'b'):cor;
   return{canal,status:'esperando',ritmo,duelo:!!duelo,cenario,jog:{w:null,b:null,[c]:eu},partida:1,lances:[],rel:relogioNovo(ritmo),em:null,fim:null,empate:null,empateEm:{w:-1,b:-1},revanche:null,aus:{w:null,b:null}};
 }
@@ -56,8 +62,7 @@ export function agir(e,cor,acao,d,agora){
       if(d.partida!==e.partida||d.n!==e.lances.length||vez(e)!==cor)throw new Erro('fora_de_vez');
       const{pos,chaves}=repassar(e),m=legal(pos).find(x=>lanceTxt(x)===t);
       if(!m)throw new Erro('lance_ilegal');
-      const r=RITMOS[e.ritmo];
-      if(e.rel&&e.em)e.rel[cor]+=r[1]*1000-Math.max(0,agora-e.em);
+      if(e.rel&&e.em)e.rel[cor]+=lerRitmo(e.ritmo)[1]*1000-Math.max(0,agora-e.em);
       e.lances.push(t);if(e.empate===outro)e.empate=null;
       const np=make(pos,m),k=key(np);chaves.push(k);
       if(!legal(np).length)terminar(e,inCheck(np)?{t:'mate',w:cor}:{t:'stale'});
