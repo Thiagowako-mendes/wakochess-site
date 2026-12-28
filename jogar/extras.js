@@ -46,12 +46,13 @@ function rever(g){
   for(const u of g.u.split(' ')){const m=acha(pos,u);if(!m)break;hist.push({before:pos,m,s:X.san(pos,m,X.legal(pos))});pos=X.make(pos,m);keys.push(X.key(pos))}
   aberto={g,hist,keys,fim:pos,i:hist.length};irPara(hist.length);
 }
+const quemJoga=a=>s=>a.g.mode!=='2p'?(s===a.g.me?'Você':a.g.mode==='ai'?'Computador':'Adversário'):X.NAME[s],virado=a=>a.g.mode!=='2p'&&a.g.me==='b';
 function irPara(i){
   const a=aberto;a.i=i=Math.max(0,Math.min(a.hist.length,i));
-  X.ctl={human:()=>false,check:()=>false,after(){},who:s=>a.g.mode!=='2p'?(s===a.g.me?'Você':a.g.mode==='ai'?'Computador':'Adversário'):X.NAME[s],
+  X.ctl={human:()=>false,check:()=>false,after(){},who:quemJoga(a),
     status:()=>['Revendo a partida',a.i?'Lance '+a.i+' de '+a.hist.length+': '+a.hist[a.i-1].s:'Posição inicial, '+a.hist.length+' lances pela frente.']};
-  X.set({pos:i<a.hist.length?a.hist[i].before:a.fim,hist:a.hist.slice(0,i),keys:a.keys.slice(0,i+1),over:null,flip:a.g.mode!=='2p'&&a.g.me==='b'});
-  pintaHx();
+  X.set({pos:i<a.hist.length?a.hist[i].before:a.fim,hist:a.hist.slice(0,i),keys:a.keys.slice(0,i+1),over:null,flip:virado(a)});
+  if(X.analise&&X.analise.ativa())X.analise.mudou();else pintaHx();
 }
 function pgn(a){
   const g=a.g,d=new Date(g.id),dois=n=>String(n).padStart(2,'0'),EN={R:'K',D:'Q',T:'R',C:'N'};
@@ -66,7 +67,7 @@ const paraVideo=a=>({hist:a.hist,fim:a.fim,over:a.g.res,mode:a.g.mode,lvl:a.g.lv
 function pintaHx(){
   const todos=[...jogos].reverse(),lim=assinante()?todos.length:PL.partidasNoHistorico,vis=todos.slice(0,lim),resto=todos.length-vis.length;
   let h='<label class="sec">Suas partidas</label>';
-  if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div><button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>'+(X.video&&X.video.pode(paraVideo(aberto))?'<button class="big" data-n="vid">🎬 Criar vídeo da partida</button>':'');
+  if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div>'+(X.analise&&X.analise.pode(aberto.g)?'<button class="big" data-n="an">'+(X.analise.pronta(aberto.g)?'Ver análise do treinador':'Analisar com o treinador')+'</button>':'')+'<button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>'+(X.video&&X.video.pode(paraVideo(aberto))?'<button class="big" data-n="vid">🎬 Criar vídeo da partida</button>':'');
   h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
     :'<p class="note">As partidas que você jogar aparecem aqui para rever lance a lance.</p>';
   if(resto>0)h+=plus(resto===1?'Mais 1 partida guardada':'Mais '+resto+' partidas guardadas','O histórico completo faz parte do plano pago. No grátis ficam as últimas '+PL.partidasNoHistorico+'.');
@@ -77,12 +78,19 @@ $('hxBox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.g){const g=jogos.find(j=>j.id===+b.dataset.g);if(g)rever(g);return}
   const n=b.dataset.n,i=aberto.i;
+  if(n==='an')return X.analise.abre(aberto);
   if(n==='pgn')return baixar(aberto);
   if(n==='vid')return X.video.abre(paraVideo(aberto));
   irPara(n==='ini'?0:n==='ant'?i-1:n==='prox'?i+1:1e4);
   const f=$('hxBox').querySelector('[data-n='+n+']');if(f)f.focus({preventScroll:true});
 });
 addEventListener('keydown',e=>{if(tab==='historico'&&aberto&&!e.target.closest('input')){if(e.key==='ArrowLeft'){e.preventDefault();irPara(aberto.i-1)}if(e.key==='ArrowRight'){e.preventDefault();irPara(aberto.i+1)}}});
+
+// usado pela análise com treinador (analise/analise.js)
+X.historico={assinante,irPara,virado,quem:quemJoga,ultima:()=>atual,
+  emJogo:g=>g===atual&&!g.res||g.mode==='online'&&!g.res,
+  analisaUltima(){const g=atual;if(!g)return;abre('historico');rever(g);X.analise.abre(aberto)},
+  volta(g){$('hxBox').hidden=false;rever(g)}};
 
 /* ---------- puzzles ---------- */
 const PK='wako-puzzles',hoje=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -260,6 +268,7 @@ pintaConvite();
 const jogarBox=$('newG').closest('.box'),vidBox=$('vidIn').closest('.box');
 function abre(t,m){
   if(t===tab)return;
+  if(X.analise)X.analise.fecha();
   if(tab==='jogar')guardado=X.snap();
   tab=t;pz=null;aberto=null;
   for(const b of $('tabSeg').children)b.setAttribute('aria-pressed',String(b.dataset.v===t));

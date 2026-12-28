@@ -7,6 +7,9 @@ const lado = c => c[0] === 'b' ? 'White' : 'Black';
 const nivel = { 'fácil': 'easy', 'médio': 'medium', 'difícil': 'hard' };
 const n = (q, um, muitos) => q + ' ' + (q === '1' ? um : muitos || um + 's');
 
+// alvos de um garfo: "o rei e a torre", "os dois cavalos"
+const alvos = s => { const d = /^[oa]s (?:dois|duas) (.+)$/.exec(s); return d ? 'both ' + peca(d[1].replace('peões', 'peão').replace(/s$/, '')) + 's' : s.split(' e ').map(x => 'the ' + peca(x.slice(2))).join(' and '); };
+
 window.WAKO_EN = {
 textos: {
 /* ---------- página inicial ---------- */
@@ -567,10 +570,67 @@ textos: {
 'Aceitar revanche': 'Accept rematch',
 'Esperando…': 'Waiting…',
 'Revanche': 'Rematch',
+
+/* ---------- análise da partida com treinador ---------- */
+'Analisar com o treinador': 'Review with the coach', 'Ver análise do treinador': 'See the coach\'s review', 'Análise da partida': 'Game review', 'Progresso da análise': 'Review progress',
+'Treinador': 'Coach', 'Mestre Coral, o cavalo-marinho': 'Master Coral, the seahorse', 'Mestre Íbis, do templo': 'Master Ibis of the temple',
+'Mergulhei fundo na sua partida.': 'I took a deep dive into your game.', 'Li a sua partida como um papiro.': 'I read your game like a papyrus.', 'Revi a sua partida com atenção.': 'I went over your game carefully.',
+'Estou revendo os seus lances, um por um.': "I'm going over your moves, one by one.",
+'Preparando o analisador…': 'Getting the engine ready…',
+'Não consegui preparar a análise.': "I couldn't get the review ready.", 'Confira a internet e tente de novo.': 'Check your connection and try again.',
+'A análise grátis de hoje já foi usada.': "You've used today's free review.", 'Amanhã tem outra esperando por você.': 'Another one will be waiting for you tomorrow.',
+'Análises ilimitadas': 'Unlimited reviews', 'Voltar ao histórico': 'Back to history',
+'Ver meus erros': 'See my mistakes', 'Ver os lances importantes': 'See the key moves', 'Próximo lance importante': 'Next key move',
+'Ver o melhor lance': 'Show the best move', 'Ver a resposta': 'Show the reply', 'Voltar à partida': 'Back to the game', 'Ver de novo': 'Show again',
+'Quem estava melhor em cada lance': 'Who was better at each move', 'Área clara: vantagem das brancas.': 'Light area: White is better.', 'Toque no gráfico para ir ao lance.': 'Tap the graph to jump to a move.',
+'Lances para rever': 'Moves to review', 'Resumo': 'Summary', 'Precisão': 'Accuracy', 'Melhores lances': 'Best moves', 'Imprecisões': 'Inaccuracies', 'Erros': 'Mistakes', 'Erros graves': 'Blunders',
+'Melhor lance': 'Best move', 'Bom lance': 'Good move', 'Imprecisão': 'Inaccuracy', 'Erro': 'Mistake', 'Erro grave': 'Blunder', 'do adversário': 'by your opponent', 'virada da partida': 'turning point',
+'Análise feita neste aparelho com o': 'Reviewed on this device with', ', programa livre (licença GPL 3).': ', free software (GPL 3 license).',
+'Posição inicial.': 'Starting position.', 'Avance os lances e eu comento cada um.': "Step through the moves and I'll comment on each one.",
+'Aqui a partida virou.': 'This is where the game turned.', 'Lance correto do adversário.': 'A sound move by your opponent.', 'Muito bem! Era o que eu jogaria.': "Well done! That's what I would play.", 'Bom lance, a posição continua firme.': 'Good move. Your position holds firm.',
+'O adversário errou aqui.': 'Your opponent went wrong here.', 'Você não aproveitou a chance.': "You didn't take the chance.",
+'Este lance deixou o rei adversário sem lance legal: a partida empatou por afogamento.': 'This move left the enemy king with no legal move: the game ended in stalemate.',
+'Este lance deixou escapar uma posição ganha.': 'This move let a winning position slip away.',
+'Com este lance o rei perde o direito ao roque e fica mais exposto.': 'With this move the king loses the right to castle and is more exposed.',
+'A dama saiu cedo demais e vira alvo das peças menores.': 'The queen came out too early and becomes a target for the minor pieces.',
+'Avançar o peão da coluna f tão cedo enfraquece a defesa do rei.': "Pushing the f-pawn this early weakens the king's defense.",
+'Este lance não resolve os problemas da posição.': "This move doesn't solve the problems in the position.",
+'Nenhuma peça se perde na hora, mas a posição ficou pior.': 'Nothing is lost right away, but the position got worse.',
+'Vamos ver como foi até aqui.': "Let's see how it went so far.", 'Empate suado.': 'A hard-fought draw.', 'Parabéns pela vitória!': 'Congratulations on the win!', 'Desta vez não deu, mas cada derrota ensina.': 'Not this time, but every loss teaches something.',
+'Foi uma partida equilibrada, sem uma grande virada.': 'It was a balanced game with no big turning point.', 'Não encontrei nenhum erro importante.': "I didn't find any important mistakes.",
+'Para treinar: antes de soltar a peça, veja o que o adversário pode capturar.': 'To practice: before you let go of a piece, check what your opponent can capture.',
+'Para treinar: olhe sempre os xeques que o adversário pode dar contra o seu rei.': 'To practice: always look at the checks your opponent can give your king.',
+'Para treinar: cuidado com uma peça inimiga atacando duas suas ao mesmo tempo.': 'To practice: watch out for one enemy piece attacking two of yours at once.',
+'Para treinar: antes de jogar, imagine a melhor resposta do adversário.': "To practice: before you move, picture your opponent's best reply.",
+'Para treinar: a cada lance, procure primeiro xeques e capturas que ganham peças.': 'To practice: on every move, look first for checks and captures that win pieces.',
+'Para treinar: com vantagem, jogue com calma e procure o caminho mais simples para vencer.': "To practice: when you're ahead, stay calm and look for the simplest way to win.",
+'Para treinar: proteja o rei cedo, de preferência com o roque.': 'To practice: protect your king early, ideally by castling.',
+'Para treinar: no começo, traga cavalos e bispos antes da dama.': 'To practice: in the opening, bring out knights and bishops before the queen.',
+'Para treinar: melhore a sua peça pior colocada quando não houver ataque direto.': "To practice: when there's no direct attack, improve your worst-placed piece.",
 },
 
 /* ---------- textos que mudam ---------- */
 modelos: [
+/* análise da partida: um modelo por frase de jogar/analise/treinador.js */
+[/^Analisando: (\d+%)$/, 'Reviewing: $1'],
+[/^Baixando o analisador \(7 MB, só na primeira vez\): (\d+%)$/, 'Downloading the engine (7 MB, first time only): $1'],
+[/^No grátis (?:é 1 análise|são (\d+) análises) por dia\. No plano pago não tem limite\.( O plano pago chega em breve\.)?$/, m => 'The free plan includes ' + n(m[1] || '1', 'review') + ' a day. The paid plan has no limit.' + (m[2] ? ' The paid plan is coming soon.' : '')],
+[/^Este lance permite xeque-mate no lance seguinte: (\S+)\.$/, (m, t) => 'This move allows checkmate on the next move: ' + t(m[1]) + '.'],
+[/^Este lance permite xeque-mate em (\d+) lances, começando com (\S+)\.$/, (m, t) => 'This move allows checkmate in ' + m[1] + ' moves, starting with ' + t(m[2]) + '.'],
+[/^Havia xeque-mate na hora: (\S+)\.$/, (m, t) => 'There was a checkmate right away: ' + t(m[1]) + '.'],
+[/^Havia xeque-mate em (\d+) lances, começando com (\S+)\.$/, (m, t) => 'There was a checkmate in ' + m[1] + ' moves, starting with ' + t(m[2]) + '.'],
+[/^[OA] (peão|cavalo|bispo|torre|dama|rei) foi para uma casa onde pode ser capturad[oa]: (\S+)\.$/, (m, t) => 'The ' + peca(m[1]) + ' moved to a square where it can be captured: ' + t(m[2]) + '.'],
+[/^A resposta (\S+) ataca (.+) ao mesmo tempo: é um garfo\.$/, (m, t) => 'The reply ' + t(m[1]) + ' attacks ' + alvos(m[2]) + " at the same time: it's a fork."],
+[/^[OA] (peão|cavalo|bispo|torre|dama) de ([a-h][1-8]) (já estava atacad[oa] e continuou em perigo|ficou sem defesa suficiente): (\S+)\.$/, (m, t) => 'The ' + peca(m[1]) + ' on ' + m[2] + (m[3][0] === 'j' ? ' was already under attack and stayed in danger: ' : ' was left without enough defense: ') + t(m[4]) + '.'],
+[/^A resposta (\S+) ganha material nos próximos lances\.$/, (m, t) => 'The reply ' + t(m[1]) + ' wins material over the next few moves.'],
+[/^Dava para ganhar [oa] (peão|cavalo|bispo|torre|dama) de ([a-h][1-8]) com (\S+)\.$/, (m, t) => 'You could win the ' + peca(m[1]) + ' on ' + m[2] + ' with ' + t(m[3]) + '.'],
+[/^Havia um garfo com (\S+): atacava (.+) ao mesmo tempo\.$/, (m, t) => 'There was a fork with ' + t(m[1]) + ': it attacked ' + alvos(m[2]) + ' at the same time.'],
+[/^O lance (\S+) ganhava material nos lances seguintes\.$/, (m, t) => 'The move ' + t(m[1]) + ' would win material over the next few moves.'],
+[/^O melhor lance era ([^\s,:]+?)(?:\.|, xeque-mate\.|(: o roque protege o rei e põe a torre no jogo)\.|, (capturando|tirando|trazendo) [oa] (peão|cavalo|bispo|torre|dama|rei)(?: do perigo| para o jogo)?\.|, (com xeque|ocupando o centro)\.)$/, (m, t) => 'The best move was ' + t(m[1]) + (m[2] ? ': castling protects the king and brings the rook into play' : m[3] ? { c: ', capturing the ', t: m[3] === 'tirando' ? ', getting the ' : ', bringing the ' }[m[3][0]] + peca(m[4]) + { capturando: '', tirando: ' out of danger', trazendo: ' into play' }[m[3]] : m[5] ? (m[5][0] === 'c' ? ', with check' : ', taking the center') : / xeque-mate\.$/.test(m[0]) ? ', checkmate' : '') + '.'],
+[/^Você (aproveitou|continuou bem) com (\S+)\.$/, (m, t) => (m[1] === 'aproveitou' ? 'You took advantage with ' : 'You carried on well with ') + t(m[2]) + '.'],
+[/^Você jogou com (\d+%) de precisão\.$/, 'You played with $1 accuracy.'],
+[/^Brancas com (\d+%) de precisão, pretas com (\d+%)\.$/, 'White played with $1 accuracy, Black with $2.'],
+[/^A partida virou no lance (\d+), com (\S+)\.$/, (m, t) => 'The game turned on move ' + m[1] + ', with ' + t(m[2]) + '.'],
 [/^O adversário caiu\. Esperando ele voltar \((\d+) s\)$/, 'Your opponent disconnected. Waiting for them to return ($1 s)'],
 [/^(vitória das (?:brancas|pretas)|empate) em (\d+) lances$/, m => (m[1] === 'empate' ? 'draw' : (/brancas/.test(m[1]) ? 'White' : 'Black') + ' wins') + ' in ' + n(m[2], 'move')],
 [/^Mandar (\p{Emoji}\S*)$/u, 'Send $1'],

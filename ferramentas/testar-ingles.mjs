@@ -58,7 +58,7 @@ await p.click('#diaCard [data-a=ver]'); await p.click('#pzBox [data-modo=treino]
 await junta(p);
 // textos que só aparecem em situações raras: confere direto na lista
 for (const s of await p.evaluate(async () => {
-  const src = (await Promise.all(['index.html', 'extras.js', 'familia.js', 'conquistas.js', 'replay/replay.js', 'online/online.js'].map(u => fetch(u).then(r => r.text())))).join('\n').replace(/^\s*(\/\/|\/?\*).*$/gm, '').replace(/ \/\/ .*$/gm, '').replace(/<style[\s\S]*?<\/style>/, '');
+  const src = (await Promise.all(['index.html', 'extras.js', 'familia.js', 'conquistas.js', 'replay/replay.js', 'online/online.js', 'analise/analise.js', 'analise/treinador.js'].map(u => fetch(u).then(r => r.text())))).join('\n').replace(/^\s*(\/\/|\/?\*).*$/gm, '').replace(/ \/\/ .*$/gm, '').replace(/<style[\s\S]*?<\/style>/, '');
   window.WAKO_FALTAM.clear();
   for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*[à-ú][^'\n]*)'/gi)) if (!/[<>{}=]|^[ ,.:]|[ (]$/.test(m[1])) tr(m[1]);
   return [...WAKO_FALTAM];
@@ -74,7 +74,7 @@ await junta(p);
 })()]);
 // o que já saiu em inglês passa de novo pelo tradutor e não interessa aqui
 const ING = await (async () => { const vm = await import('node:vm'), fs = await import('node:fs'), c = { window: {} }; vm.runInNewContext(fs.readFileSync(new URL('../idioma/en.js', import.meta.url), 'utf8'), c); return Object.values(c.window.WAKO_EN.textos).join('\n').replace(/<[^>]+>/g, ''); })();
-const SO_TESTE = ['viu a solução', 'Guarda o cenário e as lutas neste aparelho', 'vídeo sem som']; // pedaços de frases e aviso do console
+const SO_TESTE = ['No grátis é 1 análise por dia.', 'o peão', 'peões', '% de precisão.', 'viu a solução', 'Guarda o cenário e as lutas neste aparelho', 'vídeo sem som']; // pedaços de frases e aviso do console
 const pts = [...soltos].filter(s => !ING.includes(s) && !SO_TESTE.includes(s) && !/^(PT|EN|Wako|Chess|Wako Chess|VS|Português|English|Idioma \/ Language|abcdefgh|https:.*|\d+ MB|\d+ min( \+ \d+ s)?|WK-7F3QX|\d+ h \d+ min)$/.test(s));
 confere(!pts.length, 'nada em português no modo inglês'); if (pts.length) console.log(pts.map(s => '   - ' + s).join('\n'));
 confere(!erros.length, 'sem erros na página ' + erros.join(' | '));
