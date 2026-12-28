@@ -167,7 +167,7 @@ function pintaPz(){
   else if(erro)h+='<button class="big" data-a="prox" style="margin-top:10px">Tentar de novo</button>';
   else if(r)h+='<button class="big" data-a="prox" style="margin-top:10px">Próximo puzzle</button>';
   if(!as&&!r)h+=plus('Puzzles ilimitados','No grátis são '+PL.puzzlesPorDia+' por dia. No plano pago você joga quantos quiser.');
-  h+='<a class="big ghost" href="../aprender/index.html#exercicios" style="display:grid;place-items:center;text-decoration:none">Treinar por tema</a><p class="note">Puzzles tirados de partidas reais, da base aberta do Lichess.</p>';
+  h+='<a href="../aprender/index.html#exercicios" style="display:grid;place-items:center;min-height:44px;margin-top:8px;color:#1f7a55;font-weight:600;text-underline-offset:3px">Treinar por tema</a><p class="note">Puzzles tirados de partidas reais, da base aberta do Lichess.</p>';
   $('pzBox').innerHTML=h;
 }
 $('pzBox').addEventListener('click',e=>{
