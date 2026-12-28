@@ -127,13 +127,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
  .modes{background:#e6decf!important}.tag{color:#fff!important}.next .tag{color:#14211c!important}
  .final{background:radial-gradient(700px 360px at 50% 100%,#1f7a5530 0,transparent 70%)!important}
  .shot>img,.clash figure img{box-shadow:0 30px 60px #14211c40!important}.shot .inset{box-shadow:0 20px 40px #14211c55,0 0 0 4px #efe9dd!important}
+[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="apoio/apoio.css">
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
+  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#ranking" data-rk-link hidden>Ranking</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
   <div class="idioma" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="en/" hreflang="en" lang="en" aria-label="English" data-lang="en">EN</a></div>
   <a class="btn" href="jogar/index.html">Jogar agora</a>
 </div></nav>
@@ -147,6 +148,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   </div>
   <div class="shot"><img src="img/board-coliseu.webp" alt="Partida no tabuleiro do Coliseu, com as peças romanas em mármore"><img class="inset" src="img/clash.webp" alt="Tela de confronto: peão branco contra peão preto"></div>
 </div></header>
+
+<section class="rk-sec" id="ranking" hidden><div class="wrap">
+  <div>
+    <p class="kicker">Ranking de vitórias</p>
+    <h2>Quem mais vence no Wako Chess.</h2>
+    <p class="intro">Crie sua conta grátis, escolha um dos 144 personagens e dispute o pódio da semana, do mês e o geral.</p>
+    <p class="rk-regras">Valem até 5 vitórias por dia, em partidas com 15 lances ou mais e sem usar Voltar nem Dica.</p>
+    <div data-rk-lado></div>
+  </div>
+  <div data-rk></div>
+</div></section>
 
 <section class="clash" id="confronto"><div class="wrap">
   <p class="kicker">O que torna o Wako Chess diferente</p>
@@ -211,11 +223,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <a class="btn" href="jogar/index.html">Jogar Wako Chess</a>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Wako Chess</span><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="privacidade/index.html" data-rk-link hidden>Privacidade</a><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
 
 <script src="pix.js"></script>
 <script src="apoio/apoio.js"></script>
 <script src="liberados.js"></script>
+<script src="jogar/online/config.js"></script>
+<script src="conta/conta.js"></script>
+<script src="ranking/ranking.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
