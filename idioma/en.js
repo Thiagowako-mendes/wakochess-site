@@ -249,7 +249,8 @@ textos: {
 'Este navegador ainda não consegue criar o vídeo. Tente no Chrome, no Edge ou no Safari atualizados.': "This browser can't create the video yet. Try an up-to-date Chrome, Edge or Safari.",
 'Este aparelho não consegue gravar vídeo pelo navegador. Tente em outro aparelho.': "This device can't record video in the browser. Try another device.",
 'Não consegui abrir as animações da partida. Confira a internet e tente de novo.': "Couldn't open the game's animations. Check your connection and try again.",
-'Minha partida no Wako Chess. Jogue grátis: https://wakochess.com.br': 'My game on Wako Chess. Play free: https://wakochess.com.br/en/',
+'Minha partida no Wako Chess. Jogue grátis: https://wakochess.com.br': 'My game on Wako Chess. Play free: https://wakochess.com',
+'wakochess.com.br': 'wakochess.com', // fim do vídeo da partida; wakochess.com encaminha para en/
 'Não consegui abrir o compartilhamento. Use o botão Baixar vídeo.': "Couldn't open sharing. Use the Download video button.",
 
 /* ---------- aprender: telas ---------- */
