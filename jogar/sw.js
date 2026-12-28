@@ -4,7 +4,7 @@ const C='wako-chess-v27';
 const OFF='wako-offline-1';
 // pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
 const novos=l=>l.map(u=>new Request(u,{cache:'reload'}));
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','index.html','manifest.webmanifest','icons/icon-192.png','../idioma/idioma.js','../idioma/en.js']))))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','manifest.webmanifest','icons/icon-192.png','../idioma/idioma.js','../idioma/en.js']))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF);await Promise.all(velhos.map(n=>caches.delete(n)));
   await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']));
@@ -23,14 +23,17 @@ self.addEventListener('fetch',e=>{
   // página e código vêm da rede primeiro, para as novidades chegarem na hora; sem internet, valem os guardados
   if(r.mode==='navigate'||/\.(html|js|css)$/.test(u.pathname)){e.stopImmediatePropagation();e.respondWith(redePrimeiro(r))}
 });
+// a hospedagem encurta /jogar/index.html para /jogar/, e o navegador recusa resposta com desvio em navegação: refaz a resposta sem a marca
+const limpa=res=>res.redirected?new Response(res.body,{status:res.status,statusText:res.statusText,headers:res.headers}):res;
 async function redePrimeiro(r){
   const c=await caches.open(C),g=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('./'):undefined);
-  const rede=fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok&&!res.redirected)c.put(r,res.clone()).catch(()=>{});return res});
+  const rede=fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(limpa).then(res=>{if(res.ok)c.put(r,res.clone()).catch(()=>{});return res});
   if(!g)return rede;
   return Promise.race([rede.catch(()=>g),new Promise(ok=>setTimeout(ok,4000,g))]);
 }
 async function pedaco(r){
-  const g=await caches.match(r.url),m=/bytes=(\d+)-(\d*)/.exec(r.headers.get('range'));if(!g||g.status!==200||!m)return fetch(r);
+  const m=/bytes=(\d+)-(\d*)/.exec(r.headers.get('range'));let g=await caches.match(r.url);if(!g||g.status!==200||!m)g=await fetch(r);
+  if(g.status!==200||!m)return g; // 206: o servidor já mandou o pedaço
   const b=await g.blob(),i=+m[1],f=m[2]?Math.min(+m[2],b.size-1):b.size-1;
   return new Response(b.slice(i,f+1),{status:206,headers:{'Content-Type':g.headers.get('Content-Type')||'video/mp4','Content-Range':'bytes '+i+'-'+f+'/'+b.size,'Content-Length':String(f-i+1),'Accept-Ranges':'bytes'}});
 }
