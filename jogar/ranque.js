@@ -81,9 +81,11 @@ X.figura=a=>figura(a);
 const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou as 5 que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};
 const caixa=el('div',{id:'rkFim',hidden:true});$('mkVid').before(caixa);
 function pinta(){
-  const f=fim;caixa.hidden=true;if(!f||!f.venceu)return;
+  const f=fim,s=C.perfil&&f&&f.r&&f.r.posicoes&&f.r.posicoes.semana;caixa.hidden=true;if(!f)return;
+  // perdeu ou empatou: só o incentivo, para quem já está na lista
+  if(!f.venceu){if(!s)return;caixa.replaceChildren(...R.duelo(s,f.r.hoje));caixa.hidden=false;return}
   if(!C.perfil)caixa.replaceChildren(el('p',{textContent:'Com uma conta grátis, suas próximas vitórias valem no ranking.'}),botao('Criar minha conta',()=>C.abrir()));
-  else if(f.r&&f.r.conta){const s=f.r.posicoes.semana;caixa.replaceChildren(el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º na semana.'}),' ',el('span',{textContent:R.falta(s)})),botao('Compartilhar minha posição',()=>R.compartilhar('semana')))}
+  else if(f.r&&f.r.conta){caixa.replaceChildren(...R.duelo(s,f.r.hoje),botao('Compartilhar minha posição',()=>R.compartilhar('semana')))}
   else if(f.r||f.motivo){const m=MOT[f.motivo||f.r.motivo];if(!m)return;caixa.replaceChildren(el('p',{textContent:m}))}
   else caixa.replaceChildren(el('p',{textContent:'Conferindo sua vitória para o ranking…'}));
   caixa.hidden=false;
@@ -92,8 +94,10 @@ X.onEnd=()=>{if(antesFim)antesFim();pinta()};
 addEventListener('wako-conta',()=>{pegar();if(!C.perfil){bilhete=null;jogo=null;X.sorteio=null}else if(X.hist&&!X.hist.length&&!jogo&&bilhete&&X.S.me==='w')preparar();if(X.pos)X.update();pinta()});
 
 /* ---------- conta no topo e atalho do ranking no painel ---------- */
-document.querySelector('header').append(C.botaoTopo());
-$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Ranking de vitórias'}),el('span',{textContent:'Veja quem mais vence nesta semana'}))));
+let atalho;document.querySelector('header').append(C.botaoTopo());
+$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Ranking de vitórias'}),atalho=el('span'))));
+const cutuca=()=>{const s=C.perfil&&C.posicoes&&C.posicoes.semana;atalho.textContent=C.T(s?'Você está em '+s.posicao+'º. '+R.falta(s):'Veja quem mais vence nesta semana')};
+addEventListener('wako-conta',cutuca);cutuca();
 pegar();
 }
 }

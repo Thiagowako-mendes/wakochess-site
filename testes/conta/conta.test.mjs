@@ -97,8 +97,8 @@ test('posição e quantas faltam; desempate; conta escondida',async()=>{
   const[a,b,c]=await Promise.all(['Alfa','Beta','Gama'].map(n=>pessoa(n)));B.sql('delete from placar');
   const poe=(p,v,d,t)=>B.sql(`insert into placar select '${p.id}',periodo_de(x),${v},${d},now()-interval '${t} min' from unnest(array['semana','mes','geral']) x`);poe(a,10,0,1);poe(b,7,3,1);poe(c,7,2,9);
   assert.deepEqual((await lista('semana')).map(x=>x.apelido),['Alfa','Beta','Gama']);
-  const de=async p=>(await pede(p,'eu')).posicoes.semana;
-  assert.deepEqual(await de(a),{posicao:1,vitorias:10,faltam:null});assert.deepEqual(await de(b),{posicao:2,vitorias:7,faltam:4});assert.deepEqual(await de(c),{posicao:3,vitorias:7,faltam:1});
+  const de=async p=>{const{alvo,...r}=(await pede(p,'eu')).posicoes.semana;return{...r,alvo:alvo&&alvo.apelido}};
+  assert.deepEqual(await de(a),{posicao:1,vitorias:10,faltam:null,alvo:null});assert.deepEqual(await de(b),{posicao:2,vitorias:7,faltam:4,alvo:'Alfa'});assert.deepEqual(await de(c),{posicao:3,vitorias:7,faltam:1,alvo:'Beta'});
   B.sql(`update contas set oculta=true where user_id='${a.id}'`);assert.equal((await lista('mes')).length,2);assert.equal((await de(b)).posicao,1);
 });
 test('semana começa na segunda e o mês vira à meia-noite de Brasília',()=>{

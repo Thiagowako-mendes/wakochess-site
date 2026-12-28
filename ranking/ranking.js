@@ -21,9 +21,18 @@ function minhaLinha(p){
   const s=C.posicoes&&C.posicoes[p];
   if(!C.perfil)return el('div',{className:'rk-eu'},el('p',{},'Para entrar no ranking, é preciso ter uma conta. Crie a sua, é grátis.'),botao('Criar minha conta',()=>C.abrir()));
   if(!s)return el('div',{className:'rk-eu'},figura(C.perfil.avatar),el('p',{},'Você ainda não entrou neste ranking. Vença uma partida com 15 lances ou mais.'),el('a',{className:'wk-b',href:RAIZ+'jogar/index.html',textContent:'Jogar agora'}));
-  return el('div',{className:'rk-eu'},figura(C.perfil.avatar),el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º'}),' ',el('span',{textContent:falta(s)})),botao('Compartilhar',()=>compartilhar(p)));
+  return el('div',{className:'rk-eu'},figura(C.perfil.avatar),el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º'}),' ',el('span',{textContent:falta(s)})),el('div',{className:'rk-bts'},el('a',{className:'wk-b',href:RAIZ+'jogar/index.html',textContent:'Jogar agora'}),botao('Compartilhar',()=>compartilhar(p),'claro')));
 }
 const falta=s=>s.posicao===1?'Ninguém tem mais vitórias que você.':'Falta'+(s.faltam===1?' 1 vitória':'m '+s.faltam+' vitórias')+' para passar o '+(s.posicao-1)+'º.';
+// no fim da partida: a pessoa de um lado, quem ela vai passar do outro, e quanto falta
+function duelo(s,hoje){
+  const a=s.alvo,resta=5-(hoje||0),lado=(g,v,n)=>el('div',{},figura(g.avatar),el('b',{nome:g.apelido}),el('small',{},n+'º',' · ',vit(v)));
+  const titulo=s.posicao===1?'Você é o 1º da semana!':s.faltam<=2?'Está quase!':s.posicao<=3?'Você está no pódio da semana!':'Você está subindo!';
+  return[el('p',{className:'rk-tit'},el('b',{textContent:titulo})),
+    a?el('div',{className:'rk-duelo'},lado(C.perfil,s.vitorias,s.posicao),el('span',{'aria-hidden':'true',textContent:'→'}),lado(a,a.vitorias,s.posicao-1)):null,
+    el('p',{},el('b',{textContent:'Você está em '+s.posicao+'º na semana.'}),' ',el('span',{textContent:falta(s)})),
+    el('p',{className:'rk-hoje',textContent:resta<=0?'Você já somou as 5 vitórias de hoje. Amanhã tem mais!':s.posicao===1?'Continue vencendo para ninguém passar você.':resta===1?'Hoje ainda vale mais 1 vitória. Vamos lá!':'Hoje ainda valem mais '+resta+' vitórias. Vamos lá!'})].filter(Boolean);
+}
 function montar(lugar,{limite=50,inicial='semana',lado}={}){
   let p=inicial,vez=0;const dados={};
   const abas=el('div',{className:'rk-abas',role:'group','aria-label':T('Período')},...PER.map(([k,n])=>el('button',{type:'button',textContent:n,'data-p':k,onclick:()=>{p=k;pinta();busca()}})));
@@ -91,7 +100,7 @@ function compartilhar(per){
     el('div',{className:'wk-acoes'},bC,bB,bL),el('p',{className:'wk-mini',textContent:'Stories serve para Instagram, TikTok e status do WhatsApp. Nada é publicado sem você mandar.'}));
   if(!dl.open)dl.showModal();faz();
 }
-window.WakoRanking={montar,compartilhar,falta,CHAMADA};
+window.WakoRanking={montar,compartilhar,falta,duelo,CHAMADA};
 
 /* página inicial: a seção e o botão da conta só aparecem com as contas ligadas */
 const sec=document.getElementById('ranking');

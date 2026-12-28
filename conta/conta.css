@@ -75,3 +75,8 @@ header .wk-topo-b{align-self:center;margin-left:auto}#medB+.wk-topo-b,.wk-topo-b
 .bar b small{font-size:inherit}.bar b{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:480px){.bar:has(.wk-av) b small{display:none}}
 #rkFim{display:grid;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#e6decf;font-size:15px}#rkFim p{margin:0;color:#14211c}#rkFim .wk-b{min-height:40px;font-size:15px}
+
+.rk-tit{font:700 19px/1.2 Fraunces,serif;text-align:center}.rk-duelo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;text-align:center}.rk-duelo div{display:grid;justify-items:center;min-width:0}.rk-duelo .wk-av{height:64px;margin-bottom:4px}.rk-duelo b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#14211c}.rk-duelo small{color:#4a554f;font-size:13px}.rk-duelo>span{color:#1f7a55;font-size:24px;font-weight:700}#rkFim .rk-hoje{color:#17613f;font-weight:600}
+.rk-bts{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:480px){.rk-bts{width:100%}}
+/* celular: o cartão do fim usa a tela toda, para "Jogar de novo" aparecer sem rolar */
+@media(max-width:560px),(max-height:760px){#endOv:has(#rkFim:not([hidden]) .rk-tit){position:fixed;inset:0;z-index:60;border-radius:0}}

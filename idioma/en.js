@@ -624,6 +624,12 @@ textos: {
 "Para entrar no ranking, é preciso ter uma conta. Crie a sua, é grátis.": "You need an account to join the leaderboard. Create yours, it's free.",
 "Criar minha conta": "Create my account",
 "Você ainda não entrou neste ranking. Vença uma partida com 15 lances ou mais.": "You're not on this leaderboard yet. Win a game of 15 moves or more.",
+"Você é o 1º da semana!": "You're #1 this week!",
+"Está quase!": "Almost there!",
+"Você está no pódio da semana!": "You're on this week's podium!",
+"Você está subindo!": "Keep climbing!",
+"Você já somou as 5 vitórias de hoje. Amanhã tem mais!": "You've reached today's 5 wins. More tomorrow!",
+"Continue vencendo para ninguém passar você.": "Keep winning so nobody passes you.",
 "Ninguém tem mais vitórias que você.": "Nobody has more wins than you.",
 "Período": "Period",
 "O ranking não carregou. Confira a internet.": "The leaderboard didn't load. Check your connection.",
@@ -689,6 +695,8 @@ textos: {
 /* ---------- textos que mudam ---------- */
 modelos: [
 // conta e ranking
+[/^Hoje ainda valem? mais (\d+) vitórias?\. Vamos lá!$/, m => n(m[1], 'more win') + ' can still count today. Go for it!'],
+[/^Você está em (\d+)º\. (.+)$/, (m, t) => "You're #" + m[1] + '. ' + t(m[2])],
 [/^(Rei|Dama|Bispo|Cavalo|Torre|Peão) (claro|escuro), (.+)$/, (m, t) => t(m[3]) + ' ' + peca(m[1]) + ', ' + (m[2] === 'claro' ? 'light' : 'dark')],
 [/^(\d+)º$/, '#$1'],
 [/^(\d+) vitórias?$/, m => n(m[1], 'win')],

@@ -75,9 +75,11 @@ language sql stable security definer set search_path = '' as $$
 create function public.posicoes(quem uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_object_agg(p, (
-    select jsonb_build_object('posicao', n.acima + 1, 'vitorias', eu.vitorias, 'faltam', n.proximo - eu.vitorias + 1)
+    select jsonb_build_object('posicao', n.acima + 1, 'vitorias', eu.vitorias, 'faltam', n.proximo - eu.vitorias + 1, 'alvo', n.alvo)
     from public.placar eu cross join lateral (
-      select count(*) acima, min(o.vitorias) proximo
+      select count(*) acima, min(o.vitorias) proximo,
+        -- quem está logo acima, para a tela mostrar quem a pessoa vai passar
+        (array_agg(jsonb_build_object('apelido', c.apelido, 'avatar', c.avatar, 'vitorias', o.vitorias) order by o.vitorias, o.dificeis, o.ultima_em desc, o.user_id desc))[1] alvo
       from public.placar o join public.contas c on c.user_id = o.user_id
       where o.periodo = eu.periodo and not c.oculta and o.user_id <> eu.user_id and (o.vitorias > eu.vitorias
         or o.vitorias = eu.vitorias and (o.dificeis > eu.dificeis or o.dificeis = eu.dificeis
