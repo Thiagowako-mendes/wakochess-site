@@ -1,6 +1,6 @@
 // Lógica pura de uma sala on-line: não conhece banco nem rede, só recebe o estado e devolve o novo.
 // O servidor é o juiz: valida cada lance, controla o relógio e decide o resultado.
-import{start,make,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
+import{start,make,gen,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
 
 // "minutos+acréscimo por lance em segundos" (1 a 180 min, 0 a 60 s) ou "livre", sem relógio
 export function lerRitmo(t){
@@ -31,9 +31,10 @@ export function entrar(e,eu){
   if(e.status!=='esperando')throw new Erro(e.fim&&e.fim.t==='cancelada'?'nao_existe':'cheia');
   const l=e.jog.w?'b':'w';e.jog[l]=eu;e.status='jogando';return l;
 }
+// os lances guardados já foram conferidos: achar cada um sem refazer a busca de xeque é bem mais rápido
 function repassar(e){
   let pos=start();const chaves=[key(pos)];
-  for(const t of e.lances){pos=make(pos,legal(pos).find(m=>lanceTxt(m)===t));chaves.push(key(pos))}
+  for(const t of e.lances){pos=make(pos,gen(pos).find(m=>lanceTxt(m)===t));chaves.push(key(pos))}
   return{pos,chaves};
 }
 function terminar(e,fim){e.status='fim';e.fim=fim;e.em=null;e.empate=null;e.revanche=null;e.aus={w:null,b:null}}
