@@ -61,7 +61,8 @@
     m[k] = { pt: agora, en };
     por(en);
   }
-  const texto = n => { const p = n.parentNode; if (p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA')) return; troca(n, 'txt', () => n.data, v => { n.data = v; }); };
+  // translate=no: apelidos ficam como a pessoa escreveu
+  const texto = n => { const p = n.parentNode; if (p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA' || p.translate === false)) return; troca(n, 'txt', () => n.data, v => { n.data = v; }); };
   const atributos = e => { for (const a of ATR) if (e.hasAttribute(a)) troca(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v)); };
   function varre(raiz, fn, fa) {
     if (raiz.nodeType === 3) return fn(raiz);
