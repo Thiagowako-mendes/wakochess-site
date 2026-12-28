@@ -76,6 +76,8 @@ function pintor(j,logo){
   const PY=190,PH=820,[pn,p]=tela(W,PH);
   const[masc,k]=tela(W,PH);g=k.createLinearGradient(0,0,0,PH);g.addColorStop(0,'transparent');g.addColorStop(.12,'#000');g.addColorStop(.88,'#000');g.addColorStop(1,'transparent');k.fillStyle=g;k.fillRect(0,0,W,PH);
   const forma=(q,cor)=>{t.beginPath();q.forEach((a,n)=>t[n?'lineTo':'moveTo']((a[0]-rx)*s,(a[1]-ry)*s));t.closePath();t.fillStyle=cor;t.fill()};
+  // peças que nasceram de um peão saem com os detalhes dourados, como no jogo
+  const coroadas=new Map(j.hist.map((h,i)=>[h.before,X.promos(j.hist.slice(0,i))]));coroadas.set(j.fim,X.promos(j.hist));
   // mv = {m, k}: lance em andamento, k de 0 a 1; cai = rei tombado (0 a 1)
   function tabuleiro(pos,ult,mv,cai){
     t.globalAlpha=1;t.drawImage(B.bg,rx,ry,rw,rh,0,0,tab.width,th);
@@ -88,10 +90,10 @@ function pintor(j,logo){
         else if(i===vit)a=1-lim((mv.k-.6)/.4,0,1);
       }
       if(cai&&c.toLowerCase()==='k'&&lado(c)!==j.over.w)rot=1.2*cai;
-      pecas.push({c,x,y,w,h,a,sobe,rot});
+      pecas.push({c,pro:coroadas.get(pos).has(i),x,y,w,h,a,sobe,rot});
     }
     pecas.sort((a,b)=>a.y-b.y);
-    for(const o of pecas){const im=B[(branca(o.c)?'w':'b')+o.c.toUpperCase()];if(!im||o.a<=0)continue;
+    for(const o of pecas){const n=(branca(o.c)?'w':'b')+o.c.toUpperCase(),im=o.pro?X.coroada(j.board,n):B[n];if(!im||o.a<=0)continue;
       const X0=(o.x-rx)*s,Y0=(o.y-ry)*s,ph=im.height/440*1.5*o.w*s,pw=ph*im.width/im.height;
       t.save();t.globalAlpha=.4*o.a;t.fillStyle='#000';t.beginPath();t.ellipse(X0+2,Y0+o.h*s*.27,o.w*s*.3,o.h*s*.13,0,0,7);t.fill();
       t.globalAlpha=o.a;t.translate(X0,Y0);t.rotate(o.rot);t.drawImage(im,-pw/2,o.h*s*.3-ph-o.sobe*s,pw,ph);t.restore();}
