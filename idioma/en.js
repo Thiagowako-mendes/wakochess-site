@@ -790,7 +790,7 @@ modelos: [
 // conta e ranking
 [/^Hoje ainda valem? mais (\d+) vitórias?\. Vamos lá!$/, m => n(m[1], 'more win') + ' can still count today. Go for it!'],
 [/^Você está em (\d+)º\. (.+)$/, (m, t) => "You're #" + m[1] + '. ' + t(m[2])],
-[/^(Rei|Dama|Bispo|Cavalo|Torre|Peão) (claro|escuro), (.+)$/, (m, t) => t(m[3]) + ' ' + peca(m[1]) + ', ' + (m[2] === 'claro' ? 'light' : 'dark')],
+[/^(Rei|Dama|Bispo|Cavalo|Torre|Peão) (clar|escur)[oa], (.+)$/, (m, t) => t(m[3]) + ' ' + peca(m[1]) + ', ' + (m[2] === 'clar' ? 'light' : 'dark')],
 [/^(\d+)º$/, '#$1'],
 [/^(\d+) vitórias?$/, m => n(m[1], 'win')],
 [/^Você está em (\d+)º( na semana\.)?$/, m => "You're #" + m[1] + (m[2] ? ' this week.' : '')],

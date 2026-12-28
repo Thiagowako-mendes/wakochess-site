@@ -18,7 +18,7 @@ const figura=(a,alt='')=>el('img',{className:'wk-av',src:RAIZ+'conta/guerra/'+a+
 
 const CEN=[['agua','Água'],['egito','Egito'],['castelo','Castelo'],['ceu','Céu'],['coliseu','Coliseu'],['cristal','Cristal'],['deserto','Deserto'],['floresta','Floresta'],['fortaleza','Fortaleza'],['gelo','Gelo'],['industria','Indústria'],['selva','Selva']];
 const PEC=[['K','Rei'],['Q','Dama'],['B','Bispo'],['N','Cavalo'],['R','Torre'],['P','Peão']];
-const nomeAv=a=>{const[c,p]=a.split('-');return PEC.find(x=>x[0]===p[1])[1]+' '+(p[0]==='w'?'claro':'escuro')+', '+CEN.find(x=>x[0]===c)[1]};
+const nomeAv=a=>{const[c,p]=a.split('-');return PEC.find(x=>x[0]===p[1])[1]+' '+(p[0]==='w'?'clar':'escur')+(/[QR]/.test(p[1])?'a':'o')+', '+CEN.find(x=>x[0]===c)[1]};
 
 const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',apelido_formato:'Use de 3 a 16 letras e números, sem espaço. Ponto, hífen e _ podem no meio.',apelido_telefone:'Não use telefone no apelido: ele aparece para todo mundo.',apelido_reservado:'Esse apelido é reservado. Escolha outro.',apelido_improprio:'Esse apelido não pode. Escolha outro.',apelido_usado:'Alguém já usa esse apelido. Tente outro.',apelido_recente:'O apelido só pode mudar uma vez por semana. O personagem você troca quando quiser.',
   codigo:'Código errado ou vencido. Confira ou peça outro.',email:'Não deu para mandar o código. Confira o e-mail e tente de novo daqui a um minuto.',google:'O Google não confirmou a entrada. Tente de novo.'};
