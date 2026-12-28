@@ -1,2 +1,5 @@
 [functions.sala]
 verify_jwt = false
+
+[functions.conta]
+verify_jwt = false

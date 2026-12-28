@@ -127,13 +127,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
  .modes{background:#e6decf!important}.tag{color:#fff!important}.next .tag{color:#14211c!important}
  .final{background:radial-gradient(700px 360px at 50% 100%,#1f7a5530 0,transparent 70%)!important}
  .shot>img,.clash figure img{box-shadow:0 30px 60px #14211c40!important}.shot .inset{box-shadow:0 20px 40px #14211c55,0 0 0 4px #efe9dd!important}
+[hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="../apoio/apoio.css">
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="../brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Battles</a><a href="#cenarios">Boards</a><a href="#modos">Modes</a><a href="../aprender/index.html?lang=en">Learn</a><a href="../jogar/index.html?puzzle=dia&amp;lang=en">Daily puzzle</a></div>
+  <div class="links"><a href="#confronto">Battles</a><a href="#cenarios">Boards</a><a href="#modos">Modes</a><a href="#ranking" data-rk-link hidden>Leaderboard</a><a href="../aprender/index.html?lang=en">Learn</a><a href="../jogar/index.html?puzzle=dia&amp;lang=en">Daily puzzle</a></div>
   <div class="idioma" role="group" aria-label="Language"><a href="../?lang=pt" hreflang="pt-BR" lang="pt-BR" aria-label="Português">PT</a><span aria-current="true">EN</span></div>
   <a class="btn" href="../jogar/index.html?lang=en">Play now</a>
 </div></nav>
@@ -147,6 +148,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   </div>
   <div class="shot"><img src="../img/board-coliseu.webp" alt="A game on the Colosseum board, with Roman pieces carved in marble"><img class="inset" src="../img/clash-en.webp" alt="Battle screen: white pawn versus black pawn"></div>
 </div></header>
+
+<section class="rk-sec" id="ranking" hidden><div class="wrap">
+  <div>
+    <p class="kicker">Wins leaderboard</p>
+    <h2>Who wins the most on Wako Chess.</h2>
+    <p class="intro">Create a free account, pick one of 144 characters and compete for the weekly, monthly and all-time podium.</p>
+    <p class="rk-regras">Up to 5 wins a day count, in games of 15 moves or more without using Undo or Hint.</p>
+    <div data-rk-lado></div>
+  </div>
+  <div data-rk></div>
+</div></section>
 
 <section class="clash" id="confronto"><div class="wrap">
   <p class="kicker">What makes Wako Chess different</p>
@@ -201,9 +213,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <a class="btn" href="../jogar/index.html?lang=en">Play Wako Chess</a>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Wako Chess</span><span>Real chess on living boards.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="../privacidade/index.html" data-rk-link hidden>Privacy</a><span>Real chess on living boards.</span></div></footer>
 
 <script src="../liberados.js"></script>
+<script src="../jogar/online/config.js"></script>
+<script src="../idioma/en.js"></script>
+<script src="../conta/conta.js"></script>
+<script src="../ranking/ranking.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
