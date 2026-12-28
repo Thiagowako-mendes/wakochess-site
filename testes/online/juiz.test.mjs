@@ -15,7 +15,7 @@ function ambiente(max=300){
     if(m==='PATCH'){const s=salas.get(c);if('eq.'+s.versao!==q.get('versao'))return J([]);Object.assign(s,JSON.parse(o.body));return J([{versao:s.versao}])}
     return J(salas.has(c)?[salas.get(c)]:[]);
   };
-  const env={SUPABASE_URL:'https://x.supabase.co',SUPABASE_CHAVE:'sb_secret_x',LIMITE:{async limit({key}){const n=(usos.get(key)||0)+1;usos.set(key,n);return{success:n<=max}}}};
+  const env={SUPABASE_URL:'https://x.supabase.co',SUPABASE_CHAVE:'sb_secret\n_x\n',LIMITE:{async limit({key}){const n=(usos.get(key)||0)+1;usos.set(key,n);return{success:n<=max}}}};
   const p=async(ip,d,cam='/sala',op={})=>{const r=await juiz.fetch(new Request('https://online.wakochess.com.br'+cam,{method:'POST',body:JSON.stringify(d),...op,headers:{'cf-connecting-ip':ip,...op.headers}}),env);return{s:r.status,cors:r.headers.get('access-control-allow-origin'),...(await r.json().catch(()=>({})))}};
   return{p,idas,salas};
 }
