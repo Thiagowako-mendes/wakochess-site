@@ -361,11 +361,12 @@ function ab(pos,depth,a,be,ply,useQ){
   for(const m of order(ms)){const v=-ab(make(pos,m),depth-1,-be,-a,ply+1,useQ);if(v>=be)return be;if(v>a)a=v}
   return a;
 }
-function bestMove(pos,lvl){
+function bestMove(pos,lvl,rnd=Math.random){
   const ms=order(legal(pos));if(!ms.length)return null;
   const depth=lvl===1?1:lvl===2?2:4,noise=lvl===1?140:lvl===2?20:0,useQ=lvl>1;
   let best=null,bv=-Infinity;
-  for(const m of ms){const v=-ab(make(pos,m),depth-1,-Infinity,Infinity,1,useQ)+Math.random()*noise;if(v>bv){bv=v;best=m}}
+  // sem sorteio (difícil), o melhor valor até aqui corta a busca: o lance é o mesmo, só que bem mais rápido
+  for(const m of ms){const v=-ab(make(pos,m),depth-1,-Infinity,best&&!noise?-bv:Infinity,1,useQ)+rnd()*noise;if(v>bv){bv=v;best=m}}
   return best;
 }
 function san(pos,m,ms){
@@ -977,7 +978,7 @@ async function girar(espera){
 function maybeAI(){
   if(X.ctl||over||S.mode!=='ai'||pos.turn===S.me)return;
   thinking=true;update();const g=gid;
-  setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
+  setTimeout(()=>{if(g!==gid)return;const m=bestMove(pos,S.lvl,X.sorteio?X.sorteio(hist.length):undefined);thinking=false;if(g!==gid)return;if(m)play(m);else update()},350);
 }
 function checkOver(){
   const ms=legal(pos);
@@ -1018,7 +1019,10 @@ function captured(){
 }
 function fillBar(bar,s,cap){
   bar.querySelector('.dot').className='dot '+s;
-  bar.querySelector('b').textContent=who(s)+(!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'');
+  const cor=!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'',pf=X.perfilDe&&X.perfilDe(s),nm=bar.querySelector('b'),av=bar.querySelector('.wk-av');
+  // com conta: personagem e apelido (jogar/ranque.js); o apelido nunca é traduzido
+  if(pf&&pf.apelido){const n=document.createElement('span'),c=document.createElement('small');n.translate=false;n.textContent=pf.apelido;if(cor)c.append(' · ',cor.slice(3));nm.replaceChildren(n,c)}else nm.textContent=who(s)+cor;
+  if((av&&av.dataset.a)!==(pf&&pf.avatar)){if(av)av.remove();if(pf){const i=X.figura(pf.avatar);i.dataset.a=pf.avatar;bar.prepend(i)}}
   const pz=X.ctl&&'quick'in X.ctl; // puzzle começa no meio da partida: sem capturadas
   bar.querySelector('.caps').innerHTML=pz?'':cap.lost[opp(s)];
   const d=pz?0:(cap.mat[s]-cap.mat[opp(s)])/100;
@@ -1143,7 +1147,7 @@ window.WakoJogo={
   soltarPromo(){if(promoFim)promoFim()},
   encerrar(f){if(over)return;over=f;endShown=true;sel=-1;if(X.onMove)X.onMove();update();showEnd()},
   // o histórico reconhece a partida pela sala, mesmo depois de recarregar a página
-  identificar(id,me){X.sala=id?{id,me}:null}
+  identificar(id,me){X.sala=id?{id,me}:null;if(X.onSala)X.onSala()}
 };
 }
 </script>
@@ -1151,6 +1155,9 @@ window.WakoJogo={
 <script src="extras.js"></script>
 <script src="replay/replay.js"></script>
 <script src="online/config.js"></script>
+<script src="../conta/conta.js"></script>
+<script src="../ranking/ranking.js"></script>
+<script src="ranque.js"></script>
 <script src="online/online.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
 </body>
