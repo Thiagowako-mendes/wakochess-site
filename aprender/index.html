@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aprender xadrez · Wako Chess</title>
-<meta name="description" content="Aprenda xadrez do zero, de graça, em 16 lições curtas e interativas: como cada peça anda, xeque-mate, roque e os primeiros lances.">
+<meta name="description" content="Aprenda xadrez de graça: 74 lições interativas, do movimento das peças aos finais, e 3.600 exercícios por tema, do iniciante ao avançado.">
 <meta name="theme-color" content="#efe9dd">
 <script src="../idioma/idioma.js"></script>
 <link rel="icon" href="../brand/favicon-32.png" sizes="32x32">
@@ -19,18 +19,52 @@
   <a class="btn claro" href="../jogar/index.html">Ir para o jogo</a>
 </header>
 
-<main id="lista">
+<main id="p-lista" class="pag">
+  <nav class="abas" aria-label="Aprender"><a href="#" aria-current="page">Lições</a><a href="#exercicios">Exercícios</a></nav>
   <div class="abre">
-    <h1>Aprenda xadrez do zero</h1>
-    <p>São 16 lições curtas e gratuitas, para fazer no próprio tabuleiro. Você não precisa saber nada antes.</p>
+    <h1>Aprenda xadrez no tabuleiro</h1>
+    <p>São 74 lições curtas, do primeiro movimento até táticas, aberturas e finais. Comece do zero ou vá direto ao que quer melhorar.</p>
     <div class="anda"><div class="trilho"><i id="totalBarra"></i></div><span id="totalTxt"></span></div>
     <button class="btn" id="seguir"></button>
   </div>
+  <nav class="atalhos" id="atalhos" aria-label="Assuntos"></nav>
   <div id="grupos"></div>
   <button class="link" id="zerar" hidden>Recomeçar do zero</button>
 </main>
 
-<main id="licao" hidden>
+<main id="p-exercicios" class="pag" hidden>
+  <nav class="abas" aria-label="Aprender"><a href="#">Lições</a><a href="#exercicios" aria-current="page">Exercícios</a></nav>
+  <div class="abre">
+    <h1>Treine por tema</h1>
+    <p>São 30 trilhas com posições de partidas reais. Cada uma começa fácil e fica mais difícil a cada etapa.</p>
+    <div class="anda"><div class="trilho"><i id="exBarra"></i></div><span id="exTxt"></span></div>
+    <button class="btn" id="exSeguir"></button>
+  </div>
+  <div id="trilhas"></div>
+  <p class="fonte">Exercícios tirados de partidas reais, da base aberta do Lichess.</p>
+</main>
+
+<main id="p-trilha" class="pag" hidden>
+  <a class="link" href="#exercicios">Todas as trilhas</a>
+  <div class="abre comfig">
+    <img id="tFig" alt="">
+    <div><h1 id="tNome"></h1><p id="tIdeia"></p>
+    <div class="acoes"><button class="btn" id="tSeguir"></button><a class="btn claro" id="tLicao"></a></div></div>
+  </div>
+  <div class="etapas" id="etapas"></div>
+  <p class="legenda"><i class="f"></i><span>de primeira</span><i class="s"></i><span>com erro ou ajuda</span></p>
+</main>
+
+<main id="p-carga" class="pag" hidden><p id="cargaTxt" role="status"></p><button class="btn" id="cargaBt" hidden>Tentar de novo</button></main>
+
+<main id="p-fimEtapa" class="pag fim" hidden>
+  <h1 id="fTit" tabindex="-1"></h1>
+  <p id="fTxt"></p>
+  <div class="pontos" id="fPontos" aria-hidden="true"></div>
+  <a class="btn" id="fVai"></a><button class="btn claro" id="fDeNovo"></button><a class="link" id="fTrilha">Voltar para a trilha</a>
+</main>
+
+<main id="p-licao" hidden>
   <div class="palco"><svg id="tab" viewBox="318 18 1262 1040" role="group" aria-label="Tabuleiro de xadrez"></svg>
     <div class="promo" id="promo" hidden><p>O peão vai virar:</p><div></div></div>
   </div>
@@ -41,11 +75,14 @@
     <h2 id="titulo" tabindex="-1"></h2>
     <p id="texto"></p>
     <p id="aviso" role="status" aria-live="polite"></p>
-    <div class="acoes"><button class="btn claro" id="volta">Voltar</button><button class="btn claro" id="dica">Dica</button><button class="btn" id="vai">Continuar</button></div>
+    <div class="acoes"><button class="btn claro" id="volta">Voltar</button><button class="btn claro" id="dica">Dica</button><button class="btn claro" id="solucao" hidden>Solução</button><button class="btn" id="vai">Continuar</button></div>
+    <a class="link" id="treinar" hidden></a>
   </section>
 </main>
 <script src="motor.js"></script>
 <script src="licoes.js"></script>
+<script src="licoes-mais.js"></script>
+<script src="trilhas.js"></script>
 <script src="aprender.js"></script>
 </body>
 </html>
