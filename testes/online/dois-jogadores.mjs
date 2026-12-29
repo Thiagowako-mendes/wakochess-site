@@ -1,8 +1,9 @@
 // Dois navegadores jogando entre si: WS_DE=<pasta com ws>/x node testes/online/dois-jogadores.mjs [pasta das telas]
 // REAL=1 usa o servidor de verdade, o do jogar/online/config.js (a espera do abandono vira 60 s reais)
+// SITE=https://teste.wakochess.com.br joga no site de testes já publicado, com o banco e o juiz dele
 import assert from'node:assert/strict';import{createRequire}from'node:module';import{subir}from'./servidor.mjs';
 const{chromium,devices}=createRequire(import.meta.url)('playwright');
-const REAL=process.env.REAL||process.env.JUIZ; // relógio de verdade: não dá para adiantar
+const SITE=process.env.SITE||'http://localhost:8123',REAL=process.env.REAL||process.env.JUIZ||process.env.SITE; // relógio de verdade: não dá para adiantar
 const S=await subir(8123),FOTOS=process.argv[2],b=await chromium.launch(),erros=[];
 const foto=(p,n)=>FOTOS&&p.screenshot({path:FOTOS+'/'+n+'.png'});
 async function pessoa(nome,op){const c=await b.newContext({serviceWorkers:'block',locale:'pt-BR',...op}),p=await c.newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))erros.push(nome+': '+m.text())});p.c=c;return p}
@@ -15,7 +16,7 @@ async function joga(p,o,l){await espera(p,()=>!WakoJogo.ocupado&&!WakoJogo.over&
   await toca(p,l.slice(0,2));await p.waitForTimeout(80);await toca(p,l.slice(2,4));if(l[4]){await p.click('#promo button:nth-child('+('qrbn'.indexOf(l[4])+1)+')')}
   for(const q of[p,o])await espera(q,n=>WakoJogo.lances().length>n&&!WakoJogo.ocupado,n)}
 
-await A.goto('http://localhost:8123/jogar/');await pronto(A);
+await A.goto(SITE+'/jogar/');await pronto(A);
 await A.click('#onModo');await A.click('#onOpts button:text-is("Brancas")');await foto(A,'1-opcoes');
 await A.click('#onCriar');await A.waitForSelector('.on-codigo');await A.waitForTimeout(600);await foto(A,'2-sala');
 const link=A.url();assert.match(link,/\?sala=WK-/);
@@ -55,5 +56,5 @@ await espera(B2,()=>!document.getElementById('endOv').hidden,null,60000);await B
 await A.click('text=Desistir');await A.click('text=Confirmar desistência');await espera(B2,()=>WakoJogo.over?.t==='desistencia');assert.match(await B2.textContent('#endT'),/Você venceu/);
 await A.click('#look');await A.click('text=Sair da sala');assert.ok(!A.url().includes('sala='));
 await A.click('#modeSeg button[data-v=ai]');await toca(A,'e2');await toca(A,'e4');await espera(A,()=>WakoJogo.lances().length>=2);console.log('ok saiu e joga contra o computador');
-await A.goto('http://localhost:8123/jogar/?sala=WK-ZZZZZ');await pronto(A);await espera(A,()=>/não existe mais/.test(document.querySelector('.on-aviso').textContent));
+await A.goto(SITE+'/jogar/?sala=WK-ZZZZZ');await pronto(A);await espera(A,()=>/não existe mais/.test(document.querySelector('.on-aviso').textContent));
 assert.deepEqual(erros,[]);console.log('TUDO OK');await b.close();S.fechar();process.exit(0);

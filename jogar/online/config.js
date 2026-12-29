@@ -4,3 +4,6 @@
 // google: Client ID do login com Google, também público. email: true só depois de configurar o envio de e-mail no Supabase.
 // juiz: endereço do juiz na Cloudflare (cloudflare/online). Vazio, as partidas usam a função "sala" do Supabase.
 window.WAKO_ONLINE={url:'https://qjcjbxnomsjvqklnieln.supabase.co',chave:'sb_publishable_FlDIZ6Pec1-2G5MtgRZF8A_XYv2K2Ru',juiz:'https://online.wakochess.com.br',conta:true,google:'725650723761-tnkh8ketppdp4m2j9vkkg3of4gud26rt.apps.googleusercontent.com',email:false};
+// Site de testes e prévias dos PRs: servidor separado, para nunca tocar nas partidas e contas de verdade.
+// Contas desligadas ali até a função "conta" e o login do Google existirem no projeto de testes.
+if(/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$/.test(location.hostname))window.WAKO_ONLINE={url:'https://ctletoercabiiebbgclh.supabase.co',chave:'sb_publishable_Mw4vB7w0sXlXxxD4J72iaQ_MVtEJcen',juiz:'https://online-teste.wakochess.com.br',conta:false,google:'',email:false};

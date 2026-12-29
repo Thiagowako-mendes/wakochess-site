@@ -4,3 +4,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
+
+# site de testes fora do Google (as prévias .pages.dev a Cloudflare já tira sozinha)
+https://teste.wakochess.com.br/*
+  X-Robots-Tag: noindex

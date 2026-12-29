@@ -1,0 +1,15 @@
+// Juiz do site de testes: outro Worker, outro endereço e outro banco (projeto wako-chess-teste).
+// Publicar com: npx wrangler deploy -c wrangler.teste.jsonc (só o ramo "teste").
+// Arquivo separado de propósito: com "--env teste" num ramo sem esse ambiente, o wrangler usaria o endereço oficial.
+// O segredo SUPABASE_CHAVE deste Worker é a chave secreta do projeto de testes, nunca a do oficial.
+{
+  "name": "wako-online-teste",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "online-teste.wakochess.com.br", "custom_domain": true }],
+  "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co" },
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }],
+  "observability": { "enabled": true }
+}
