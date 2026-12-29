@@ -260,6 +260,8 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 </aside>
 </main>
 <script src="../liberados.js"></script>
+<script src="online/config.js"></script>
+<script src="premio.js"></script>
 <script src="../plano.js"></script>
 <script defer src="conquistas.js"></script>
 <script>
@@ -388,11 +390,11 @@ const META={"agua":{"grid":[[[513.7,127],[621.7,127],[729.6,127],[837.6,127],[94
 /* ---------- state ---------- */
 /* cenários liberados: a lista fica em ../liberados.js; sem ela, só a Água */
 const LIB=(Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua']).filter(k=>META[k]);if(!LIB.length)LIB.push('agua');
-const isLib=k=>LIB.includes(k);
+const isLib=k=>LIB.includes(k),BASE_LIB=[...LIB];
 for(const b of document.getElementById('thSeg').children)if(!isLib(b.dataset.v)){b.disabled=true;b.classList.add('lock');b.title='Em breve';b.setAttribute('aria-label',b.textContent+', em breve');b.insertAdjacentHTML('beforeend','<span class="cad" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>')}
 const S={mode:'ai',lvl:2,me:'w',duel:true,snd:true,board:LIB[0]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('arena-chess-v3')||'{}'))}catch(e){}
-if(!META[S.board]||!isLib(S.board))S.board=LIB[0];if(S.mode==='online')S.mode='ai';
+let querCen=S.board;if(!META[S.board]||!isLib(S.board))S.board=LIB[0];if(S.mode==='online')S.mode='ai';
 /* modo on-line (online/online.js): ON fala com o servidor; LOCAL guarda as escolhas do aparelho enquanto valem as da sala */
 let ON=null,LOCAL=null;
 const save=()=>{try{localStorage.setItem('arena-chess-v3',JSON.stringify({...S,...LOCAL,...(S.mode==='online'?{mode:'ai'}:{})}))}catch(e){}};
@@ -413,7 +415,7 @@ const sWhoosh=()=>noise(.35,.25,900),sHit=()=>{noise(.5,.6,2600);tone(110,.45,'s
 const stage=$('stage'),cv=$('cv'),cx=cv.getContext('2d');
 const IMG={};const PK=1.5,BASE=.3;/* tallest piece = PK square widths; base sits BASE below the square centre */function load(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 // o vídeo entra inteiro (blob): a Cloudflare não entrega vídeo aos pedaços, e sem isso o Safari do iPhone não toca
-function porVid(v,src){return(src.startsWith('blob:')?Promise.resolve(src):fetch(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>src)).then(u=>{v.src=u;return v})}
+function porVid(v,src){return(src.startsWith('blob:')?Promise.resolve(src):WakoPremio.pega(src).then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>src)).then(u=>{v.src=u;return v})}
 function loadVid(src){const v=document.createElement('video');if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');window.__bgv=v;v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';porVid(v,src).then(()=>v.play().catch(()=>{}));return v}
 async function loadBoard(n){if(IMG[n])return;const o={};o.bg=await load('boards/'+n+'/bg.jpg');if(META[n]&&META[n].video&&!RM)o.vid=loadVid(META[n].video);for(const k of['wP','wR','wN','wB','wQ','wK','bP','bR','bN','bB','bQ','bK'])o[k]=await load('boards/'+n+'/'+k+'.webp');IMG[n]=o;
   o.coroadas={};for(const k of['wQ','wR','wB','wN','bQ','bR','bB','bN'])load('boards/'+n+'/coroadas/'+k+'.webp').then(i=>o.coroadas[k]=i)}
@@ -773,7 +775,7 @@ const tbVale=(ap,vp)=>{const a=EN[ap.toLowerCase()],v=EN[vp.toLowerCase()];retur
 const tbCache=new Map();
 // baixa como blob: assim o navegador deixa o WebGL ler o vídeo, e a batalha começa sem engasgar
 function tbBaixa(n){const id=S.board+'/'+n;if(!tbCache.has(id)){if(tbCache.size>18){const k=tbCache.keys().next().value;tbCache.get(k).then(u=>u&&URL.revokeObjectURL(u));tbCache.delete(k)}
-  const base='boards/'+S.board+'/tabuleiro/'+n;tbCache.set(id,fetch(base+'.mp4').then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null).then(u=>{if(!u)tbCache.delete(id);return u}))}
+  const base='boards/'+S.board+'/tabuleiro/'+n;tbCache.set(id,WakoPremio.pega(base+'.mp4').then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null).then(u=>{if(!u)tbCache.delete(id);return u}))}
   return tbCache.get(id)}
 // deixa baixadas só as capturas mais prováveis, para não gastar a internet do celular
 function tbAdianta(){const cn=navigator.connection;if(!TB[S.board]||!TBH||!tbInit()||!S.duel||RM||over||X.ctl&&X.ctl.quick||cn&&cn.saveData)return;const v=new Set();for(const p of[pos,{...pos,turn:opp(pos.turn),ep:-1}])for(const m of gen(p,true))if(p.b[m.t]&&p.b[m.t].toLowerCase()!=='k')v.add(tbNome(p.b[m.f],p.b[m.t]));[...v].filter(n=>TB[S.board][n]).slice(0,3).forEach(tbBaixa)}
@@ -1062,6 +1064,12 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);if(ON)ON.iniciar();
 })();
 X.temClipes=b=>!!ARENA_CLIPS[b];
+/* premio.js diz quais cenários protegidos esta pessoa pode abrir: tira ou devolve o cadeado sem recarregar */
+X.premio=l=>{for(const b of document.getElementById('thSeg').children){const k=b.dataset.v,p=(window.WAKO_PREMIO||[]).includes(k);if(!p||BASE_LIB.includes(k))continue;
+    const tem=l.includes(k),i=LIB.indexOf(k);if(tem===i>=0)continue;
+    b.disabled=!tem;b.classList.toggle('lock',!tem);const c=b.querySelector('.cad');
+    if(tem){LIB.push(k);if(c)c.hidden=true;b.title='';b.removeAttribute('aria-label');if(k===querCen&&!hist?.length&&!busy&&!X.ctl&&S.mode!=='online'&&!LOCAL){S.board=k;trocarCenario().then(update)}querCen=null}
+    else{LIB.splice(i,1);if(c)c.hidden=false;b.title='Em breve';b.setAttribute('aria-label',b.querySelector('span').textContent+', em breve');if(S.board===k&&S.mode!=='online'){S.board=LIB[0];save();trocarCenario().then(update)}}}};
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD},promos:()=>promos(hist)};
 /* ---------- ponte para o modo on-line ---------- */
 const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');
@@ -1090,7 +1098,6 @@ window.WakoJogo={
 <script src="replay/replay.js"></script>
 <script src="analise/treinador.js"></script>
 <script src="analise/analise.js"></script>
-<script src="online/config.js"></script>
 <script src="../conta/conta.js"></script>
 <script src="../ranking/ranking.js"></script>
 <script src="ranque.js"></script>
