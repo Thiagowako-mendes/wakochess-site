@@ -748,6 +748,9 @@ textos: {
 "Formato": "Format",
 "Stories serve para Instagram, TikTok e status do WhatsApp. Nada é publicado sem você mandar.": "Stories fits Instagram, TikTok and WhatsApp status. Nothing is posted unless you send it.",
 "Com uma conta grátis, suas próximas vitórias valem no ranking.": "With a free account, your next wins count on the leaderboard.",
+'Você ganhou 1 ponto.': 'You earned 1 point.', 'Você ganhou 0,5 ponto.': 'You earned 0.5 points.', 'Você ganhou 0.5 ponto.': 'You earned 0.5 points.',
+'Pontos para abrir o cenário': 'Points to unlock the board',
+'Vencer o computador vale 1 ponto no fácil, 2 no médio e 3 no difícil. Vencer uma pessoa on-line vale 3, e empate vale meio ponto. Só contam partidas com 15 lances ou mais, sem Voltar nem Dica, e até 2 por dia contra a mesma pessoa.': 'Beating the computer is worth 1 point on Easy, 2 on Medium and 3 on Hard. Beating a person online is worth 3, and a draw is worth half a point. Only games of 15 moves or more count, with no Undo or Hint, up to 2 a day against the same person.',
 "Conferindo sua vitória para o ranking…": "Checking your win for the leaderboard…",
 "Veja quem mais vence nesta semana": "See who has the most wins this week",
 "Vitória fora do ranking: hoje você já somou todas as que valem por dia. Amanhã tem mais.": "Win not counted: you've already reached today's limit. More tomorrow.",
@@ -906,6 +909,9 @@ modelos: [
 [/^Essa é a ([a-h][1-8])\. Tente de novo\.$/, "That's $1. Try again."],
 [/^[OA] (peão|cavalo|bispo|torre|dama|rei) não chega nessa casa\. Escolha uma das casas marcadas\.$/, m => 'The ' + peca(m[1]) + " can't reach that square. Choose one of the marked squares."],
 [/^([a-h][1-8])(?:, (peão|cavalo|bispo|torre|dama|rei) das (brancas|pretas)|, vazia)(, selecionada)?(, estrela)?$/, m => m[1] + (m[2] ? ', ' + lado(m[3]).toLowerCase() + ' ' + peca(m[2]) : ', empty') + (m[4] ? ', selected' : '') + (m[5] ? ', star' : '')],
+[/^Você ganhou (\d+) pontos\.$/, 'You earned $1 points.'],
+[/^([\d.,]+) de (\d+) pontos para abrir o cenário (.+)\.$/, (m, t) => m[1].replace(',', '.') + ' of ' + m[2] + ' points to unlock the ' + t(m[3]) + ' board.'],
+[/^Você abriu o cenário (.+)! Ele é seu para sempre\.$/, (m, t) => 'You unlocked the ' + t(m[1]) + ' board! It is yours forever.'],
 // nomes de medalhas separados por vírgula
 [/^[^.:]+(, [^.:]+)+$/, (m, t) => m[0].split(', ').map(t).join(', ')]
 ]

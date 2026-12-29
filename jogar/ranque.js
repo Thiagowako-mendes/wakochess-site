@@ -81,6 +81,13 @@ X.figura=a=>figura(a);
 const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou todas as que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};
 const caixa=el('div',{id:'rkFim',hidden:true});$('mkVid').before(caixa);
 function pinta(){
+  pintaVitoria();
+  // pontos que abrem cenário novo: também no empate
+  const r=fim&&fim.r;if(!r||!C.perfil)return;
+  const b=r.abriu?el('p',{className:'wk-abriu'},el('b',{textContent:'Você abriu o cenário '+(C.CEN.find(c=>c[0]===r.abriu)||[,r.abriu])[1]+'! Ele é seu para sempre.'})):r.ganhou>0?C.barraPontos(+r.ganhou):null;
+  if(!b)return;if(caixa.hidden)caixa.replaceChildren();caixa.append(b);caixa.hidden=false;
+}
+function pintaVitoria(){
   const f=fim,m=f&&f.online?'online':'ai',q=C.perfil&&f&&f.r&&f.r.posicoes&&f.r.posicoes[m],s=q&&q.semana;caixa.hidden=true;if(!f)return;
   // perdeu ou empatou: só o incentivo, para quem já somou alguma vitória na semana
   if(!f.venceu){if(!s||!s.vitorias)return;caixa.replaceChildren(...R.duelo(s,f.r));caixa.hidden=false;return}

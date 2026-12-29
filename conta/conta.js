@@ -25,7 +25,7 @@ const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de 
 
 /* ---------- sessão ---------- */
 const SK='wako-sessao',PK='wako-perfil';
-let ses=null,perfil=null,posicoes=null;
+let ses=null,perfil=null,posicoes=null,pontos=null;
 try{ses=JSON.parse(ler(SK));perfil=ses&&JSON.parse(ler(PK))}catch(e){}
 const mudou=()=>dispatchEvent(new Event('wako-conta'));
 class Falha extends Error{constructor(c){super(c);this.cod=c}}
@@ -36,7 +36,7 @@ async function buscar(cam,op={},token){
 }
 const auth=(cam,b)=>buscar('/auth/v1/'+cam,{method:'POST',body:JSON.stringify(b)});
 function guardar(d){ses={a:d.access_token,r:d.refresh_token,ate:Date.now()+(d.expires_in||3600)*1000};por(SK,JSON.stringify(ses))}
-function esquecer(){ses=perfil=posicoes=null;por(SK,null);por(PK,null);mudou()}
+function esquecer(){ses=perfil=posicoes=pontos=null;por(SK,null);por(PK,null);mudou()}
 let renovando=null;
 // só uma aba renova por vez: o Supabase aceita cada chave de renovação uma vez
 const trava=f=>navigator.locks?navigator.locks.request('wako-sessao',f):f();
@@ -52,7 +52,7 @@ async function pedir(acao,d,aberto){
   let r=await vai();
   if(r.status===401&&!aberto){await renovar(ses.a);r=await vai();if(r.status===401){esquecer();throw new Falha('sem_login')}}
   if(!r.ok)throw new Falha(!r.d.erro||r.d.erro==='falha'?'rede':r.d.erro);
-  if(!aberto){if('perfil'in r.d){perfil=r.d.perfil;por(PK,perfil&&JSON.stringify(perfil))}if(r.d.posicoes)posicoes=r.d.posicoes}
+  if(!aberto){if('perfil'in r.d){perfil=r.d.perfil;por(PK,perfil&&JSON.stringify(perfil))}if(r.d.posicoes)posicoes=r.d.posicoes;if(r.d.pontos)pontos=r.d.pontos}
   return r.d;
 }
 // a mesma chave secreta que o jogo on-line usa neste aparelho
@@ -147,9 +147,19 @@ function telaPerfil(){
     ...MODOS.flatMap(([m,nome])=>{const q=p[m];return q?[el('div',{className:'wk-modo'},el('h3',{textContent:m==='ai'?'Contra o computador':nome}),selo(q.total)),
       el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:q[k].posicao?q[k].posicao+'º':'–'}),el('span',{textContent:q[k].posicao?vit(q[k].vitorias):q[k].vitorias+' de '+q[k].minimo})))),
       el('p',{className:'wk-mini',textContent:quase(nivel(q.total))})]:[]}),
+    barraPontos(),rumo()?el('p',{className:'wk-mini',textContent:'Vencer o computador vale 1 ponto no fácil, 2 no médio e 3 no difícil. Vencer uma pessoa on-line vale 3, e empate vale meio ponto. Só contam partidas com 15 lances ou mais, sem Voltar nem Dica, e até 2 por dia contra a mesma pessoa.'}):null,
     el('div',{className:'wk-acoes'},MODOS.some(([m])=>p[m]&&PER.some(([k])=>p[m][k].posicao))?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
       /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver ranking completo'})),
     el('p',{className:'wk-mini wk-pe'},el('button',{type:'button',textContent:'Sair da conta',onclick:sair}),el('button',{type:'button',textContent:'Apagar minha conta',onclick:()=>tela('apagar')}))].filter(Boolean);
+}
+/* pontos que abrem cenário novo: só aparecem quando os cenários protegidos estão ligados (config.js) e ainda há um para abrir */
+const numero=n=>/^en/.test(document.documentElement.lang)?String(n):String(n).replace('.',',');
+const rumo=()=>CFG.cenarios&&pontos&&pontos.cenario?{...pontos,falta:Math.max(0,pontos.meta-pontos.pontos),nome:(CEN.find(c=>c[0]===pontos.cenario)||[,pontos.cenario])[1]}:null;
+function barraPontos(ganhou){
+  const r=rumo();if(!r)return null;
+  return el('div',{className:'wk-pontos'},el('p',{},ganhou?el('b',{textContent:ganhou===1?'Você ganhou 1 ponto.':'Você ganhou '+numero(ganhou)+(ganhou<1?' ponto.':' pontos.')}):null,ganhou?' ':null,
+      el('span',{textContent:numero(r.pontos)+' de '+r.meta+' pontos para abrir o cenário '+r.nome+'.'})),
+    el('div',{className:'wk-trilho',role:'progressbar','aria-valuemin':0,'aria-valuemax':r.meta,'aria-valuenow':Math.min(r.pontos,r.meta),'aria-label':T('Pontos para abrir o cenário')},el('span',{style:'width:'+Math.min(100,100*r.pontos/r.meta)+'%'})));
 }
 const vit=n=>n===1?'1 vitória':n+' vitórias';
 async function sair(){try{await pedir('sair',{chave:chave()})}catch(e){}try{await buscar('/auth/v1/logout?scope=local',{method:'POST'},ses&&ses.a)}catch(e){}esquecer();dlg.close()}
@@ -186,5 +196,5 @@ async function verAcessos(){
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
 if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
-window.WakoConta={token,meusCenarios,provar,historico,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+window.WakoConta={token,meusCenarios,provar,historico,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
 }
