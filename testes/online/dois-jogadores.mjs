@@ -42,7 +42,8 @@ await B.c.setOffline(true);await espera(B,()=>!WakoJogo.ocupado);await toca(B,'g
 await B.c.setOffline(false);await espera(A,()=>WakoJogo.lances().length===4&&!WakoJogo.ocupado);console.log('ok queda curta');
 // queda longa: A vê a contagem e vence por abandono
 await B.close();await espera(A,()=>/O adversário caiu/.test(document.querySelector('.on-aviso').textContent),null,20000);await foto(A,'5-caiu');
-if(!REAL)S.adiantar(61000);await espera(A,()=>WakoJogo.over?.t==='abandono',null,REAL?95000:30000);await A.waitForTimeout(500);await foto(A,'6-fim');console.log('ok abandono');
+// o jogo só avisa a ausência depois de 60 s no relógio dele: adianta os dois lados
+if(!REAL){S.adiantar(61000);await A.evaluate(()=>{const d=Date.now;Date.now=()=>d()+61000})}await espera(A,()=>WakoJogo.over?.t==='abandono',null,REAL?95000:30000);await A.waitForTimeout(500);await foto(A,'6-fim');console.log('ok abandono');
 // revanche com B de volta; cores trocadas; mate do louco
 const B2=await B.c.newPage();B2.on('pageerror',e=>erros.push('B2: '+e.message));await B2.goto(link);await pronto(B2);await espera(B2,()=>WakoJogo.over);
 await A.click('#again');await espera(B2,()=>document.getElementById('again').textContent==='Aceitar revanche');await B2.click('#again');
