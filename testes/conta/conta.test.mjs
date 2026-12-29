@@ -66,7 +66,9 @@ let agora=()=>Date.now()+60000; // "agora" 1 min à frente: passa no tempo míni
 const pede=(quem,acao,d={})=>atender(new Request('http://x',{method:'POST',headers:quem?{authorization:quem.id}:{},body:JSON.stringify({acao,...d})}),{banco:B.banco,usuario:async r=>{const id=r.headers.get('authorization');return id?{id}:null},relogio:()=>agora()}).then(r=>r.json());
 let seq=0;async function pessoa(apelido,avatar='agua-wB'){const id=B.sql(`insert into auth.users(email) values('p${++seq}@x') returning id`),p={id,chave:crypto.randomUUID()};if(apelido){const r=await pede(p,'salvar',{apelido,avatar,chave:p.chave});assert.ok(!r.erro,apelido+' '+r.erro)}return p}
 async function vence(p,g=FACIL,cor='w',extra={}){const b=await pede(p,'bilhete');B.sql(`update partidas set semente=${g.semente} where id='${b.id}'`);await pede(p,'comecar',{id:b.id,nivel:1,cor});return pede(p,'terminar',{id:b.id,lances:g.lances.join(' '),...extra})}
-const lista=async p=>(await fetch(B.api.anon+'rpc/ranking?p='+p)).json();
+const lista=async(p,m='online')=>(await fetch(B.api.anon+'rpc/ranking?p='+p+'&m='+m)).json();
+// n vitórias já somadas, sem passar pelo limite do dia
+const soma=(p,m,v,d=0,t=0)=>B.sql(`insert into placar(user_id,modo,periodo,vitorias,dificeis,ultima_em) select '${p.id}','${m}',periodo_de(x),${v},${d},now()-interval '${t} min' from unnest(array['semana','mes','geral']) x on conflict(user_id,modo,periodo) do update set vitorias=excluded.vitorias`);
 
 test('conta: criar, apelido repetido, trocar personagem, prazo do apelido',async()=>{
   const a=await pessoa('Zé'+'zinho'),b=await pessoa();
@@ -78,13 +80,14 @@ test('conta: criar, apelido repetido, trocar personagem, prazo do apelido',async
   const antes=agora;agora=()=>Date.now()+2*36e5;assert.equal((await pede(a,'salvar',{apelido:'Outro2'})).erro,'apelido_recente');assert.equal((await pede(a,'salvar',{apelido:'OUTRO1'})).perfil.apelido,'OUTRO1');
   agora=()=>Date.now()+8*864e5;assert.equal((await pede(a,'salvar',{apelido:'Outro2'})).perfil.apelido,'Outro2');agora=antes;
 });
-test('vitória conta nos três rankings; repetida, com ajuda, rápida e reenvio não somam',async()=>{
+test('vitória contra o computador conta nas três listas do computador e em nenhuma do on-line; repetida, com ajuda, rápida e reenvio não somam',async()=>{
   const p=await pessoa('Campeã','cristal-bQ');let r=await vence(p);
-  assert.deepEqual([r.conta,r.hoje,r.posicoes.semana.vitorias,r.posicoes.mes.vitorias,r.posicoes.geral.vitorias],[true,1,1,1,1]);assert.ok(r.bilhete.id);
+  assert.deepEqual([r.conta,r.hoje,r.posicoes.ai.semana.vitorias,r.posicoes.ai.mes.vitorias,r.posicoes.ai.geral.vitorias,r.posicoes.online.geral.vitorias],[true,1,1,1,1,0]);
+  assert.deepEqual(r.posicoes.ai.semana,{posicao:null,vitorias:1,minimo:5,faltam:4,alvo:null});assert.deepEqual([r.posicoes.ai.mes.faltam,r.posicoes.ai.geral.faltam,r.posicoes.online.semana.faltam],[9,19,5]);assert.ok(r.bilhete.id);
   assert.equal((await vence(p)).motivo,'partida_repetida');assert.equal((await vence(p,FACIL_B,'b',{ajuda:true})).motivo,'ajuda');
   const antes=agora;agora=()=>Date.now();assert.equal((await vence(p,FACIL_B,'b')).motivo,'rapida');agora=antes;
-  const id=B.sql(`select id from partidas where user_id='${p.id}' and conta`);r=await pede(p,'terminar',{id,lances:'x'});assert.equal(r.repetida,true);assert.equal(r.posicoes.geral.vitorias,1);
-  for(const x of['semana','mes','geral'])assert.deepEqual(await lista(x),[{posicao:1,apelido:'Campeã',avatar:'cristal-bQ',vitorias:1}]);
+  const id=B.sql(`select id from partidas where user_id='${p.id}' and conta`);r=await pede(p,'terminar',{id,lances:'x'});assert.equal(r.repetida,true);assert.equal(r.posicoes.ai.geral.vitorias,1);
+  for(const[x,m]of[['semana',5],['mes',10],['geral',20]]){soma(p,'ai',m-1);assert.deepEqual(await lista(x,'ai'),[],x+' abaixo do mínimo');soma(p,'ai',m);assert.deepEqual(await lista(x,'ai'),[{posicao:1,apelido:'Campeã',avatar:'cristal-bQ',vitorias:m,total:m}]);assert.deepEqual(await lista(x),[],'on-line separado')}
   const q=await pessoa('Intruso');assert.equal((await pede(q,'terminar',{id,lances:'x'})).erro,'partida_invalida','partida de outra pessoa');
   const b1=await pede(q,'bilhete'),b2=await pede(q,'bilhete');assert.equal(b1.id,b2.id,'não dá para escolher o sorteio');assert.equal((await pede(q,'terminar',{id:b1.id,lances:FACIL.lances.join(' ')})).erro,'partida_invalida','sem começar');
 });
@@ -92,13 +95,16 @@ test('limite de 10 por dia, mesmo com pedidos ao mesmo tempo',async()=>{
   const p=await pessoa('Veloz');const ids=B.sql(`insert into partidas(user_id,modo,nivel,cor,semente,comecou_em) select '${p.id}','ai',1,'w',1,now() from generate_series(1,14) returning id`).split('\n');
   const rs=await Promise.all(ids.map((id,i)=>B.banco.registrar(id,'v','partida '+i,null,false)));assert.equal(rs.filter(r=>r.conta).length,10);assert.equal(rs.filter(r=>r.motivo==='limite_dia').length,4);
   assert.equal(B.sql(`select vitorias from placar where user_id='${p.id}' and periodo='G'`),'10');
+  // o limite de um ranking não gasta o do outro
+  const on=B.sql(`insert into partidas(user_id,modo,cor,comecou_em) values('${p.id}','online','w',now()) returning id`);const r=await B.banco.registrar(on,'v','x',null,true);assert.deepEqual([r.conta,r.hoje],[true,1]);
 });
 test('posição e quantas faltam; desempate; conta escondida',async()=>{
   const[a,b,c]=await Promise.all(['Alfa','Beta','Gama'].map(n=>pessoa(n)));B.sql('delete from placar');
-  const poe=(p,v,d,t)=>B.sql(`insert into placar select '${p.id}',periodo_de(x),${v},${d},now()-interval '${t} min' from unnest(array['semana','mes','geral']) x`);poe(a,10,0,1);poe(b,7,3,1);poe(c,7,2,9);
+  const e=await pessoa('Delta');for(const[p,v,d,t]of[[a,20,0,1],[b,17,3,1],[c,17,2,9],[e,4,4,1]])soma(p,'online',v,d,t);soma(e,'ai',50);
   assert.deepEqual((await lista('semana')).map(x=>x.apelido),['Alfa','Beta','Gama']);
-  const de=async p=>{const{alvo,...r}=(await pede(p,'eu')).posicoes.semana;return{...r,alvo:alvo&&alvo.apelido}};
-  assert.deepEqual(await de(a),{posicao:1,vitorias:10,faltam:null,alvo:null});assert.deepEqual(await de(b),{posicao:2,vitorias:7,faltam:4,alvo:'Alfa'});assert.deepEqual(await de(c),{posicao:3,vitorias:7,faltam:1,alvo:'Beta'});
+  const de=async p=>{const{alvo,...r}=(await pede(p,'eu')).posicoes.online.semana;return{...r,alvo:alvo&&alvo.apelido}};
+  assert.deepEqual(await de(a),{posicao:1,vitorias:20,minimo:5,faltam:null,alvo:null});assert.deepEqual(await de(b),{posicao:2,vitorias:17,minimo:5,faltam:4,alvo:'Alfa'});assert.deepEqual(await de(c),{posicao:3,vitorias:17,minimo:5,faltam:1,alvo:'Beta'});
+  assert.deepEqual(await de(e),{posicao:null,vitorias:4,minimo:5,faltam:1,alvo:null});assert.deepEqual((await lista('semana','ai')).map(x=>[x.apelido,x.total]),[['Delta',50]]);
   B.sql(`update contas set oculta=true where user_id='${a.id}'`);assert.equal((await lista('mes')).length,2);assert.equal((await de(b)).posicao,1);
 });
 test('semana começa na segunda e o mês vira à meia-noite de Brasília',()=>{
@@ -113,7 +119,7 @@ test('on-line: vale com duas contas, 2 por dia contra a mesma pessoa, e mostra o
   assert.equal((await pede(null,'jogadores',{codigo:'WK-AAAAA',chave:g})).erro,'nao_participa');
   await poe('WK-AAAAA',a.chave,b.chave);
   const[r,q]=await Promise.all([pede(a,'online',{codigo:'WK-AAAAA',chave:a.chave}),pede(b,'online',{codigo:'WK-AAAAA',chave:b.chave})]);
-  assert.equal(r.conta,true);assert.equal(r.posicoes.geral.vitorias,1);assert.equal(q.res,'d');assert.equal(q.conta,false);
+  assert.equal(r.conta,true);assert.equal(r.posicoes.online.geral.vitorias,1);assert.equal(r.posicoes.ai.geral.vitorias,0);assert.equal(q.res,'d');assert.equal(q.conta,false);
   await poe('WK-AAAAA',a.chave,b.chave,40,{t:'tempo',w:'w'},2);assert.equal((await pede(a,'online',{codigo:'WK-AAAAA',chave:a.chave})).conta,true);
   await poe('WK-AAAAA',a.chave,b.chave,40,{t:'tempo',w:'w'},3);assert.equal((await pede(a,'online',{codigo:'WK-AAAAA',chave:a.chave})).motivo,'mesmo_adversario');
   await poe('WK-BBBBB',a.chave,g);assert.equal((await pede(a,'online',{codigo:'WK-BBBBB',chave:a.chave})).motivo,'amigo_sem_conta');
@@ -124,7 +130,14 @@ test('o navegador não lê nem escreve nas tabelas; só a lista pública',async(
   for(const t of['contas','aparelhos','partidas','placar','salas'])assert.ok((await fetch(B.api.anon+t)).status>=400,t);
   assert.ok((await fetch(B.api.anon+'placar',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status>=400);
   for(const f of['posicoes','registrar_partida','periodo_de'])assert.ok((await fetch(B.api.anon+'rpc/'+f,{method:'POST',headers:{'Content-Type':'application/json'},body:f==='posicoes'?`{"quem":"${crypto.randomUUID()}"}`:f==='periodo_de'?'{"p":"mes"}':`{"partida":"${crypto.randomUUID()}","res":"v","txt":"x","motivo_previo":null,"dificil":true}`})).status>=400,f);
-  const l=await lista('geral');for(const x of l)assert.deepEqual(Object.keys(x),['posicao','apelido','avatar','vitorias']);
+  soma(await pessoa('Visivel'),'online',30);const l=await lista('geral');assert.ok(l.length);for(const x of l)assert.deepEqual(Object.keys(x),['posicao','apelido','avatar','vitorias','total']);
+  assert.ok((await fetch(B.api.anon+'rpc/minimo_do_ranking?p=mes')).status>=400);
+});
+test('ao separar os rankings, o placar é refeito das partidas sem perder vitória',async()=>{
+  const p=await pessoa('Antiga');B.sql(`insert into partidas(user_id,modo,nivel,comecou_em,fim_em,resultado,conta) values('${p.id}','ai',3,now(),now(),'v',true),('${p.id}','ai',1,now(),now(),'v',true),('${p.id}','ai',1,now(),now()-interval '60 days','v',true),('${p.id}','online',null,now(),now(),'v',true),('${p.id}','ai',1,now(),now(),'v',false)`);
+  const m=fs.readFileSync(new URL('supabase/migrations/20261231000000_dois_rankings.sql',raiz),'utf8');B.sql(m.slice(m.indexOf('delete from public.placar'),m.indexOf('-- Vitórias para entrar')));
+  const q=(await pede(p,'eu')).posicoes;assert.deepEqual([q.ai.semana.vitorias,q.ai.geral.vitorias,q.ai.total,q.online.semana.vitorias,q.online.total],[2,3,3,1,1]);
+  assert.equal(B.sql(`select dificeis from placar where user_id='${p.id}' and modo='ai' and periodo='G'`),'1');
 });
 test('apagar a conta apaga tudo',async()=>{
   const p=await pessoa('Sumiu');await vence(p);assert.equal((await pede(p,'apagar',{})).erro,'pedido_invalido');assert.equal((await pede(p,'apagar',{confirma:'APAGAR'})).ok,true);
