@@ -2,7 +2,7 @@
 import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs';
 import*as M from'../../supabase/functions/sala/motor.js';
 import{atender,LIMITE_SALAS}from'../../supabase/functions/sala/servico.js';
-import{PAUSA_DUELO,PAUSA_LANCE}from'../../supabase/functions/sala/partida.js';
+import{PAUSA_DUELO,PAUSA_LANCE,repassar}from'../../supabase/functions/sala/partida.js';
 const raiz=new URL('../../',import.meta.url);
 
 test('motor do servidor igual ao do jogo',()=>{
@@ -70,4 +70,15 @@ test('limites e entradas ruins',async()=>{
   assert.equal((await m.p(m.A,'criar',{ritmo:'5+0',cor:'s',cenario:'agua'})).erro,'muitas_salas');
   const n=mesa();const o=await n.p(n.A,'criar',{ritmo:'5+0',cor:'w',cenario:'agua'});await n.p(n.A,'desistir',{codigo:o.codigo});assert.equal((await n.p(n.B,'entrar',{codigo:o.codigo})).erro,'nao_existe');
   const q=mesa();const z=await q.p(q.A,'criar',{ritmo:'5+0',cor:'w',cenario:'agua'});assert.equal((await q.p(q.B,'entrar',{codigo:z.codigo.slice(3).toLowerCase()})).cor,'b');
+});
+test('refazer a partida pelo texto dá o mesmo que pelas regras',()=>{
+  const lt=m=>M.sqName(m.f)+M.sqName(m.t)+(m.pr||''),visto={ep:0,castle:0,pr:0,dbl:0};let s=5;const r=n=>((s=(Math.imul(s,1103515245)+12345)&0x7fffffff)>>12)%n;
+  for(let j=0;j<150;j++){
+    const lances=[],ps=[M.start()];
+    for(let i=0;i<160;i++){const p=ps.at(-1),ms=M.legal(p);if(!ms.length)break;
+      const raro=ms.filter(m=>m.ep||m.castle||m.pr),m=raro.length&&r(2)?raro[r(raro.length)]:ms[r(ms.length)];
+      for(const k in visto)if(m[k])visto[k]++;lances.push(lt(m));ps.push(M.make(p,m))}
+    assert.deepEqual(repassar({lances}),ps);
+  }
+  assert.ok(Object.values(visto).every(n=>n>20),JSON.stringify(visto));
 });

@@ -1,6 +1,6 @@
 // Lógica pura de uma sala on-line: não conhece banco nem rede, só recebe o estado e devolve o novo.
 // O servidor é o juiz: valida cada lance, controla o relógio e decide o resultado.
-import{start,make,gen,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
+import{start,make,legal,key,inCheck,insufficient,opp,sqName}from'./motor.js';
 
 // "minutos+acréscimo por lance em segundos" (1 a 180 min, 0 a 60 s) ou "livre", sem relógio
 export function lerRitmo(t){
@@ -31,11 +31,20 @@ export function entrar(e,eu){
   if(e.status!=='esperando')throw new Erro(e.fim&&e.fim.t==='cancelada'?'nao_existe':'cheia');
   const l=e.jog.w?'b':'w';e.jog[l]=eu;e.status='jogando';return l;
 }
-// os lances guardados já foram conferidos: achar cada um sem refazer a busca de xeque é bem mais rápido
-function repassar(e){
-  let pos=start();const chaves=[key(pos)];
-  for(const t of e.lances){pos=make(pos,gen(pos).find(m=>lanceTxt(m)===t));chaves.push(key(pos))}
-  return{pos,chaves};
+// Os lances guardados já foram conferidos: cada um é montado direto do texto, sem procurar entre os possíveis.
+// O juiz tem só 10 ms de processador por pedido na Cloudflare grátis, e procurar passava disso em partida longa.
+const casa=t=>(8-t[1])*8+t.charCodeAt(0)-97;
+function lerLance(pos,x){
+  const f=casa(x),t=casa(x.slice(2)),p=pos.b[f].toLowerCase(),alvo=pos.b[t],m={f,t,cap:alvo?alvo.toLowerCase():null};
+  if(x[4])m.pr=x[4];
+  if(p==='p'){if(Math.abs(t-f)===16)m.dbl=1;else if((t-f)%8&&!alvo){m.ep=1;m.cap='p'}}
+  else if(p==='k'&&Math.abs(t-f)===2)m.castle=1;
+  return m;
+}
+// todas as posições da partida, da primeira à atual
+export function repassar(e){
+  const ps=[start()];for(const x of e.lances)ps.push(make(ps[ps.length-1],lerLance(ps[ps.length-1],x)));
+  return ps;
 }
 function terminar(e,fim){e.status='fim';e.fim=fim;e.em=null;e.empate=null;e.revanche=null;e.aus={w:null,b:null}}
 function conferirRelogio(e,agora){
@@ -44,7 +53,7 @@ function conferirRelogio(e,agora){
   if(sobra>0)return false;
   e.rel[v]=0;
   // quem só tem o rei não pode dar mate: tempo esgotado contra ele é empate
-  const soRei=!repassar(e).pos.b.some(p=>p&&p.toLowerCase()!=='k'&&(p===p.toUpperCase()?'w':'b')===opp(v));
+  const soRei=!repassar(e).pop().b.some(p=>p&&p.toLowerCase()!=='k'&&(p===p.toUpperCase()?'w':'b')===opp(v));
   terminar(e,soRei?{t:'tempo_empate'}:{t:'tempo',w:opp(v)});return true;
 }
 
@@ -61,14 +70,16 @@ export function agir(e,cor,acao,d,agora){
       if(d.partida===e.partida&&Number.isInteger(d.n)&&e.lances[d.n]===t)return mudou; // reenvio do mesmo lance
       if(!jogando)throw new Erro('nao_esta_em_jogo');
       if(d.partida!==e.partida||d.n!==e.lances.length||vez(e)!==cor)throw new Erro('fora_de_vez');
-      const{pos,chaves}=repassar(e),m=legal(pos).find(x=>lanceTxt(x)===t);
+      const ps=repassar(e),pos=ps[ps.length-1],m=legal(pos).find(x=>lanceTxt(x)===t);
       if(!m)throw new Erro('lance_ilegal');
       if(e.rel&&e.em)e.rel[cor]+=lerRitmo(e.ritmo)[1]*1000-Math.max(0,agora-e.em);
       e.lances.push(t);if(e.empate===outro)e.empate=null;
-      const np=make(pos,m),k=key(np);chaves.push(k);
+      const np=make(pos,m);
+      // uma posição só se repete depois da última captura ou lance de peão
+      const k=key(np),iguais=np.half<8?0:ps.slice(-np.half).filter(x=>key(x)===k).length;
       if(!legal(np).length)terminar(e,inCheck(np)?{t:'mate',w:cor}:{t:'stale'});
       else if(np.half>=100)terminar(e,{t:'50'});
-      else if(chaves.filter(x=>x===k).length>=3)terminar(e,{t:'rep'});
+      else if(iguais>=2)terminar(e,{t:'rep'});
       else if(insufficient(np.b))terminar(e,{t:'mat'});
       // o relógio só começa depois que os dois fizeram o primeiro lance
       else e.em=e.rel&&e.lances.length>=2?agora+(m.cap&&e.duelo?PAUSA_DUELO:PAUSA_LANCE):null;
