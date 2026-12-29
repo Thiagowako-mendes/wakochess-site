@@ -114,7 +114,7 @@ label.sec{font:700 17px Fraunces,serif;color:var(--ink);margin:2px 0 10px}
 .scn button{position:relative}
 .scn button.lock{opacity:1;cursor:not-allowed}
 .scn button.lock img{filter:grayscale(.85) brightness(.55)}
-.scn button.lock:hover img{transform:none}
+.scn button.lock:hover img{transform:none}.scn button.abre{cursor:pointer}.scn button.abre img{filter:brightness(.6)}.scn .cad[hidden]{display:none}
 .scn .cad{position:absolute;left:0;right:0;top:0;aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:2px;color:#fff;font-size:10px;font-weight:700;text-shadow:0 1px 3px #000c;pointer-events:none}
 .scn .cad svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;filter:drop-shadow(0 1px 2px #000a)}
 .seg.modes{background:none;border:0;padding:0;gap:10px}
@@ -214,7 +214,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
     <div class="ov" id="onOv" hidden><div class="card" id="onCard"></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="anEnd" hidden>Analisar com o treinador</button><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="anEnd" hidden>Analisar com o treinador</button><p id="provaFim" hidden></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
   <div id="onBar" hidden></div>
@@ -1032,7 +1032,7 @@ cv.addEventListener('pointerup',endDrag);
 cv.addEventListener('pointercancel',()=>{if(drag){const o=P[drag.s];if(o){const c=center(drag.s);o.x=c[0];o.y=c[1];o.lift=0}drag=null}});
 
 /* ---------- controls ---------- */
-function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[k]=conv(b.dataset.v);save();after?after():update()})}
+function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.classList.contains('lock'))return;S[k]=conv(b.dataset.v);save();after?after():update()})}
 seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
 async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update();if(X.analise)X.analise.cenario()}
 seg('thSeg','board',String,trocarCenario);
@@ -1064,12 +1064,15 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
 (async()=>{document.documentElement.dataset.arena=S.board;await Promise.all([loadBoard(S.board),loadChars()]);Gd=META[S.board].grid;setAmb();resize();Object.assign(view,home);$('load').hidden=true;newGame();requestAnimationFrame(frame);if(ON)ON.iniciar();
 })();
 X.temClipes=b=>!!ARENA_CLIPS[b];
-/* premio.js diz quais cenários protegidos esta pessoa pode abrir: tira ou devolve o cadeado sem recarregar */
-X.premio=l=>{for(const b of document.getElementById('thSeg').children){const k=b.dataset.v,p=(window.WAKO_PREMIO||[]).includes(k);if(!p||BASE_LIB.includes(k))continue;
-    const tem=l.includes(k),i=LIB.indexOf(k);if(tem===i>=0)continue;
-    b.disabled=!tem;b.classList.toggle('lock',!tem);const c=b.querySelector('.cad');
-    if(tem){LIB.push(k);if(c)c.hidden=true;b.title='';b.removeAttribute('aria-label');if(k===querCen&&!hist?.length&&!busy&&!X.ctl&&S.mode!=='online'&&!LOCAL){S.board=k;trocarCenario().then(update)}querCen=null}
-    else{LIB.splice(i,1);if(c)c.hidden=false;b.title='Em breve';b.setAttribute('aria-label',b.querySelector('span').textContent+', em breve');if(S.board===k&&S.mode!=='online'){S.board=LIB[0];save();trocarCenario().then(update)}}}};
+/* premio.js diz quais cenários protegidos esta pessoa pode abrir, sem recarregar. marca: texto no lugar do "Em breve" */
+X.premio=(l,marca)=>{for(const b of document.getElementById('thSeg').children){const k=b.dataset.v;if(!(window.WAKO_PREMIO||[]).includes(k)||BASE_LIB.includes(k))continue;
+    const tem=l.includes(k),i=LIB.indexOf(k),c=b.querySelector('.cad');
+    if(!tem&&i>=0&&S.board===k&&hist&&hist.length)continue; // não tira o cenário no meio da partida
+    b.disabled=false;b.classList.toggle('lock',!tem);b.classList.toggle('abre',!tem);c.hidden=tem;c.lastChild.textContent=marca[k];
+    if(tem){b.title='';b.removeAttribute('aria-label')}else{b.title=marca[k];b.setAttribute('aria-label',b.querySelector('span').textContent+', '+marca[k])}
+    if(tem&&i<0){LIB.push(k);if(k===querCen&&!hist?.length&&!busy&&!X.ctl&&S.mode!=='online'&&!LOCAL){S.board=k;trocarCenario().then(update)}querCen=null}
+    if(!tem&&i>=0){LIB.splice(i,1);if(LOCAL&&LOCAL.board===k)LOCAL.board=LIB[0];if(S.board===k){S.board=LIB[0];save();trocarCenario().then(update)}}}};
+X.abrirCenario=async k=>{if(!isLib(k))return;S.board=k;save();await trocarCenario();newGame()};
 window.__arena={scr:i=>{const c=center(i),[a,b]=toScr(c[0],c[1]);const r=cv.getBoundingClientRect();return[r.left+a/cv.width*r.width,r.top+b/cv.height*r.height]},get pos(){return pos},legal:()=>legal(pos),play:m=>play(m),get busy(){return busy},get amb(){return AM},get bd(){return BD},promos:()=>promos(hist)};
 /* ---------- ponte para o modo on-line ---------- */
 const lanceTxt=m=>sqName(m.f)+sqName(m.t)+(m.pr||'');

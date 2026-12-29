@@ -171,6 +171,7 @@ if(ativo){
 }
 // chave de entrada válida, para o servidor de cenários (jogar/premio.js)
 async function token(){if(!ses)throw new Falha('sem_login');if(ses.ate<Date.now()+30000)await renovar(ses.a);return ses.a}
+const provar=(acao,k)=>token().then(t=>buscar('/rest/v1/rpc/'+acao+'_prova',{method:'POST',body:JSON.stringify({k})},t)).then(r=>{if(!r.ok)throw new Falha('rede');return r.d});
 async function meusCenarios(){const r=await buscar('/rest/v1/rpc/meus_cenarios',{method:'POST',body:'{}'},await token());if(!r.ok)throw new Falha('rede');return r.d}
 // assinante: o servidor diz até quando está pago; sem internet vale o último aviso, até vencer
 const lerAcessos=()=>{try{return JSON.parse(ler('wako-acessos'))||[]}catch(e){return[]}};
@@ -181,5 +182,5 @@ async function verAcessos(){
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
 if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
-window.WakoConta={token,meusCenarios,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+window.WakoConta={token,meusCenarios,provar,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
 }
