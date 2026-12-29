@@ -20,7 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="idioma/idioma.js"></script>
-<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
+<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre quinze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -146,7 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <header class="hero" id="topo"><div class="wrap">
   <div>
     <h1>Xadrez de verdade em tabuleiros vivos.</h1>
-    <p class="lead">Regras oficiais, doze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura. Nunca jogou? <a href="aprender/index.html" style="color:var(--sea);font-weight:700">Aprenda do zero, de graça</a>.</p>
+    <p class="lead">Regras oficiais, quinze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura. Nunca jogou? <a href="aprender/index.html" style="color:var(--sea);font-weight:700">Aprenda do zero, de graça</a>.</p>
     <p class="lead" style="font-size:16px;margin:-14px 0 26px">Jogue com confrontos animados ou no modo xadrez puro, sem os vídeos de ataque.</p>
     <div class="cta" id="heroCta"><a class="btn" href="jogar/index.html">Jogar agora</a><a class="btn ghost" href="#cenarios">Ver os cenários</a></div>
   </div>
@@ -183,7 +183,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Doze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Cada mundo tem dois guardiões rivais à beira do tabuleiro. Os cenários são liberados um a um, assim que a animação de cada um fica pronta.</p></div>
+    <div><p class="kicker">Quinze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Cada mundo tem dois guardiões rivais à beira do tabuleiro. Os cenários são liberados um a um, assim que a animação de cada um fica pronta.</p></div>
     <div class="arrows"><button id="prev" aria-label="Cenário anterior">←</button><button id="next" aria-label="Próximo cenário">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
@@ -250,10 +250,13 @@ const boards=[
  ['cristal','Cristal','No fundo da caverna, a luz tem dono. O golem protege os cristais azuis, a fera alada reclama os roxos.','Golem e Fera Alada'],
  ['egito','Egito','O faraó dorme, a maldição não. O jacaré saiu do Nilo, o escorpião guarda o veneno para o último lance.','Jacaré e Escorpião'],
  ['gelo','Gelo','O frio vence quem hesita. O urso polar ruge entre as ruínas, e o golem de gelo desperta para calar esse rugido.','Urso Polar e Golem de Gelo'],
- ['industria','Indústria','As máquinas aprenderam a odiar. O leão mecânico ruge vapor, o robô marcha com a fornalha acesa no peito.','Leão Mecânico e Robô'],
+ ['industria','Indústria','As máquinas aprenderam a odiar. O rinoceronte a vapor abaixa o chifre, o robô marcha com a fornalha acesa no peito.','Rinoceronte a Vapor e Robô'],
  ['ceu','Céu','Acima das nuvens não há onde se esconder. O grifo defende as ilhas, o dragão azul veio tomá-las.','Grifo e Dragão Azul'],
  ['deserto','Deserto','A areia esconde quem perdeu. A aranha sente cada passo, a naja se ergue antes do bote.','Aranha e Naja'],
- ['selva','Selva','O templo tem dois reis e um só trono. O gorila não cede um passo, o tigre já escolheu a presa.','Gorila e Tigre']];
+ ['selva','Selva','O templo tem dois reis e um só trono. O gorila não cede um passo, o tigre já escolheu a presa.','Gorila e Tigre'],
+ ['pantano','Pântano das Almas','A névoa guarda quem não voltou. O sapo espera imóvel na margem, o corvo conta as almas do alto do galho.','Sapo e Corvo'],
+ ['japao','Templo do Dragão','As cerejeiras florescem sobre um duelo antigo. A salamandra gigante saiu do lago, a carpa virou dragão e quer o templo.','Salamandra Gigante e Carpa-Dragão'],
+ ['esgoto','Reino do Esgoto','Debaixo da cidade também há um trono. A barata sobreviveu a todos os reis, o rato já afiou os dentes para o próximo.','Barata e Rato']];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));

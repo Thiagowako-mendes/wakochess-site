@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v40';
+const C='wako-chess-v44';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
 // MOTOR: Stockfish da análise (7 MB). Fica num cache próprio para não baixar de novo a cada versão do jogo
@@ -10,6 +10,9 @@ self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF&&n!==MOTOR);await Promise.all(velhos.map(n=>caches.delete(n)));
   await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','analise/analise.js','analise/treinador.js','analise/analise.css','../liberados.js','../plano.js']));
+  // v41: peças novas do Egito. Quem baixou o cenário para jogar sem internet recebe as novas no lugar das antigas
+  if(velhos.some(n=>+n.replace('wako-chess-v','')<41)&&await caches.has(OFF)){const o=await caches.open(OFF);
+    await Promise.all((await o.keys()).filter(r=>/\/boards\/egito\/(coroadas\/)?[wb][A-Z]\.webp$/.test(r.url)).map(r=>fetch(r.url,{cache:'reload'}).then(n=>n.ok&&o.put(r.url,n)).catch(()=>{})))}
   await self.clients.claim();
   // havia uma versão antiga: a aba aberta recarrega sozinha, uma vez, já com a nova
   if(velhos.some(n=>n.startsWith('wako-chess-')))for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{});
