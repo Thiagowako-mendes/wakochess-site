@@ -1,6 +1,6 @@
 // O juiz na Cloudflare: limite de pedidos e ligação com o banco. node --test testes/online/juiz.test.mjs
 import test from'node:test';import assert from'node:assert/strict';
-import juiz,{endereco}from'../../cloudflare/online/index.js';
+import juiz,{endereco,TOTAIS}from'../../cloudflare/online/index.js';
 function ambiente(max=300){
   const usos=new Map(),salas=new Map(),idas=[];
   globalThis.fetch=async(u,o={})=>{
@@ -8,6 +8,7 @@ function ambiente(max=300){
     assert.equal(o.headers.apikey,'sb_secret_x');
     if(u.pathname.endsWith('/broadcast'))return J({},202);
     if(u.pathname==='/rest/v1/aparelhos')return J([]);
+    if(u.pathname==='/rest/v1/rpc/uso_do_jogo')return J({contas:7,banco_mb:26.3});
     const c=(q.get('codigo')||'').slice(3);
     if(m==='POST'){const b=JSON.parse(o.body);if(salas.has(b.codigo))return J({},409);salas.set(b.codigo,{versao:1,...b});return new Response(null,{status:201})}
     if(m==='DELETE')return new Response(null,{status:204});
@@ -17,7 +18,7 @@ function ambiente(max=300){
   };
   const env={SUPABASE_URL:'https://x.supabase.co',SUPABASE_CHAVE:'sb_secret\n_x\n',LIMITE:{async limit({key}){const n=(usos.get(key)||0)+1;usos.set(key,n);return{success:n<=max}}}};
   const p=async(ip,d,cam='/sala',op={})=>{const r=await juiz.fetch(new Request('https://online.wakochess.com.br'+cam,{method:'POST',body:JSON.stringify(d),...op,headers:{'cf-connecting-ip':ip,...op.headers}}),env);return{s:r.status,cors:r.headers.get('access-control-allow-origin'),...(await r.json().catch(()=>({})))}};
-  return{p,idas,salas};
+  return{p,idas,salas,env};
 }
 const A=crypto.randomUUID(),B=crypto.randomUUID(),NOVA={acao:'criar',chave:A,ritmo:'5+0',cor:'w',cenario:'agua'};
 test('partida pelo juiz: criar, entrar, lance e quem joga',async()=>{
@@ -41,4 +42,12 @@ test('pedidos estranhos nem chegam ao banco',async()=>{
 test('endereço IPv6 conta pelo bloco',()=>{
   assert.equal(endereco('2804:14c:1:2:aaaa:bbbb:cccc:dddd'),endereco('2804:014C:0001:0002::1'));
   assert.notEqual(endereco('2804:14c:1:2::1'),endereco('2804:14c:1:3::1'));assert.equal(endereco('::1'),'0:0:0:0::/64');assert.equal(endereco('200.1.2.3'),'200.1.2.3');
+});
+test('medição do uso guarda só totais e não derruba a partida',async()=>{
+  const{p,env,idas}=ambiente(),pontos=[];env.USO={writeDataPoint:x=>pontos.push(x)};
+  const o=await p('1.1.1.1',NOVA);await p('2.2.2.2',{acao:'entrar',chave:B,codigo:o.codigo});
+  assert.deepEqual(pontos,[{indexes:['aviso'],blobs:['aviso'],doubles:[1]}]);
+  pontos.length=0;await juiz.scheduled({},env);
+  assert.equal(idas.at(-1),'POST /rest/v1/rpc/uso_do_jogo');assert.equal(pontos[0].doubles.length,TOTAIS.length);assert.equal(pontos[0].doubles[TOTAIS.indexOf('contas')],7);
+  env.USO={writeDataPoint(){throw new Error('x')}};assert.equal((await p('1.1.1.1',{acao:'lance',chave:A,codigo:o.codigo,lance:'e2e4',n:0,partida:1})).s,200);
 });

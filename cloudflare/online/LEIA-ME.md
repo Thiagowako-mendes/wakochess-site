@@ -28,3 +28,10 @@ Voltar atrás, antes do passo 5: deixar `juiz:''`.
 
 ## Site de testes
 O ramo `teste` abre em `teste.wakochess.com.br` e usa o Worker `wako-online-teste` (`online-teste.wakochess.com.br`), com o banco do projeto Supabase `wako-chess-teste`. Configuração em `wrangler.teste.jsonc`. O Supabase grátis pausa após uma semana sem uso: é só religar no painel. Mudou uma migration? Rodar também no projeto de testes.
+
+## Medição do uso
+A cada 5 minutos (30 no site de testes) o Worker pede ao banco os totais da função SQL `uso_do_jogo()` e guarda no Analytics Engine da Cloudflare (dados por 3 meses). Só números somados: nada de nome, e-mail, endereço ou código de sala. Não há página nem endereço público com esses números; lê quem tem acesso à conta da Cloudflare.
+
+Conjunto `uso_jogo` (testes: `uso_jogo_teste`), consultado por SQL em `POST /accounts/{conta}/analytics_engine/sql`:
+- `blob1 = 'totais'`: `double1` contas, `double2` contas novas hoje, `double3` pessoas com conta ativas hoje, `double4` ativas em 30 dias, `double5` partidas on-line hoje, `double6` pessoas jogando on-line agora, `double7` salas esperando o amigo, `double8` partidas contra o computador hoje (só de quem tem conta), `double9` as mesmas em 30 dias, `double10` banco em MB.
+- `blob1 = 'aviso'`: um por mudança numa partida on-line. Total real: `sum(_sample_interval)`. Vezes 3 dá as mensagens do tempo real.
