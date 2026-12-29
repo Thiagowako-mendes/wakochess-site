@@ -59,7 +59,7 @@ async function pedir(acao,d,aberto){
 function chave(){let c=ler('wako-online');if(!c){c=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));por('wako-online',c)}return c}
 const atualizar=()=>pedir('eu',{chave:chave()}).then(r=>{mudou();return r});
 async function entrou(d){guardar(d);const r=await atualizar();if(r.perfil&&volta){const v=volta;volta=null;dlg.close();v()}else tela(r.perfil?'perfil':'montar')}
-async function ranking(p,limite=50){const r=await buscar('/rest/v1/rpc/ranking?p='+p+'&limite='+limite);if(!r.ok)throw new Falha('rede');return r.d}
+async function ranking(p,limite=50,m='online'){const r=await buscar('/rest/v1/rpc/ranking?p='+p+'&limite='+limite+'&m='+m);if(!r.ok)throw new Falha('rede');return r.d}
 
 /* ---------- janela ---------- */
 let dlg=null,volta=null;
@@ -135,13 +135,19 @@ function telaMontar(editando){
     catch(x){mostra(erro,x.cod||'rede');b.disabled=false;if(/^apelido/.test(x.cod))nome.focus()}};
   return[el('h2',{id:'wkT',textContent:editando?'Seu personagem':'Escolha seu personagem'}),form];
 }
-const PER=[['semana','Semana'],['mes','Mês'],['geral','Geral']];
+const PER=[['semana','Semana'],['mes','Mês'],['geral','Geral']],MODOS=[['online','On-line'],['ai','Computador']];
+// níveis pelo total de vitórias de cada ranking; os números também estão em ranking/index.html
+const NIVEIS=[[0,'Peão','♟'],[20,'Cavalo','♞'],[50,'Bispo','♝'],[100,'Torre','♜'],[200,'Rainha','♛'],[400,'Rei','♚']];
+const nivel=n=>{const i=NIVEIS.filter(x=>n>=x[0]).length-1;return{nome:NIVEIS[i][1],ic:NIVEIS[i][2],prox:NIVEIS[i+1]&&{nome:NIVEIS[i+1][1],faltam:NIVEIS[i+1][0]-n}}};
+const selo=n=>{const v=nivel(n||0);return el('span',{className:'wk-nivel'},el('i',{'aria-hidden':'true',textContent:v.ic+'\uFE0E'}),el('span',{textContent:v.nome}))};
+const quase=v=>v.prox?(v.prox.faltam===1?'Falta 1 vitória':'Faltam '+v.prox.faltam+' vitórias')+' para o nível '+v.prox.nome+'.':'Você está no nível mais alto.';
 function telaPerfil(){
   const p=posicoes||{};
   return[el('div',{className:'wk-topo'},el('div',{className:'wk-grande'},figura(perfil.avatar)),el('div',{},el('h2',{id:'wkT',nome:perfil.apelido}),el('p',{className:'wk-leg',textContent:nomeAv(perfil.avatar)}))),
-    el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:p[k]?p[k].posicao+'º':'–'}),el('span',{textContent:vit(p[k]?p[k].vitorias:0)})))),
-    p.semana?null:el('p',{className:'wk-dica',textContent:'Vença uma partida com 15 lances ou mais para entrar no ranking da semana.'}),
-    el('div',{className:'wk-acoes'},p.semana||p.mes||p.geral?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
+    ...MODOS.flatMap(([m,nome])=>{const q=p[m];return q?[el('div',{className:'wk-modo'},el('h3',{textContent:m==='ai'?'Contra o computador':nome}),selo(q.total)),
+      el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:q[k].posicao?q[k].posicao+'º':'–'}),el('span',{textContent:q[k].posicao?vit(q[k].vitorias):q[k].vitorias+' de '+q[k].minimo})))),
+      el('p',{className:'wk-mini',textContent:quase(nivel(q.total))})]:[]}),
+    el('div',{className:'wk-acoes'},MODOS.some(([m])=>p[m]&&PER.some(([k])=>p[m][k].posicao))?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
       /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver ranking completo'})),
     el('p',{className:'wk-mini wk-pe'},el('button',{type:'button',textContent:'Sair da conta',onclick:sair}),el('button',{type:'button',textContent:'Apagar minha conta',onclick:()=>tela('apagar')}))].filter(Boolean);
 }
@@ -179,5 +185,5 @@ async function verAcessos(){
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
 if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
-window.WakoConta={token,meusCenarios,historico,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+window.WakoConta={token,meusCenarios,historico,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
 }
