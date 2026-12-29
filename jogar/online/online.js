@@ -41,7 +41,7 @@ async function pedir(acao,d){
 }
 function receber(o,g){
   if(g!==undefined&&g!==geracao)return;
-  semRede=false;
+  semRede=false;ultimaPuxada=Date.now(); // cada resposta já traz o estado: a consulta por segurança só conta a partir daqui
   if(E&&E.codigo===o.codigo&&o.versao<E.versao)return;
   const antes=E;E=o;desvio=o.desvio;
   if(antes&&antes.status==='esperando'&&o.status==='jogando')comecou();

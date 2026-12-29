@@ -11,5 +11,8 @@
   "routes": [{ "pattern": "online-teste.wakochess.com.br", "custom_domain": true }],
   "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co" },
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }],
+  // totais de uso, sem dado de ninguém (LEIA-ME.md, "Medição do uso")
+  "analytics_engine_datasets": [{ "binding": "USO", "dataset": "uso_jogo_teste" }],
+  "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true }
 }
