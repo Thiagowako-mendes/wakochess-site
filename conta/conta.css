@@ -11,6 +11,9 @@ header .wk-topo-b{align-self:center;margin-left:auto}#medB+.wk-topo-b,.wk-topo-b
 @media(max-width:700px){.brand~.wk-topo-b:has(img) span{display:none}.brand~.wk-topo-b:has(img){padding:4px 10px}}
 /* jogo no celular: topo em uma linha só, para o tabuleiro caber mais alto */
 @media(max-width:560px){header:has(.wk-topo-b){gap:8px;flex-wrap:nowrap}header:has(.wk-topo-b) :is(p,h1){display:none}.brand~.wk-topo-b{padding:4px 14px}header:has(.wk-topo-b) #medB{font-size:0;padding-inline:10px;gap:6px}header:has(.wk-topo-b) #medB b{font-size:15px}}
+/* celular estreito (até 389px): sem isto o logo achatava e o botão EN saía da pílula */
+header .brand,header .brand img{flex:none}
+@media(max-width:389px){header:has(.wk-topo-b){gap:6px;padding-left:12px;padding-right:12px}header:has(.wk-topo-b) .brand img{width:38px;height:38px}.brand~.wk-topo-b{padding:4px 11px;font-size:14px!important}header:has(.wk-topo-b) #medB{padding-inline:8px}.brand~.idioma{flex:none}.brand~.idioma button{min-width:34px!important;padding:0 6px!important}}
 @media(max-width:760px){nav .wk-topo-b{margin-left:auto}nav .wk-topo-b+.idioma{margin-left:0!important}}
 @media(max-width:480px){nav .wk-topo-b{padding:4px 12px;max-width:120px}nav .wk-topo-b:has(img) span{display:none}nav .logo{font-size:0!important}}
 
