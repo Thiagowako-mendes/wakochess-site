@@ -83,3 +83,13 @@ header .brand,header .brand img{flex:none}
 .rk-bts{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:480px){.rk-bts{width:100%}}
 /* celular: o cartão do fim usa a tela toda, para "Jogar de novo" aparecer sem rolar */
 @media(max-width:560px),(max-height:760px){#endOv:has(#rkFim:not([hidden]) .rk-tit){position:fixed;inset:0;z-index:60;border-radius:0}}
+
+/* níveis, dois rankings e quanto falta para entrar */
+.wk-nivel{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 7px;border-radius:999px;background:#14211c;color:#fbf8f2;font:700 13px/1.5 Figtree,sans-serif;white-space:nowrap}.wk-nivel i{font:400 16px/1 "Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols",sans-serif;color:#9fd8bd}
+.wk-modo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}.wk-modo h3{margin:0;font:700 17px/1.2 Figtree,sans-serif;color:#14211c}.wk-modo+.wk-pos{margin:8px 0 0}
+.rk-filtros{display:flex;flex-wrap:wrap;gap:10px}.rk-modos button[aria-pressed=true]{background:#1f7a55!important}
+.rk-base .wk-nivel{margin-top:8px}.rk-l1 .wk-nivel{background:#fbf8f2;color:#14211c}.rk-l1 .wk-nivel i{color:#1f7a55}
+.rk-quem{display:flex;align-items:center;gap:10px;min-width:0}.rk-quem b{min-width:0}
+.rk-falta{flex:1;display:grid;gap:8px;min-width:0}.rk-barra{height:10px;border-radius:99px;background:#d9cfbd;overflow:hidden}.rk-barra span{display:block;height:100%;min-width:10px;border-radius:99px;background:#1f7a55}
+.rk-qual{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+@media(max-width:480px){.rk-filtros .rk-abas{width:100%}.rk-quem{flex-direction:column;align-items:flex-start;gap:2px}.wk-nivel{font-size:12px}}
