@@ -25,3 +25,6 @@ Voltar atrás, antes do passo 5: deixar `juiz:''`.
 
 ## Testar no computador
 `npx wrangler dev --port 8787 --var SUPABASE_URL:http://127.0.0.1:8123 --var SUPABASE_CHAVE:sb_secret_teste` nesta pasta e, na raiz, `JUIZ=http://localhost:8787 node testes/online/dois-jogadores.mjs`. Regras do juiz: `node --test testes/online/juiz.test.mjs`.
+
+## Site de testes
+O ramo `teste` abre em `teste.wakochess.com.br` e usa o Worker `wako-online-teste` (`online-teste.wakochess.com.br`), com o banco do projeto Supabase `wako-chess-teste`. Configuração em `wrangler.teste.jsonc`. O Supabase grátis pausa após uma semana sem uso: é só religar no painel. Mudou uma migration? Rodar também no projeto de testes.
