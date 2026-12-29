@@ -163,5 +163,8 @@ if(ativo){
   if(ses)atualizar().catch(()=>{});
   addEventListener('storage',e=>{if(e.key===SK||e.key===PK){try{ses=JSON.parse(ler(SK));perfil=ses&&JSON.parse(ler(PK))}catch(x){}mudou()}});
 }
-window.WakoConta={ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+// chave de entrada válida, para o servidor de cenários (jogar/premio.js)
+async function token(){if(!ses)throw new Falha('sem_login');if(ses.ate<Date.now()+30000)await renovar(ses.a);return ses.a}
+async function meusCenarios(){const r=await buscar('/rest/v1/rpc/meus_cenarios',{method:'POST',body:'{}'},await token());if(!r.ok)throw new Falha('rede');return r.d}
+window.WakoConta={token,meusCenarios,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
 }

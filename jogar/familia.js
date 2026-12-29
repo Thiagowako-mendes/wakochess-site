@@ -23,6 +23,8 @@ function pinta(txt,nota,fn){
 }
 async function ver(){
   if(rodando)return;
+  // cenário protegido não vai para o download aberto
+  if((window.WAKO_PREMIO||[]).includes(X.S.board)){cx.hidden=true;return}
   const b=X.S.board,f=await faltam(b);if(rodando||b!==X.S.board)return;
   if(!f.length)pinta('Pronto para jogar sem internet','Este cenário já está guardado neste aparelho, com as lutas.');
   else pinta(erro?'Continuar o download':'Baixar para jogar sem internet',erro?'A internet caiu ou faltou espaço. O que já baixou está guardado.':'Guarda o cenário e as lutas neste aparelho'+(MB[b]?', cerca de '+MB[b]+' MB':'')+'. Prefira o Wi-Fi.',()=>baixar(b));
