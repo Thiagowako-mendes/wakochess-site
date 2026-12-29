@@ -5,6 +5,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
 
-# site de testes fora do Google (as prévias .pages.dev a Cloudflare já tira sozinha)
+# site de testes: fora do Google (as prévias .pages.dev a Cloudflare já tira sozinha) e sem cache, para a mudança aparecer na hora
 https://teste.wakochess.com.br/*
   X-Robots-Tag: noindex
+  Cache-Control: no-store
