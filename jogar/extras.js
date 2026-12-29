@@ -5,11 +5,11 @@ const tr=window.tr||(s=>s); // inglês: ver ../idioma/idioma.js
 const PL=Object.assign({puzzlesPorDia:3,partidasNoHistorico:5,aVenda:false},window.WAKO_PLANO);
 const get=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-// Ainda não existe login nem cobrança. Até lá só dá para ver o modo assinante abrindo jogar/?assinante=teste
-// (e ?assinante=nao para voltar). Trocar por uma consulta ao servidor quando a assinatura existir.
+// Quem assina é conhecido pelo servidor (conta/conta.js). Para ver o modo assinante sem assinar: jogar/?assinante=teste
+// (e ?assinante=nao para voltar).
 const q=new URLSearchParams(location.search).get('assinante');
 try{if(q==='teste')localStorage.setItem('wako-assinante-teste','1');else if(q)localStorage.removeItem('wako-assinante-teste')}catch(e){}
-const assinante=()=>{try{return localStorage.getItem('wako-assinante-teste')==='1'}catch(e){return false}};
+const assinante=()=>{if(window.WakoConta&&WakoConta.assinante())return true;try{return localStorage.getItem('wako-assinante-teste')==='1'}catch(e){return false}};
 const plus=(t,d)=>'<div class="plus"><b>'+t+'</b>'+d+(PL.aVenda?'':' O plano pago chega em breve.')+'</div>';
 const nomeSq=i=>'abcdefgh'[i&7]+(8-(i>>3)),sq=n=>'abcdefgh'.indexOf(n[0])+(8-n[1])*8;
 const uci=m=>nomeSq(m.f)+nomeSq(m.t)+(m.pr||'');

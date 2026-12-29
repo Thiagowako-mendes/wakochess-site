@@ -35,3 +35,17 @@ A cada 5 minutos (30 no site de testes) o Worker pede ao banco os totais da fun�
 Conjunto `uso_jogo` (testes: `uso_jogo_teste`), consultado por SQL em `POST /accounts/{conta}/analytics_engine/sql`:
 - `blob1 = 'totais'`: `double1` contas, `double2` contas novas hoje, `double3` pessoas com conta ativas hoje, `double4` ativas em 30 dias, `double5` partidas on-line hoje, `double6` pessoas jogando on-line agora, `double7` salas esperando o amigo, `double8` partidas contra o computador hoje (só de quem tem conta), `double9` as mesmas em 30 dias, `double10` banco em MB.
 - `blob1 = 'aviso'`: um por mudança numa partida on-line. Total real: `sum(_sample_interval)`. Vezes 3 dá as mensagens do tempo real.
+
+## Assinatura
+Pix (um mês por vez) e cartão (renova sozinho) pelo Mercado Pago: `assinar.js`, página `assinar/`, tabelas em `20261230120000_assinaturas.sql`. O preço mora na função SQL `preco_assinatura()`. Pagamento confirmado grava em `acessos` (cenário `*`, origem `assinatura`), que libera os cenários protegidos e o jogo sem limites. O servidor nunca acredita no navegador nem no aviso: sempre pergunta ao Mercado Pago.
+
+Sem o segredo `MP_TOKEN`, tudo responde `desligado` e nada é cobrado.
+
+Para ligar (primeiro no site de testes, com as credenciais de TESTE):
+1. Rodar no Supabase, nesta ordem, `20261230000000_acessos.sql` e `20261230120000_assinaturas.sql`.
+2. No Worker, criar os segredos `MP_TOKEN` (Access Token) e `MP_WEBHOOK` (assinatura secreta dos webhooks). Nunca no repositório.
+3. No Mercado Pago, em Suas integrações > Webhooks: endereço `https://online-teste.wakochess.com.br/mercadopago`, eventos Order (Mercado Pago), Pagamentos e Planos e assinaturas.
+4. Pôr a Public Key em `mp` no `jogar/online/config.js` (é pública).
+5. No site oficial, só com o ok do Wako: os mesmos passos com as credenciais de produção, `assinar` no config.js, `aVenda:true` em `plano.js` e a versão do `jogar/sw.js`. Nunca pôr `MP_MODO` nem `MP_EMAIL_TESTE` no Worker oficial.
+
+De tempos em tempos (a mesma rotina da medição) o Worker confere avisos perdidos e cancela o cartão de contas apagadas. Testes: `PGRST=<postgrest> node --test testes/online/assinar.test.mjs`.

@@ -1,0 +1,170 @@
+// Assinatura por Pix e cartão, com o Mercado Pago. Nada que vem do navegador ou do aviso (webhook) é aceito como prova
+// de pagamento: o servidor sempre pergunta ao Mercado Pago. O preço sai do banco. Os números do cartão nunca passam aqui.
+const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type, authorization','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'86400'};
+const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,'Content-Type':'application/json','Cache-Control':'no-store'}});
+class Erro extends Error{constructor(cod,status=400){super(cod);this.cod=cod;this.status=status}}
+class Conflito extends Error{}
+const DIA=864e5,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const TOLERANCIA=3*DIA;   // o Mercado Pago tenta de novo quando o cartão falha: a pessoa não perde o acesso no mesmo dia
+const PROVISORIO=2*DIA;          // a primeira cobrança do cartão pode levar cerca de uma hora
+const TENTATIVAS=6;              // por pessoa, por dia: segura quem testa cartão roubado
+const segredo=s=>(s||'').replace(/\s/g,'');
+
+// um mês depois, sem pular do dia 31 para o mês seguinte
+export function maisUmMes(t){const d=new Date(t),dia=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+1);if(d.getUTCDate()!==dia)d.setUTCDate(0);return d.getTime()}
+
+function mercadoPago(env){
+  return async(metodo,cam,corpo,chave)=>{
+    const r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+segredo(env.MP_TOKEN),...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave})},body:corpo&&JSON.stringify(corpo)});
+    const d=await r.json().catch(()=>null);
+    if(!r.ok){const e=new Error('mercado pago '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d&&(d.message||d.errors?.[0]?.code)||'').slice(0,200));e.mp=r.status;throw e}
+    return d||{};
+  };
+}
+
+export function assinaturas(env,{rest,chave}){
+  const mp=mercadoPago(env),corpo=o=>JSON.stringify(o);
+  const linhas=async q=>(await rest('assinaturas?'+q)).json();
+  const rpc=async(f,o)=>(await rest('rpc/'+f,{method:'POST',body:corpo(o)}));
+  const registrar=async(a,st,fim,prox,pago)=>{const r=await rpc('registrar_assinatura',{qual:a.id,st,fim:fim?new Date(fim).toISOString():null,prox:prox||null,pago:!!pago});if(r.status===409)throw new Conflito()};
+  const preco=async id=>(await rpc('preco_assinatura',{quem:id||null})).json();
+
+  async function cancelarNoMP(externo){
+    // a documentação escreve "canceled" e o SDK oficial, "cancelled"
+    try{return await mp('PUT','/preapproval/'+externo,{status:'cancelled'})}
+    catch(e){if(e.mp!==400)throw e;return mp('PUT','/preapproval/'+externo,{status:'canceled'})}
+  }
+  async function conferirCartao(a){
+    const p=await mp('GET','/preapproval/'+encodeURIComponent(a.externo));
+    if(p.external_reference!==a.id)throw new Error('assinatura trocada '+a.id);
+    // conta apagada: não cobrar mais
+    if(!a.user_id&&!/^cancel/.test(p.status)){await cancelarNoMP(a.externo);return registrar(a,'cancelada',a.pago_ate)}
+    const f=await mp('GET','/authorized_payments/search?limit=50&preapproval_id='+encodeURIComponent(a.externo));
+    const pagas=(f.results||[]).filter(x=>x.preapproval_id===a.externo&&x.payment&&x.payment.status==='approved'&&+x.transaction_amount>=+a.valor).sort((x,y)=>Date.parse(y.debit_date)-Date.parse(x.debit_date));
+    let ultima=null;
+    // a fatura não diz se o dinheiro foi devolvido depois: quem diz é o pagamento
+    for(const x of pagas.slice(0,3))if((await mp('GET','/v1/payments/'+encodeURIComponent(x.payment.id))).status==='approved'){ultima=Date.parse(x.debit_date);break}
+    if(p.status==='authorized'){
+      const fim=ultima?maisUmMes(ultima)+TOLERANCIA:pagas.length?null:Date.parse(a.criada_em)+PROVISORIO;
+      try{await registrar(a,'ativa',fim,p.next_payment_date,ultima)}
+      catch(e){if(!(e instanceof Conflito))throw e;await cancelarNoMP(a.externo);await registrar(a,'cancelada',null)} // já existe outro cartão ativo
+    }
+    else if(p.status==='pending')await registrar(a,'pendente',null);
+    else await registrar(a,ultima||a.status==='ativa'?'cancelada':'recusada',ultima?maisUmMes(ultima):null,null,ultima);
+  }
+  async function conferirPix(a){
+    const o=await mp('GET','/v1/orders/'+encodeURIComponent(a.externo));
+    if(o.external_reference!==a.id)throw new Error('pagamento trocado '+a.id);
+    const pago=o.status==='processed'&&o.status_detail==='accredited'&&+o.total_amount>=+a.valor;
+    await registrar(a,pago?'paga':/^(refunded|charged_back)$/.test(o.status)?'estornada':/^(canceled|cancelled|failed|expired)$/.test(o.status)?'vencida':'pendente',null,null,pago);
+    return o;
+  }
+  const conferir=a=>a.forma==='pix'?conferirPix(a):conferirCartao(a);
+
+  async function usuario(req){
+    const t=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(t))throw new Erro('sem_login',401);
+    const r=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:chave,Authorization:t}});
+    if(r.status>=500)throw new Error('login '+r.status);
+    const u=r.ok&&await r.json();if(!u||!UUID.test(u.id||''))throw new Erro('sem_login',401);return u;
+  }
+  async function estado(u){
+    const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p=await preco(u.id);
+    const pagas=l.filter(a=>['ativa','cancelada','paga'].includes(a.status)&&a.pago_ate),ate=Math.max(0,...pagas.map(a=>Date.parse(a.pago_ate)));
+    const cartao=l.find(a=>a.forma==='cartao'&&['ativa','pendente'].includes(a.status));
+    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor}:null}};
+  }
+  async function nova(u,e,forma){
+    if(e.l.filter(a=>Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
+    const r=await rest('assinaturas',{method:'POST',headers:{Prefer:'return=representation'},body:corpo({user_id:u.id,forma,valor:e.ver.valor})});
+    if(r.status===409)throw new Erro('ja_assina');return(await r.json())[0];
+  }
+  const ligar=(a,externo)=>rest('assinaturas?id=eq.'+a.id,{method:'PATCH',body:corpo({externo})});
+  const email=u=>segredo(env.MP_EMAIL_TESTE)||u.email;
+  const verPix=(a,o)=>{const m=o.transactions?.payments?.[0]?.payment_method;if(!m?.qr_code)throw new Error('pix sem código '+a.id);return{id:a.id,valor:+a.valor,codigo:m.qr_code,vence:new Date(Date.parse(a.criada_em)+36e5).toISOString()}};
+
+  return{
+    async atender(req){
+      if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
+      if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
+      try{
+        let d;try{d=JSON.parse(await req.text())}catch{}if(!d||typeof d!=='object')throw new Erro('pedido_invalido');
+        if(d.acao==='preco')return json(await preco());
+        if(!env.MP_TOKEN)throw new Erro('desligado',503);
+        const u=await usuario(req);let e=await estado(u);
+        if(d.acao==='estado'){
+          // o aviso pode atrasar: quem está com a tela aberta confere na hora
+          const a=e.l.filter(x=>x.externo&&x.status==='pendente').slice(0,2);
+          if(a.length){for(const x of a)await conferir(x).catch(x=>console.error(x));e=await estado(u)}
+          return json(e.ver);
+        }
+        if(d.acao==='pix'){
+          if(e.cartao)throw new Erro('ja_assina');
+          if(e.ate>Date.now()+10*DIA)throw new Erro('ja_pago');
+          const aberto=e.l.find(a=>a.forma==='pix'&&a.status==='pendente'&&a.externo&&+a.valor===e.ver.valor&&Date.now()-Date.parse(a.criada_em)<30*6e4);
+          if(aberto){const o=await conferirPix(aberto);if(o.status==='action_required')return json({pix:verPix(aberto,o)});if(o.status==='processed')return json((await estado(u)).ver)}
+          const a=await nova(u,e,'pix'),v=(+a.valor).toFixed(2);
+          const o=await mp('POST','/v1/orders',{type:'online',processing_mode:'automatic',external_reference:a.id,total_amount:v,payer:{email:email(u),...(env.MP_MODO==='teste'&&{first_name:'APRO'})},transactions:{payments:[{amount:v,payment_method:{id:'pix',type:'bank_transfer'},expiration_time:'PT1H'}]}},a.id);
+          await ligar(a,o.id);return json({pix:verPix(a,o)});
+        }
+        if(d.acao==='cartao'){
+          if(typeof d.token!=='string'||!/^[\w-]{20,80}$/.test(d.token))throw new Erro('pedido_invalido');
+          if(e.cartao)throw new Erro('ja_assina');
+          if(e.ate>Date.now()+3*DIA)throw new Erro('ja_pago');
+          const a=await nova(u,e,'cartao');let p;
+          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u),card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id)}
+          catch(x){
+            if(x.mp>=400&&x.mp<500&&x.mp!==408&&x.mp!==429){console.error(x.message);await registrar(a,'recusada');throw new Erro('cartao_recusado')}
+            throw x; // sem resposta: fica pendente, e o aviso ou a rotina resolvem
+          }
+          await ligar(a,p.id);await conferirCartao({...a,externo:p.id});return json((await estado(u)).ver);
+        }
+        if(d.acao==='cancelar'){
+          const a=e.cartao;if(!a)throw new Erro('nao_assina');if(!a.externo)throw new Erro('confirmando');
+          const p=await mp('GET','/preapproval/'+encodeURIComponent(a.externo));
+          if(!/^cancel/.test(p.status))await cancelarNoMP(a.externo);
+          await conferirCartao(a);const f=await estado(u);if(f.cartao)throw new Error('não cancelou '+a.id);
+          return json(f.ver);
+        }
+        throw new Erro('pedido_invalido');
+      }catch(x){if(x instanceof Erro)return json({erro:x.cod},x.status);console.error(x);return json({erro:'falha'},500)}
+    },
+
+    // aviso do Mercado Pago: só diz "olhe este número". Sem a assinatura secreta certa, é recusado.
+    async aviso(req){
+      if(!env.MP_TOKEN||!env.MP_WEBHOOK)return json({erro:'desligado'},503);
+      const u=new URL(req.url),id=u.searchParams.get('data.id')||'',x=req.headers.get('x-signature')||'',rid=req.headers.get('x-request-id');
+      const v=Object.fromEntries(x.split(',').map(p=>p.split('=').map(s=>s.trim())));
+      if(!/^[\w-]{1,80}$/.test(id)||!/^[0-9a-f]{64}$/.test(v.v1||'')||!v.ts)return json({erro:'assinatura'},401);
+      const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(segredo(env.MP_WEBHOOK)),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+      const dado=Uint8Array.from(v.v1.match(/../g),h=>parseInt(h,16));let ok=false;
+      for(const i of new Set([id,id.toLowerCase()]))ok=ok||await crypto.subtle.verify('HMAC',k,dado,new TextEncoder().encode('id:'+i+';'+(rid?'request-id:'+rid+';':'')+'ts:'+v.ts+';'));
+      if(!ok)return json({erro:'assinatura'},401);
+      let d={};try{d=JSON.parse(await req.text())||{}}catch{}
+      const tipo=d.type||u.searchParams.get('type');
+      try{
+        let externo=null,ref=null;
+        if(tipo==='order'){externo=id.toUpperCase();ref=(await mp('GET','/v1/orders/'+externo)).external_reference}
+        else if(tipo==='subscription_preapproval'){externo=id;ref=(await mp('GET','/preapproval/'+id)).external_reference}
+        else if(tipo==='subscription_authorized_payment'){externo=(await mp('GET','/authorized_payments/'+id)).preapproval_id;ref=externo&&(await mp('GET','/preapproval/'+externo)).external_reference}
+        else if(tipo==='payment'){ // devolução ou contestação de uma mensalidade do cartão
+          const f=(await mp('GET','/authorized_payments/search?payment_id='+id)).results?.[0];externo=f&&f.preapproval_id;ref=externo&&(await mp('GET','/preapproval/'+externo)).external_reference}
+        if(!externo||!UUID.test(ref||''))return json({ok:true});
+        const[a]=await linhas('id=eq.'+ref);if(!a)return json({ok:true});
+        if(!a.externo){await ligar(a,externo);a.externo=externo}
+        if(a.externo===externo)await conferir(a);
+        return json({ok:true});
+      }catch(e){if(e.mp===404)return json({ok:true});console.error(e);return json({erro:'falha'},500)} // com erro, o Mercado Pago manda de novo
+    },
+
+    // de tempos em tempos: avisos perdidos, cartões vencendo e cartões de contas apagadas
+    async rotina(){
+      if(!env.MP_TOKEN)return;
+      const h=t=>new Date(Date.now()+t).toISOString();
+      const l=await linhas('or=(and(status.eq.pendente,criada_em.lt.'+h(-10*6e4)+'),and(status.eq.ativa,pago_ate.lt.'+h(TOLERANCIA)+'),and(status.eq.ativa,pago_ate.is.null),and(forma.eq.cartao,user_id.is.null,status.in.(pendente,ativa)))&order=conferida_em&limit=6');
+      for(const a of l)try{
+        if(a.externo)await conferir(a);
+        else if(Date.now()-Date.parse(a.criada_em)>36e5)await registrar(a,a.forma==='pix'?'vencida':'recusada'); // o provedor nunca respondeu
+      }catch(e){console.error('rotina',a.id,e.message);await rest('assinaturas?id=eq.'+a.id,{method:'PATCH',body:corpo({conferida_em:h(0)})}).catch(()=>{})}
+    }
+  };
+}
