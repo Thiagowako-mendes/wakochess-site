@@ -20,7 +20,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Official page of Wako Chess, a chess game with official rules played on twelve illustrated, living boards, such as sunken ruins, a colosseum, a forest and a lava forge. Shows the boards, the battle that plays on every capture, the game modes and the button to play in the browser, on a computer or phone.">
+<meta name="claude:search" content="Official page of Wako Chess, a chess game with official rules played on fifteen illustrated, living boards, such as sunken ruins, a colosseum, a forest and a lava forge. Shows the boards, the battle that plays on every capture, the game modes and the button to play in the browser, on a computer or phone.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="../brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
@@ -146,7 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <header class="hero" id="topo"><div class="wrap">
   <div>
     <h1>Real chess on living boards.</h1>
-    <p class="lead">Official rules, twelve illustrated boards that move while you play, and a battle between characters on every capture. Never played before? <a href="../aprender/index.html?lang=en" style="color:var(--sea);font-weight:700">Learn from scratch, for free</a>.</p>
+    <p class="lead">Official rules, fifteen illustrated boards that move while you play, and a battle between characters on every capture. Never played before? <a href="../aprender/index.html?lang=en" style="color:var(--sea);font-weight:700">Learn from scratch, for free</a>.</p>
     <p class="lead" style="font-size:16px;margin:-14px 0 26px">Play with animated battles, or switch to pure chess with no attack videos.</p>
     <div class="cta" id="heroCta"><a class="btn" href="../jogar/index.html?lang=en">Play now</a><a class="btn ghost" href="#cenarios">See the boards</a></div>
   </div>
@@ -183,7 +183,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Each world has two rival guardians at the edge of the board. Boards are released one at a time, as soon as each animation is ready.</p></div>
+    <div><p class="kicker">Fifteen worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Each world has two rival guardians at the edge of the board. Boards are released one at a time, as soon as each animation is ready.</p></div>
     <div class="arrows"><button id="prev" aria-label="Previous board">←</button><button id="next" aria-label="Next board">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Boards"></div>
@@ -242,7 +242,10 @@ const boards=[
  ['industria',"Factory","The machines have learned to hate. The clockwork lion roars steam, and the robot marches with a furnace burning in its chest.","Clockwork Lion and Robot"],
  ['ceu',"Sky","Above the clouds there is nowhere to hide. The griffin defends the islands, and the blue dragon has come to take them.","Griffin and Blue Dragon"],
  ['deserto',"Desert","The sand hides those who lost. The spider feels every step, and the cobra rises before it strikes.","Spider and Cobra"],
- ['selva',"Jungle","The temple has two kings and only one throne. The gorilla will not give an inch, and the tiger has already picked its prey.","Gorilla and Tiger"]];
+ ['selva',"Jungle","The temple has two kings and only one throne. The gorilla will not give an inch, and the tiger has already picked its prey.","Gorilla and Tiger"],
+ ['pantano',"Swamp of Souls","The mist keeps those who never came back. The toad waits motionless on the bank, and the raven counts the souls from its branch.","Toad and Raven"],
+ ['japao',"Dragon Temple","Cherry trees bloom over an ancient duel. The giant salamander has left the lake, and the carp became a dragon and wants the temple.","Giant Salamander and Dragon Carp"],
+ ['esgoto',"Sewer Kingdom","There is a throne beneath the city too. The cockroach has outlived every king, and the rat has sharpened its teeth for the next one.","Cockroach and Rat"]];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Coming soon</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
