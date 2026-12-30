@@ -842,6 +842,7 @@ textos: {
 "Manter meu voto": "Keep my vote",
 "Trocar meu voto": "Change my vote",
 "Assine para votar": "Subscribe to vote",
+'Primeiro Guardião': 'First Guardian',
 "Já assina? Entre para votar": "Already a subscriber? Sign in to vote",
 "Dá para trocar o voto até a rodada fechar.": "You can change your vote until the round closes.",
 "Estes mundos já estão desenhados e esperam a animação. O mais votado é o próximo. Toque em um para ver de perto.": "These worlds are already drawn and waiting to be animated. The one with the most votes is next. Tap one for a closer look. Every vote counts.",

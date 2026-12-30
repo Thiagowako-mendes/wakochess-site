@@ -29,4 +29,4 @@ header .wk-topo-b{margin-left:0}
 .as-como{padding:44px 0 60px;border-top:1px solid var(--line)}.as-como dl{display:grid;grid-template-columns:1fr 1fr;gap:26px 44px;margin:20px 0 28px}.as-como dt{font-weight:700;margin-bottom:4px}.as-como dd,.as-como>p{color:var(--mute)}.as-como>p{margin-top:8px;font-size:15px}
 footer{display:flex;gap:22px;padding-top:22px;padding-bottom:22px;border-top:1px solid var(--line)}footer a{color:var(--mute)}
 @media(max-width:800px){.as-topo,.as-duas,.as-como dl{grid-template-columns:minmax(0,1fr)}.as-topo{padding-top:26px;gap:32px}}
-@media(max-width:480px){header>a.wk-b{display:none}#as .wk-b{width:100%}}
+@media(max-width:480px){header>a.wk-b,header .wk-topo-b:has(img) span{display:none}#as .wk-b{width:100%}}

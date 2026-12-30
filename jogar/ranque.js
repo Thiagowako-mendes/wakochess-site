@@ -75,7 +75,7 @@ X.perfilDe=s=>{
   // sem conta: o peão do cenário, na cor dela
   return(s===X.sala.me?C.perfil||par&&par.eu:par&&par.outro)||{avatar:X.S.board+'-'+s+'P'};
 };
-X.figura=a=>figura(a);
+X.figura=a=>figura(a);X.brasao=C.brasao;
 
 /* ---------- fim da partida ---------- */
 const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou todas as que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};

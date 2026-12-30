@@ -12,10 +12,10 @@ function podio(l){
   // na tela: 2º, 1º, 3º; para leitores de tela, a ordem certa
   return el('ol',{className:'rk-podio'},...[0,1,2].map(i=>{const g=l[i];
     return el('li',{className:'rk-l'+(i+1)+(g?'':' vago')},el('div',{className:'rk-fig'},g?figura(g.avatar,T(C.nomeAv(g.avatar))):figura(['cristal-wK','agua-wQ','egito-wN'][i])),
-      el('div',{className:'rk-base'},el('span',{className:'rk-n',textContent:(i+1)+'º'}),g?el('b',{nome:g.apelido}):el('b',{textContent:'Vaga aberta'}),el('span',{className:'rk-v',textContent:g?vit(g.vitorias):'esperando você'}),g?selo(g.total):null))}));
+      el('div',{className:'rk-base'},el('span',{className:'rk-n',textContent:(i+1)+'º'}),g?C.brasao(el('b',{nome:g.apelido}),g.apelido):el('b',{textContent:'Vaga aberta'}),el('span',{className:'rk-v',textContent:g?vit(g.vitorias):'esperando você'}),g?selo(g.total):null))}));
 }
 function lista(l){
-  return el('ol',{className:'rk-lista',start:4},...l.map(g=>el('li',{className:eu(g)?'eu':''},el('span',{className:'rk-n',textContent:g.posicao+'º'}),figura(g.avatar),el('div',{className:'rk-quem'},el('b',{nome:g.apelido}),selo(g.total)),el('span',{className:'rk-v',textContent:vit(g.vitorias)}))));
+  return el('ol',{className:'rk-lista',start:4},...l.map(g=>el('li',{className:eu(g)?'eu':''},el('span',{className:'rk-n',textContent:g.posicao+'º'}),figura(g.avatar),el('div',{className:'rk-quem'},C.brasao(el('b',{nome:g.apelido}),g.apelido),selo(g.total)),el('span',{className:'rk-v',textContent:vit(g.vitorias)}))));
 }
 const eu=g=>C.perfil&&C.perfil.apelido===g.apelido;
 const naLista=s=>!!(s&&s.posicao);
@@ -30,7 +30,7 @@ function minhaLinha(p,m){
 const falta=s=>{const n='Falta'+(s.faltam===1?' 1 vitória':'m '+s.faltam+' vitórias');return!s.posicao?n+' para você entrar nesta lista.':s.posicao===1?'Ninguém tem mais vitórias que você.':n+' para passar o '+(s.posicao-1)+'º.'};
 // no fim da partida: a pessoa de um lado, quem ela vai passar do outro, e quanto falta
 function duelo(s,{hoje=0,limite=10}={}){
-  const a=s.alvo,resta=limite-hoje,lado=(g,v,n)=>el('div',{},figura(g.avatar),el('b',{nome:g.apelido}),el('small',{},n+'º',' · ',vit(v)));
+  const a=s.alvo,resta=limite-hoje,lado=(g,v,n)=>el('div',{},figura(g.avatar),C.brasao(el('b',{nome:g.apelido}),g.apelido),el('small',{},n+'º',' · ',vit(v)));
   const cota=el('p',{className:'rk-hoje',textContent:resta<=0?'Você já somou todas as vitórias que valem hoje. Amanhã tem mais!':s.posicao===1?'Continue vencendo para ninguém passar você.':resta===1?'Hoje ainda vale mais 1 vitória. Vamos lá!':'Hoje ainda valem mais '+resta+' vitórias. Vamos lá!'});
   if(!naLista(s))return[el('p',{className:'rk-tit'},el('b',{textContent:s.faltam<=2?'Está quase!':'Você está a caminho do Salão dos Campeões!'})),barra(s),
     el('p',{},el('b',{textContent:s.vitorias+' de '+s.minimo+' vitórias na semana.'}),' ',el('span',{textContent:falta(s)})),cota];

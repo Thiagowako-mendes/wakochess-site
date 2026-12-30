@@ -957,7 +957,7 @@ function fillBar(bar,s,cap){
   bar.querySelector('.dot').className='dot '+s;
   const cor=!X.ctl&&(S.mode==='ai'||S.mode==='online'&&ON&&ON.cor)?' · '+NAME[s].toLowerCase():'',pf=X.perfilDe&&X.perfilDe(s),nm=bar.querySelector('b'),av=bar.querySelector('.wk-av');
   // com conta: personagem e apelido (jogar/ranque.js); o apelido nunca é traduzido
-  if(pf&&pf.apelido){const n=document.createElement('span'),c=document.createElement('small');n.translate=false;n.textContent=pf.apelido;if(cor)c.append(' · ',cor.slice(3));nm.replaceChildren(n,c)}else nm.textContent=who(s)+cor;
+  if(pf&&pf.apelido){const n=document.createElement('span'),c=document.createElement('small');n.translate=false;n.textContent=pf.apelido;if(X.brasao)X.brasao(n,pf.apelido);if(cor)c.append(' · ',cor.slice(3));nm.replaceChildren(n,c)}else nm.textContent=who(s)+cor;
   if((av&&av.dataset.a)!==(pf&&pf.avatar)){if(av)av.remove();if(pf){const i=X.figura(pf.avatar);i.dataset.a=pf.avatar;bar.prepend(i)}}
   const pz=X.ctl&&'quick'in X.ctl; // puzzle começa no meio da partida: sem capturadas
   bar.querySelector('.caps').innerHTML=pz?'':cap.lost[opp(s)];

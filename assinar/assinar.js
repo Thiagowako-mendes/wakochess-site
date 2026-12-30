@@ -5,7 +5,7 @@ const CFG=window.WAKO_ONLINE||{},C=window.WakoConta,cx=document.getElementById('
 if(CFG.assinar&&C&&C.ativo){
   for(const[id,liga]of[['asVoto',CFG.votacao],['asCenarios',CFG.cenarios]])document.getElementById(id).hidden=!liga;
   // a oferta dos 200 primeiros só aparece enquanto o servidor der esse preço, e nunca para quem já assina
-  const oferta=on=>{document.getElementById('asKicker').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
+  const oferta=on=>{document.getElementById('asKicker').hidden=document.getElementById('asBrasao').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
   const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());
   const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',desligado:'O pagamento ainda não está ligado. Tente mais tarde.',sem_login:'Entre na sua conta de novo para continuar.',
     ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',
@@ -22,7 +22,7 @@ if(CFG.assinar&&C&&C.ativo){
   let espera=0,brick=null,vez=0;
   const limpa=(...f)=>{clearTimeout(espera);if(brick){try{brick.unmount()}catch(e){}brick=null}mostra();cx.replaceChildren(...f.filter(Boolean),erro)};
   const tenta=f=>async e=>{const b=e&&e.currentTarget;mostra();if(b)b.disabled=true;try{await f()}catch(x){mostra(typeof x==='string'?x:'falha')}finally{if(b)b.disabled=false}};
-  const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes. Você fica com ele nas próximas mensalidades. O preço normal é '+real(p.normal)+'.'}):null];
+  const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes, que também ganham o brasão do jogo ao lado do apelido. Você fica com este preço nas próximas mensalidades. O normal é '+real(p.normal)+'.'}):null];
 
   async function abrir(){
     const n=++vez;
