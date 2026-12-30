@@ -1,7 +1,7 @@
 // Edge Function "conta": perfil, partidas conferidas e ranking de vitórias.
 // Publicar com verify_jwt = false: o login é conferido aqui, e "jogadores" atende também quem não tem conta.
 import { atender } from "./servico.js";
-import { bancoRest } from "./banco.js";
+import { bancoRest, loginRest } from "./banco.js";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const CHAVE: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default ??
@@ -14,19 +14,6 @@ async function rest(caminho: string, op: RequestInit & { headers?: Record<string
   if (!r.ok && r.status !== 409) throw new Error("banco " + r.status + " " + (await r.text()));
   return r;
 }
-async function apagar(id: string) {
-  const r = await fetch(URL_BASE + "/auth/v1/admin/users/" + id, { method: "DELETE", headers: H });
-  if (!r.ok) throw new Error("apagar " + r.status);
-  await r.body?.cancel();
-}
-// o próprio Supabase confere o login e diz quem é
-async function usuario(req: Request) {
-  const a = req.headers.get("authorization") || "";
-  if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(a)) return null;
-  const r = await fetch(URL_BASE + "/auth/v1/user", { headers: { apikey: CHAVE, Authorization: a } });
-  if (!r.ok) { await r.body?.cancel(); if (r.status >= 500) throw new Error("login " + r.status); return null; }
-  const u = await r.json();
-  return u.id ? { id: u.id as string } : null;
-}
+const { apagar, usuario } = loginRest(URL_BASE, CHAVE);
 
 Deno.serve((req: Request) => atender(req, { banco: bancoRest(rest, apagar), usuario }));

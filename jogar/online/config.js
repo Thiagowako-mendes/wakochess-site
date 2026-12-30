@@ -2,7 +2,7 @@
 // ela não dá acesso às tabelas. Sem endereço aqui, o botão on-line não aparece no jogo.
 // conta: liga as contas e o ranking para todo mundo (antes disso, só com ?conta=teste no endereço).
 // google: Client ID do login com Google, também público. email: true só depois de configurar o envio de e-mail no Supabase.
-// juiz: endereço do juiz na Cloudflare (cloudflare/online). Vazio, as partidas usam a função "sala" do Supabase.
+// juiz: endereço do juiz na Cloudflare (cloudflare/online), que atende as partidas, as contas e o ranking.
 window.WAKO_ONLINE={url:'https://qjcjbxnomsjvqklnieln.supabase.co',chave:'sb_publishable_FlDIZ6Pec1-2G5MtgRZF8A_XYv2K2Ru',juiz:'https://online.wakochess.com.br',conta:true,google:'725650723761-tnkh8ketppdp4m2j9vkkg3of4gud26rt.apps.googleusercontent.com',email:false};
 // assinar: endereço da cobrança da assinatura; mp: chave pública do Mercado Pago (Public Key), que só serve para o formulário do cartão.
 // Sem "assinar", o botão da página inicial continua "em breve". Sem "mp", só aparece o Pix.

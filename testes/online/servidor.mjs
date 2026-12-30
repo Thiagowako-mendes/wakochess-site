@@ -32,7 +32,7 @@ export function subir(porta,{extra,config}={}){
       else if(m==='PATCH')r=await banco.trocar(c,+q('versao'),d.estado)?[{versao:d.versao}]:[];
       else if(m==='GET')r=q('origem')?Array(await banco.contar(q('origem'))).fill({}):[await banco.ler(c)].filter(Boolean);
       res.writeHead(st,{'Content-Type':'application/json'});res.end(JSON.stringify(r));return}
-    if(extra&&/^\/(functions|rest|auth)\//.test(u.pathname)){const b=[];for await(const c of req)b.push(c);const r=await extra(u,new Request(u,{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(b):undefined}));if(r){res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());return}}
+    if(extra&&/^\/(functions|rest|auth)\//.test(u.pathname)){const b=[];for await(const c of req)b.push(c);const r=await extra(u,new Request(u,{method:req.method,headers:req.headers,body:b.length?Buffer.concat(b):undefined}));if(r){res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());return}}
     let p=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
     if(p==='/jogar/online/config.js'){res.writeHead(200,{'Content-Type':TIPO['.js']});res.end(config?config:process.env.REAL?fs.readFileSync(path.join(RAIZ,p)):`window.WAKO_ONLINE={url:location.origin,chave:'teste',juiz:'${process.env.JUIZ||''}'}`);return}
     p=path.join(RAIZ,path.normalize(decodeURIComponent(p)));

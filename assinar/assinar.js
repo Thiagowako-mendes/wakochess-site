@@ -6,7 +6,7 @@ if(CFG.assinar&&C&&C.ativo){
   for(const[id,liga]of[['asVoto',CFG.votacao],['asOficina',CFG.oficina],['asCenarios',CFG.cenarios]])document.getElementById(id).hidden=!liga;
   // a oferta dos 200 primeiros só aparece enquanto o servidor der esse preço, e nunca para quem já assina
   const oferta=on=>{document.getElementById('asKicker').hidden=document.getElementById('asBrasao').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
-  const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());
+  const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());document.querySelector('#asBrasao img').replaceWith(C.botaoBrasao());
   const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',desligado:'O pagamento ainda não está ligado. Tente mais tarde.',sem_login:'Entre na sua conta de novo para continuar.',
     ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',fora_do_prazo:'O prazo de 7 dias para desistir já passou. Você ainda pode cancelar para não ser mais cobrado.',
     devolucao:'A devolução não passou agora. Escreva para wakochess@gmail.com que nós resolvemos.',
