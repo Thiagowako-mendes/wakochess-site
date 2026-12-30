@@ -96,3 +96,7 @@ header .brand,header .brand img{flex:none}
 
 /* pontos que abrem cenário novo */
 .wk-pontos{margin:12px 0}.wk-pontos p{margin:0 0 6px}.wk-trilho{height:8px;border-radius:9px;background:rgba(20,34,30,.14);overflow:hidden}.wk-trilho span{display:block;height:100%;border-radius:9px;background:#1f7a54}.wk-abriu{margin:12px 0}
+
+/* brasão dos Primeiros Guardiões, sempre antes do apelido para nunca ser cortado */
+.wk-brasao{display:inline-block;width:1.35em;height:1.35em;margin:0 .3em 0 0;vertical-align:-.32em;border-radius:50%;box-shadow:0 0 0 1.5px #d8a93a}
+.wk-guardiao{display:flex;align-items:center;margin-top:8px!important}.wk-guardiao .wk-brasao{width:36px;height:36px;margin-right:10px}

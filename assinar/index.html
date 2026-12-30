@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assinar · Wako Chess</title>
-<meta name="description" content="Assine o Wako Chess por Pix ou cartão: puzzles e análises sem limite e histórico completo.">
-<meta name="theme-color" content="#efe9dd">
+<title>Assine o Wako Chess</title>
+<meta name="description" content="Assine o Wako Chess por Pix ou cartão. Os 200 primeiros assinantes são os Primeiros Guardiões e pagam menos.">
+<meta name="theme-color" content="#071f24">
 <link rel="canonical" href="https://wakochess.com.br/assinar/">
 <link rel="icon" href="../brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;1,700&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Unbounded:wght@500;700;800&family=Figtree:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="../conta/conta.css">
-<link rel="stylesheet" href="../ranking/pagina.css">
 <link rel="stylesheet" href="assinar.css">
 <script src="../ambiente.js"></script>
 </head>
@@ -22,25 +21,42 @@
   <a class="wk-b" href="../jogar/index.html">Jogar</a>
 </header>
 <main>
-  <div class="abre">
-    <h1>Assinatura Wako Chess</h1>
-    <p>Jogar é grátis, sem limite de partidas. Quem assina ganha os extras abaixo e ajuda a criar os próximos cenários.</p>
+  <div class="as-topo">
+    <div>
+      <p class="as-kicker" id="asKicker">Primeiros Guardiões</p>
+      <h1 id="asTitulo">Os 200 primeiros pagam menos.</h1>
+      <p class="as-lead">Jogar é grátis, sem limite de partidas. Quem assina ganha os extras abaixo e ajuda a criar os próximos cenários.</p>
+      <a class="wk-b claro" id="asGratis" href="../jogar/index.html">Jogar grátis</a>
+    </div>
+    <div class="as-cartao">
+      <img src="../img/board-egito.webp" width="1280" height="720" alt="Tabuleiro do cenário Egito no Wako Chess">
+      <div id="as" aria-live="polite"><p>Assinatura indisponível no momento.</p></div>
+    </div>
   </div>
-  <ul class="as-inclui">
-    <li>Puzzles sem limite por dia</li>
-    <li>Análises com o treinador sem limite por dia</li>
-    <li>Histórico completo das partidas guardado na sua conta, em qualquer aparelho</li>
-    <li id="asVoto" hidden>Voto na escolha do próximo mundo a ganhar animação. <a href="../votar/index.html">Ver a votação</a></li>
-  </ul>
-  <div id="as" aria-live="polite"><p>A assinatura chega em breve.</p></div>
-  <section class="regras">
+  <div class="as-duas">
+    <section><h2>Com a assinatura</h2><ul>
+      <li id="asBrasao">Brasão de Primeiro Guardião ao lado do seu apelido, para todos verem <img class="wk-brasao" src="../brand/icon-192.png" alt=""></li>
+      <li id="asCenarios" hidden>Cenários novos assim que ficam prontos, com partidas sem limite</li>
+      <li>Puzzles sem limite por dia</li>
+      <li>Análises com o treinador sem limite por dia</li>
+      <li>Histórico completo das partidas guardado na sua conta, em qualquer aparelho</li>
+      <li id="asVoto" hidden>Voto na escolha do próximo mundo a ganhar animação. <a href="../votar/index.html">Ver a votação</a></li>
+    </ul></section>
+    <section><h2>Sempre grátis</h2><ul>
+      <li>Os cenários Água e Egito</li>
+      <li>Partidas contra o computador e com amigos</li>
+      <li>Lições para aprender do zero</li>
+      <li>Puzzle do dia e mais 3 puzzles por dia</li>
+    </ul></section>
+  </div>
+  <section class="as-como">
     <h2>Como funciona</h2>
-    <ul>
-      <li><b>Cartão:</b> renova sozinho todo mês. Você cancela aqui nesta página, quando quiser, e usa até o fim do mês já pago.</li>
-      <li><b>Pix:</b> vale por um mês e não renova sozinho. Para continuar, é só pagar de novo; os dias que sobraram são somados.</li>
-      <li>Se você se arrepender em até 7 dias depois de assinar, devolvemos o valor inteiro. Escreva para <a href="mailto:wakochess@gmail.com">wakochess@gmail.com</a>.</li>
-      <li>Quem é menor de idade precisa que um responsável faça a assinatura.</li>
-    </ul>
+    <dl>
+      <div><dt>Cartão</dt><dd>Renova sozinho todo mês. Você cancela aqui nesta página, quando quiser, e usa até o fim do mês já pago.</dd></div>
+      <div><dt>Pix</dt><dd>Vale por um mês e não renova sozinho. Para continuar, é só pagar de novo; os dias que sobraram são somados.</dd></div>
+      <div><dt>Arrependimento</dt><dd>Em até 7 dias depois de assinar, devolvemos o valor inteiro. Escreva para <a href="mailto:wakochess@gmail.com">wakochess@gmail.com</a>.</dd></div>
+      <div><dt>Menores de idade</dt><dd>Um responsável precisa fazer a assinatura.</dd></div>
+    </dl>
     <p>O pagamento é processado pelo Mercado Pago. Os números do seu cartão vão direto para ele e não passam pelo Wako Chess.</p>
     <p>Wako Digital, CNPJ 70.519.859/0001-97.</p>
   </section>
