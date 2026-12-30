@@ -183,6 +183,8 @@ textos: {
 'Os dois reis saem de pé': 'Both kings walk away standing',
 'O escorpião envenena o jacaré': 'The scorpion poisons the crocodile',
 'O jacaré esmaga o escorpião': 'The crocodile crushes the scorpion',
+'O gorila despedaça o tigre': 'The gorilla shatters the tiger',
+'O tigre despedaça o gorila': 'The tiger shatters the gorilla',
 
 /* ---------- jogar sem internet ---------- */
 'Pronto para jogar sem internet': 'Ready to play offline',
