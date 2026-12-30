@@ -81,6 +81,13 @@ X.figura=a=>figura(a);
 const MOT={limite_dia:'Vitória fora do ranking: hoje você já somou todas as que valem por dia. Amanhã tem mais.',curta:'Vitória fora do ranking: só valem partidas com 15 lances ou mais.',ajuda:'Vitória fora do ranking: você usou Voltar ou Dica.',rapida:'Vitória fora do ranking: a partida foi rápida demais.',partida_repetida:'Vitória fora do ranking: você já venceu com esses mesmos lances.',mesmo_adversario:'Vitória fora do ranking: valem 2 por dia contra a mesma pessoa.',amigo_sem_conta:'Vitória fora do ranking: seu amigo também precisa ter conta.',mesma_conta:'Vitória fora do ranking: os dois lados são da mesma conta.',nivel:'Vitória fora do ranking: o nível mudou no meio da partida.',rede:'Vitória fora do ranking: ficou sem internet durante a partida.',nao_confere:'Vitória fora do ranking: não consegui conferir a partida.'};
 const caixa=el('div',{id:'rkFim',hidden:true});$('mkVid').before(caixa);
 function pinta(){
+  pintaVitoria();
+  // pontos que abrem cenário novo: também no empate
+  const r=fim&&fim.r;if(!r||!C.perfil)return;
+  const b=r.abriu?el('p',{className:'wk-abriu'},el('b',{textContent:'Você abriu o cenário '+(C.CEN.find(c=>c[0]===r.abriu)||[,r.abriu])[1]+'! Ele é seu para sempre.'})):r.ganhou>0?C.barraPontos(+r.ganhou):null;
+  if(!b)return;if(caixa.hidden)caixa.replaceChildren();caixa.append(b);caixa.hidden=false;
+}
+function pintaVitoria(){
   const f=fim,m=f&&f.online?'online':'ai',q=C.perfil&&f&&f.r&&f.r.posicoes&&f.r.posicoes[m],s=q&&q.semana;caixa.hidden=true;if(!f)return;
   // perdeu ou empatou: só o incentivo, para quem já somou alguma vitória na semana
   if(!f.venceu){if(!s||!s.vitorias)return;caixa.replaceChildren(...R.duelo(s,f.r));caixa.hidden=false;return}
@@ -95,8 +102,8 @@ addEventListener('wako-conta',()=>{pegar();if(!C.perfil){bilhete=null;jogo=null;
 
 /* ---------- conta no topo e atalho do ranking no painel ---------- */
 let atalho;document.querySelector('header').append(C.botaoTopo());
-$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Ranking de vitórias'}),atalho=el('span'))));
-const cutuca=()=>{const q=C.perfil&&C.posicoes&&C.posicoes.online,s=q&&q.semana;atalho.textContent=C.T(R.naLista(s)?'Você está em '+s.posicao+'º. '+R.falta(s):'Veja quem mais vence nesta semana')};
+$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Salão dos Campeões'}),atalho=el('span'))));
+const cutuca=()=>{const q=C.perfil&&C.posicoes&&C.posicoes.online,s=q&&q.semana;atalho.textContent=C.T(R.naLista(s)?'Você está em '+s.posicao+'º. '+R.falta(s):'Ranking: veja quem mais vence na semana')};
 addEventListener('wako-conta',cutuca);cutuca();
 pegar();
 }

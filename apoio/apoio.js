@@ -1,6 +1,13 @@
 // Bloco de apoio: monta o Pix copia e cola e o QR Code a partir da chave em pix.js.
 (() => {
   const $ = id => document.getElementById(id);
+  // com a cobrança ligada em jogar/online/config.js, o botão Assinar abre a página da assinatura
+  addEventListener('DOMContentLoaded', () => {
+    const b = $('assinar');
+    if (!b || !(window.WAKO_ONLINE || {}).assinar) return;
+    const a = Object.assign(document.createElement('a'), { className: 'btn', id: 'assinar', href: 'assinar/index.html', textContent: 'Assinar' });
+    b.replaceWith(a);
+  });
   const cfg = window.WAKO_PIX || {};
   const botao = $('apoiarPix'), janela = $('pix');
   if (!botao || !janela) return;

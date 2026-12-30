@@ -183,7 +183,7 @@ async function gravar(j,anda,vivo){
   // clipes
   for(const x of r.cenas)if(x.url){
     for(const ext of['.mp4','.webm']){
-      const res=await fetch(x.url+ext);if(!res.ok)continue;
+      const res=await WakoPremio.pega(x.url+ext);if(!res.ok)continue;
       const inp=new MB.Input({formats:MB.ALL_FORMATS,source:new MB.BlobSource(await res.blob())}),tr=await inp.getPrimaryVideoTrack();
       if(tr&&await tr.canDecode()){x.sink=new MB.CanvasSink(tr,{poolSize:2});x.max=await tr.computeDuration()-.05;break}
     }

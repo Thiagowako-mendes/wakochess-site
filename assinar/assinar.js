@@ -1,0 +1,70 @@
+// Página da assinatura. Só desenha a tela: preço, cobrança e acesso são decididos no servidor (cloudflare/online/assinar.js).
+// Fica sem preço nem botões enquanto jogar/online/config.js não tiver "assinar" com o endereço do servidor.
+{
+const CFG=window.WAKO_ONLINE||{},C=window.WakoConta,cx=document.getElementById('as');
+if(CFG.assinar&&C&&C.ativo){
+  for(const[id,liga]of[['asVoto',CFG.votacao],['asCenarios',CFG.cenarios]])document.getElementById(id).hidden=!liga;
+  // a oferta dos 200 primeiros só aparece enquanto o servidor der esse preço, e nunca para quem já assina
+  const oferta=on=>{document.getElementById('asKicker').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
+  const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());
+  const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',desligado:'O pagamento ainda não está ligado. Tente mais tarde.',sem_login:'Entre na sua conta de novo para continuar.',
+    ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',
+    confirmando:'Ainda estamos confirmando com o Mercado Pago. Espere alguns minutos e abra esta página de novo.',muitas_tentativas:'Foram muitas tentativas hoje. Tente de novo amanhã.',muitos_pedidos:'Foram muitas tentativas. Espere um minuto.',
+    cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão ou pague com Pix.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
+  const real=v=>'R$ '+v.toFixed(2).replace('.',','),data=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+  const erro=el('p',{className:'wk-erro',role:'alert',hidden:true}),mostra=c=>{erro.hidden=!c;erro.textContent=c?ERROS[c]||ERROS.falha:'';if(c&&!erro.isConnected)cx.append(erro)};
+  async function pedir(acao,d){
+    const h={'Content-Type':'application/json'};let r;
+    if(acao!=='preco')try{h.Authorization='Bearer '+await C.token()}catch(e){throw e.cod==='sem_login'?'sem_login':'rede'}
+    try{r=await fetch(CFG.assinar,{method:'POST',headers:h,body:JSON.stringify({acao,...d})})}catch(e){throw acao==='cartao'?'falha':'rede'}
+    const o=await r.json().catch(()=>({erro:'falha'}));if(!r.ok)throw o.erro||'falha';return o;
+  }
+  let espera=0,brick=null,vez=0;
+  const limpa=(...f)=>{clearTimeout(espera);if(brick){try{brick.unmount()}catch(e){}brick=null}mostra();cx.replaceChildren(...f.filter(Boolean),erro)};
+  const tenta=f=>async e=>{const b=e&&e.currentTarget;mostra();if(b)b.disabled=true;try{await f()}catch(x){mostra(typeof x==='string'?x:'falha')}finally{if(b)b.disabled=false}};
+  const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes. Você fica com ele nas próximas mensalidades. O preço normal é '+real(p.normal)+'.'}):null];
+
+  async function abrir(){
+    const n=++vez;
+    try{
+      if(!C.logado){const p=await pedir('preco');if(n!==vez)return;oferta(p.fundador);return limpa(...preco(p),el('p',{textContent:'A assinatura fica ligada à sua conta do Wako Chess, para valer no celular e no computador.'}),botao('Entrar para assinar',()=>C.abrir(abrir)))}
+      const e=await pedir('estado');if(n===vez)tela(e);
+    }catch(x){if(n===vez){limpa(botao('Tentar de novo',abrir,'claro'));mostra(x)}}
+  }
+  function tela(e){
+    oferta(!e.ate&&!e.cartao&&e.fundador);document.getElementById('asGratis').hidden=!!(e.ate||e.cartao);
+    if(e.ate||e.cartao)dispatchEvent(new Event('wako-assinatura'));
+    if(e.cartao&&e.cartao.status==='pendente'){limpa(el('h2',{textContent:'Confirmando seu cartão'}),el('p',{textContent:'Isso leva alguns minutos. Pode fechar esta página.'}));espera=setTimeout(abrir,15000);return}
+    if(e.cartao)return limpa(el('h2',{textContent:'Sua assinatura está ativa'}),el('p',{textContent:(e.cartao.proxima?'Próxima cobrança em '+data(e.cartao.proxima)+', no cartão: ':'Mensalidade no cartão: ')+real(e.cartao.valor)+'.'}),e.ate?null:el('p',{textContent:'A última cobrança não passou. Confira o cartão com o seu banco.'}),
+      el('div',{className:'as-botoes'},el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),botao('Cancelar assinatura',()=>cancelar(e),'claro')));
+    const falta=e.ate?Math.ceil((Date.parse(e.ate)-Date.now())/864e5):0,topo=e.ate?[el('h2',{textContent:'Sua assinatura está ativa'}),el('p',{textContent:'Está paga até '+data(e.ate)+' e não renova sozinha.'})]:[];
+    if(falta>10)return limpa(...topo,el('p',{textContent:'Quando faltarem 10 dias, você já pode pagar o próximo mês por aqui.'}),el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}));
+    limpa(...topo,...preco(e),el('div',{className:'as-botoes'},CFG.mp&&falta<=3?botao('Assinar com cartão',tenta(()=>cartao(e))):null,botao('Pagar um mês com Pix',tenta(async()=>{const r=await pedir('pix');r.pix?pix(r.pix):tela(r)}),CFG.mp&&falta<=3?'claro':'')));
+  }
+  function cancelar(e){
+    limpa(el('h2',{textContent:'Cancelar a assinatura?'}),el('p',{textContent:'O cartão não será mais cobrado. O que já foi pago continua valendo até o fim do mês.'}),
+      el('div',{className:'as-botoes'},botao('Cancelar assinatura',tenta(async()=>tela(await pedir('cancelar'))),'perigo'),botao('Voltar',()=>tela(e),'claro')));
+  }
+  function pix(p){
+    const qr=el('div',{className:'as-qr',role:'img','aria-label':'QR Code do Pix'}),t=el('textarea',{className:'as-codigo',readOnly:true,'aria-label':'Código Pix copia e cola',value:p.codigo});
+    const cop=botao('Copiar código Pix',async()=>{try{await navigator.clipboard.writeText(p.codigo);cop.textContent='Código copiado'}catch(e){t.focus();t.select()}});
+    limpa(el('h2',{textContent:'Pague '+real(p.valor)+' com Pix'}),el('p',{textContent:'Aponte a câmera do app do seu banco ou copie o código. Ele vale por 1 hora, e esta página avisa quando o pagamento cair.'}),qr,el('div',{className:'as-botoes'},cop,botao('Voltar',abrir,'claro')),t);
+    const s=el('script',{src:'../apoio/qrcode.js',onload:()=>{const q=window.qrcode(0,'M');q.addData(p.codigo);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})},onerror:()=>{qr.hidden=true}});document.head.append(s);
+    const olha=async()=>{
+      if(Date.now()>Date.parse(p.vence)){limpa(el('p',{textContent:'Este código venceu. Se você já pagou, espere alguns minutos e abra esta página de novo.'}),botao('Voltar',abrir,'claro'));return}
+      if(!document.hidden)try{const e=await pedir('estado');if(!qr.isConnected)return;if(e.ate&&Date.parse(e.ate)-Date.now()>15*864e5)return tela(e)}catch(x){}
+      if(qr.isConnected)espera=setTimeout(olha,6000);
+    };espera=setTimeout(olha,5000);
+  }
+  let sdk=null;const carregar=()=>sdk=sdk||new Promise((ok,nao)=>document.head.append(el('script',{src:'https://sdk.mercadopago.com/js/v2',onload:ok,onerror:()=>{sdk=null;nao('rede')}})));
+  // o formulário do cartão é do próprio Mercado Pago: daqui só sai um código que serve uma vez
+  async function cartao(e){
+    await carregar();
+    const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),lugar,el('div',{className:'as-botoes'},botao('Voltar',abrir,'claro')));
+    brick=await new MercadoPago(CFG.mp,{locale:'pt-BR'}).bricks().create('cardPayment','asCartao',{initialization:{amount:e.valor},customization:{paymentMethods:{minInstallments:1,maxInstallments:1,types:{included:['credit_card']}}},
+      callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
+  }
+  addEventListener('wako-conta',()=>{if(cx.dataset.dono!==String(C.logado)){cx.dataset.dono=String(C.logado);abrir()}});
+  cx.dataset.dono=String(C.logado);abrir();
+}
+}

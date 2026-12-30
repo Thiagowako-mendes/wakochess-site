@@ -12,6 +12,7 @@ export async function subirBanco(porta){
   const sql=t=>execFileSync('psql',['-h','127.0.0.1','-p',porta,'-U','postgres','-v','ON_ERROR_STOP=1','-Atq'],{input:t}).toString().trim();
   sql(`create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;
     create schema auth;create table auth.users(id uuid primary key default gen_random_uuid(),email text unique,last_sign_in_at timestamptz);create table auth.sessions(user_id uuid,created_at timestamptz default now(),refreshed_at timestamp);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.uid',true),'')::uuid$$;grant usage on schema auth to anon,authenticated,service_role;
     alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
     alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;
     grant usage on schema public to anon,authenticated,service_role;`);

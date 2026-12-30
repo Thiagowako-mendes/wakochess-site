@@ -14,6 +14,7 @@ export function bancoRest(rest,apagarUsuario){
     async ligarAparelho(h,id){await(await rest('aparelhos?on_conflict=chave_hash',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({chave_hash:h,user_id:id})})).body?.cancel()},
     async soltarAparelho(h,id){await(await rest(`aparelhos?chave_hash=eq.${h}&user_id=eq.${id}`,{method:'DELETE'})).body?.cancel()},
     posicoes:id=>rpc('posicoes',{quem:id}),
+    pontos:id=>rpc('pontos',{quem:id}),
     // um bilhete em aberto por pessoa: pedir de novo devolve o mesmo, para ninguém escolher o sorteio
     async bilhete(id){
       const b=await um(`partidas?user_id=eq.${id}&modo=eq.ai&comecou_em=is.null&select=id,semente&order=criada_em&limit=1`);if(b)return b;
