@@ -74,8 +74,20 @@ function guardiao(n){
   return Promise.resolve(GUA.get(n));
 }
 const imgBrasao=()=>el('img',{className:'wk-brasao',src:RAIZ+'brand/icon-192.png',alt:T('Primeiro Guardião'),title:T('Primeiro Guardião')});
-// põe o brasão antes do apelido que já está em "no"
-function brasao(no,n){if(GUA.get(n)===true)no.prepend(imgBrasao());else if(GUA.get(n)!==false)guardiao(n).then(s=>{if(s&&!no.querySelector('.wk-brasao'))no.prepend(imgBrasao())});return no}
+// tocar no brasão abre ele grande e diz o que é; "n" é o apelido de quem tem (vazio: explica sem falar de ninguém)
+let dlgB=null;
+function verBrasao(n){
+  if(!dlgB){dlgB=el('dialog',{className:'wk-conta wk-ver','aria-labelledby':'wkB'});document.body.append(dlgB);dlgB.addEventListener('click',e=>{if(e.target===dlgB)dlgB.close()})}
+  const eu=n&&perfil&&perfil.apelido===n;
+  dlgB.replaceChildren(el('button',{type:'button',className:'wk-x','aria-label':T('Fechar'),textContent:'✕',onclick:()=>dlgB.close()}),
+    el('img',{src:RAIZ+'brand/icon-512.png',alt:'',width:512,height:512}),el('h2',{id:'wkB',textContent:'Primeiro Guardião'}),
+    n&&!eu?el('p',{},el('b',{nome:n}),' ','está entre os 200 primeiros assinantes do Wako Chess.'):el('p',{textContent:eu?'Você está entre os 200 primeiros assinantes do Wako Chess.':'Este é o brasão dos 200 primeiros assinantes do Wako Chess.'}),
+    el('p',{textContent:'Só eles têm este brasão. Ele não será oferecido de novo.'}));
+  if(!dlgB.open)dlgB.showModal();
+}
+const botaoBrasao=n=>{const i=imgBrasao();i.alt='';return el('button',{type:'button',className:'wk-brasao-b','aria-label':T('Primeiro Guardião: ver o brasão'),onclick:e=>{e.stopPropagation();verBrasao(n)}},i)};
+// põe o brasão antes do apelido que já está em "no"; soImagem: para dentro de outro botão
+function brasao(no,n,soImagem){const pinta=()=>{if(!no.querySelector('.wk-brasao'))no.prepend(soImagem?imgBrasao():botaoBrasao(n))};if(GUA.get(n)===true)pinta();else if(GUA.get(n)!==false)guardiao(n).then(s=>{if(s)pinta()});return no}
 
 /* ---------- janela ---------- */
 let dlg=null,volta=null;
@@ -159,7 +171,7 @@ const selo=n=>{const v=nivel(n||0);return el('span',{className:'wk-nivel'},el('i
 const quase=v=>v.prox?(v.prox.faltam===1?'Falta 1 vitória':'Faltam '+v.prox.faltam+' vitórias')+' para o nível '+v.prox.nome+'.':'Você está no nível mais alto.';
 function telaPerfil(){
   const p=posicoes||{},quem=el('div',{},el('h2',{id:'wkT',nome:perfil.apelido}),el('p',{className:'wk-leg',textContent:nomeAv(perfil.avatar)}));
-  guardiao(perfil.apelido).then(s=>{if(s)quem.append(el('p',{className:'wk-guardiao'},imgBrasao(),el('b',{textContent:'Primeiro Guardião'})))});
+  guardiao(perfil.apelido).then(s=>{if(s)quem.append(el('p',{className:'wk-guardiao'},botaoBrasao(perfil.apelido),el('b',{textContent:'Primeiro Guardião'})))});
   return[el('div',{className:'wk-topo'},el('div',{className:'wk-grande'},figura(perfil.avatar)),quem),
     ...MODOS.flatMap(([m,nome])=>{const q=p[m];return q?[el('div',{className:'wk-modo'},el('h3',{textContent:m==='ai'?'Contra o computador':nome}),selo(q.total)),
       el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:q[k].posicao?q[k].posicao+'º':'–'}),el('span',{textContent:q[k].posicao?vit(q[k].vitorias):q[k].vitorias+' de '+q[k].minimo})))),
@@ -188,7 +200,7 @@ function telaApagar(){
 /* ---------- botão da conta no topo das páginas ---------- */
 function botaoTopo(){
   const b=el('button',{type:'button',className:'wk-topo-b',onclick:()=>abrir()});
-  const pinta=()=>{b.replaceChildren(...(perfil?[figura(perfil.avatar),brasao(el('span',{nome:perfil.apelido}),perfil.apelido)]:[el('span',{textContent:ses?'Completar perfil':'Criar conta'})]));perfil?b.setAttribute('aria-label',T('Sua conta')):b.removeAttribute('aria-label')};
+  const pinta=()=>{b.replaceChildren(...(perfil?[figura(perfil.avatar),brasao(el('span',{nome:perfil.apelido}),perfil.apelido,true)]:[el('span',{textContent:ses?'Completar perfil':'Criar conta'})]));perfil?b.setAttribute('aria-label',T('Sua conta')):b.removeAttribute('aria-label')};
   addEventListener('wako-conta',pinta);pinta();return b;
 }
 if(ativo){
@@ -215,5 +227,5 @@ async function verAcessos(){
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
 if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
-window.WakoConta={token,meusCenarios,provar,historico,votacao,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,brasao,guardiao,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
+window.WakoConta={token,meusCenarios,provar,historico,votacao,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,brasao,botaoBrasao,guardiao,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
 }
