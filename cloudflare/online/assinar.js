@@ -7,6 +7,7 @@ class Conflito extends Error{}
 const DIA=864e5,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const TOLERANCIA=3*DIA;   // o Mercado Pago tenta de novo quando o cartão falha: a pessoa não perde o acesso no mesmo dia
 const PROVISORIO=2*DIA;          // a primeira cobrança do cartão pode levar cerca de uma hora
+const ARREPENDIMENTO=7*DIA+36e5; // direito de desistir (art. 49 do CDC); a hora a mais é o prazo para pagar o Pix
 const TENTATIVAS=6;              // por pessoa, por dia: segura quem testa cartão roubado
 const segredo=s=>(s||'').replace(/\s/g,'');
 
@@ -14,8 +15,10 @@ const segredo=s=>(s||'').replace(/\s/g,'');
 export function maisUmMes(t){const d=new Date(t),dia=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+1);if(d.getUTCDate()!==dia)d.setUTCDate(0);return d.getTime()}
 
 function mercadoPago(env){
+  // Pix e cartão podem ter chaves separadas: o Mercado Pago só testa assinatura com as chaves de um vendedor de teste
   return async(metodo,cam,corpo,chave)=>{
-    const r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+segredo(env.MP_TOKEN),...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave})},body:corpo&&JSON.stringify(corpo)});
+    const token=segredo(cam.startsWith('/v1/orders')?env.MP_TOKEN:env.MP_TOKEN_CARTAO||env.MP_TOKEN);
+    const r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave})},body:corpo&&JSON.stringify(corpo)});
     const d=await r.json().catch(()=>null);
     if(!r.ok){const e=new Error('mercado pago '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d&&(d.message||d.errors?.[0]?.code)||'').slice(0,200));e.mp=r.status;throw e}
     return d||{};
@@ -61,6 +64,20 @@ export function assinaturas(env,{rest,chave}){
   }
   const conferir=a=>a.forma==='pix'?conferirPix(a):conferirCartao(a);
 
+  // desistir em até 7 dias depois de assinar: devolve tudo e encerra na hora
+  const desistivel=l=>l.find(a=>a.externo&&a.pago_ate&&(a.forma==='pix'?a.status==='paga':['ativa','cancelada'].includes(a.status))&&Date.now()-Date.parse(a.criada_em)<ARREPENDIMENTO);
+  async function devolver(a){
+    const pedir=async(cam,chave)=>{try{await mp('POST',cam,{},chave)}catch(e){if(e.mp===409)return;console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}};
+    if(a.forma==='pix')await pedir('/v1/orders/'+encodeURIComponent(a.externo)+'/refund',a.id+'-devolve');
+    else{
+      const f=await mp('GET','/authorized_payments/search?limit=50&preapproval_id='+encodeURIComponent(a.externo)),pagas=(f.results||[]).filter(x=>x.preapproval_id===a.externo&&x.payment&&x.payment.status==='approved');
+      if(!pagas.length&&a.status==='ativa')throw new Erro('confirmando'); // a primeira cobrança ainda vai cair: devolver só depois dela
+      const p=await mp('GET','/preapproval/'+encodeURIComponent(a.externo));if(!/^cancel/.test(p.status))await cancelarNoMP(a.externo);
+      for(const x of pagas)if((await mp('GET','/v1/payments/'+encodeURIComponent(x.payment.id))).status==='approved')await pedir('/v1/payments/'+encodeURIComponent(x.payment.id)+'/refunds',a.id+'-devolve-'+x.payment.id);
+    }
+    await conferir(a);
+  }
+
   async function usuario(req){
     const t=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(t))throw new Erro('sem_login',401);
     const r=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:chave,Authorization:t}});
@@ -71,7 +88,7 @@ export function assinaturas(env,{rest,chave}){
     const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p=await preco(u.id);
     const pagas=l.filter(a=>['ativa','cancelada','paga'].includes(a.status)&&a.pago_ate),ate=Math.max(0,...pagas.map(a=>Date.parse(a.pago_ate)));
     const cartao=l.find(a=>a.forma==='cartao'&&['ativa','pendente'].includes(a.status));
-    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor}:null}};
+    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor}:null}};
   }
   async function nova(u,e,forma){
     if(e.l.filter(a=>Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
@@ -79,7 +96,7 @@ export function assinaturas(env,{rest,chave}){
     if(r.status===409)throw new Erro('ja_assina');return(await r.json())[0];
   }
   const ligar=(a,externo)=>rest('assinaturas?id=eq.'+a.id,{method:'PATCH',body:corpo({externo})});
-  const email=u=>segredo(env.MP_EMAIL_TESTE)||u.email;
+  const email=(u,forma)=>segredo(forma==='cartao'&&env.MP_EMAIL_TESTE_CARTAO||env.MP_EMAIL_TESTE)||u.email;
   const verPix=(a,o)=>{const m=o.transactions?.payments?.[0]?.payment_method;if(!m?.qr_code)throw new Error('pix sem código '+a.id);return{id:a.id,valor:+a.valor,codigo:m.qr_code,vence:new Date(Date.parse(a.criada_em)+36e5).toISOString()}};
 
   return{
@@ -111,7 +128,7 @@ export function assinaturas(env,{rest,chave}){
           if(e.cartao)throw new Erro('ja_assina');
           if(e.ate>Date.now()+3*DIA)throw new Erro('ja_pago');
           const a=await nova(u,e,'cartao');let p;
-          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u),card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id)}
+          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u,'cartao'),card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id)}
           catch(x){
             if(x.mp>=400&&x.mp<500&&x.mp!==408&&x.mp!==429){console.error(x.message);await registrar(a,'recusada');throw new Erro('cartao_recusado')}
             throw x; // sem resposta: fica pendente, e o aviso ou a rotina resolvem
@@ -125,6 +142,10 @@ export function assinaturas(env,{rest,chave}){
           await conferirCartao(a);const f=await estado(u);if(f.cartao)throw new Error('não cancelou '+a.id);
           return json(f.ver);
         }
+        if(d.acao==='desistir'){
+          const a=desistivel(e.l);if(!a)throw new Erro('fora_do_prazo');
+          await devolver(a);return json({...(await estado(u)).ver,devolvido:+a.valor});
+        }
         throw new Erro('pedido_invalido');
       }catch(x){if(x instanceof Erro)return json({erro:x.cod},x.status);console.error(x);return json({erro:'falha'},500)}
     },
@@ -135,9 +156,9 @@ export function assinaturas(env,{rest,chave}){
       const u=new URL(req.url),id=u.searchParams.get('data.id')||'',x=req.headers.get('x-signature')||'',rid=req.headers.get('x-request-id');
       const v=Object.fromEntries(x.split(',').map(p=>p.split('=').map(s=>s.trim())));
       if(!/^[\w-]{1,80}$/.test(id)||!/^[0-9a-f]{64}$/.test(v.v1||'')||!v.ts)return json({erro:'assinatura'},401);
-      const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(segredo(env.MP_WEBHOOK)),{name:'HMAC',hash:'SHA-256'},false,['verify']);
       const dado=Uint8Array.from(v.v1.match(/../g),h=>parseInt(h,16));let ok=false;
-      for(const i of new Set([id,id.toLowerCase()]))ok=ok||await crypto.subtle.verify('HMAC',k,dado,new TextEncoder().encode('id:'+i+';'+(rid?'request-id:'+rid+';':'')+'ts:'+v.ts+';'));
+      for(const s of [env.MP_WEBHOOK,env.MP_WEBHOOK_CARTAO].filter(Boolean)){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(segredo(s)),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+      for(const i of new Set([id,id.toLowerCase()]))ok=ok||await crypto.subtle.verify('HMAC',k,dado,new TextEncoder().encode('id:'+i+';'+(rid?'request-id:'+rid+';':'')+'ts:'+v.ts+';'))}
       if(!ok)return json({erro:'assinatura'},401);
       let d={};try{d=JSON.parse(await req.text())||{}}catch{}
       const tipo=d.type||u.searchParams.get('type');

@@ -41,11 +41,14 @@ Pix (um mês por vez) e cartão (renova sozinho) pelo Mercado Pago: `assinar.js`
 
 Sem o segredo `MP_TOKEN`, tudo responde `desligado` e nada é cobrado.
 
-Para ligar (primeiro no site de testes, com as credenciais de TESTE):
-1. Rodar no Supabase, nesta ordem, `20261230000000_acessos.sql` e `20261230120000_assinaturas.sql`.
-2. No Worker, criar os segredos `MP_TOKEN` (Access Token) e `MP_WEBHOOK` (assinatura secreta dos webhooks). Nunca no repositório.
-3. No Mercado Pago, em Suas integrações > Webhooks: endereço `https://online-teste.wakochess.com.br/mercadopago`, eventos Order (Mercado Pago), Pagamentos e Planos e assinaturas.
-4. Pôr a Public Key em `mp` no `jogar/online/config.js` (é pública).
-5. No site oficial, só com o ok do Wako: os mesmos passos com as credenciais de produção, `assinar` no config.js, `aVenda:true` em `plano.js` e a versão do `jogar/sw.js`. Nunca pôr `MP_MODO` nem `MP_EMAIL_TESTE` no Worker oficial.
+Quem assina pode desistir em até 7 dias na própria página: o servidor cancela o cartão e pede a devolução ao Mercado Pago (é preciso ter saldo na conta de lá). Regras para o público: `termos/`.
+
+Para ligar no site de testes (conferido na documentação do Mercado Pago em 30/12/2026):
+1. Rodar no Supabase, nesta ordem: `20261230000000_acessos.sql`, `20261230120000_assinaturas.sql` e `20270103000000_desistencia.sql`.
+2. Pix. No Mercado Pago, em Suas integrações, criar a aplicação (Checkout Transparente, API de Orders). Em Credenciais, com o seletor em Teste, copiar o Access Token para o segredo `MP_TOKEN` do Worker `wako-online-teste`. Em Webhooks, modo Teste, endereço `https://online-teste.wakochess.com.br/mercadopago` e evento Order (Mercado Pago); a assinatura secreta vai no segredo `MP_WEBHOOK`.
+3. Cartão. Assinaturas não têm chave de teste. É preciso uma conta de teste de vendedor e uma de comprador (menu Contas de teste). Entrar como o vendedor, criar uma aplicação nele e usar as credenciais de PRODUÇÃO dessa conta de mentira: Access Token em `MP_TOKEN_CARTAO`, assinatura secreta em `MP_WEBHOOK_CARTAO` (mesmo endereço; eventos Pagamentos e Planos e assinaturas), Public Key em `mp` no `jogar/online/config.js` (é pública) e o e-mail do comprador de teste em `MP_EMAIL_TESTE_CARTAO`, no `wrangler.teste.jsonc`. Cartões de teste: página "Cartões de teste" da documentação, com o nome APRO.
+Segredos: nunca no repositório.
+
+Para ligar no site oficial, só com o ok do Wako: as mesmas migrations; uma chave Pix cadastrada na conta do Mercado Pago (aleatória, para não tirar do banco a chave CNPJ das doações); credenciais de produção da aplicação em `MP_TOKEN` e `MP_WEBHOOK` do Worker `wako-online` (os segredos `_CARTAO` só se for usar outra aplicação), com os três eventos no modo Produção; liberar `/assinar` e `/mercadopago` na regra da Cloudflare; `assinar` e `mp` no config.js, `aVenda:true` em `plano.js` e a versão do `jogar/sw.js`. Nunca pôr `MP_MODO` nem `MP_EMAIL_TESTE` no Worker oficial.
 
 De tempos em tempos (a mesma rotina da medição) o Worker confere avisos perdidos e cancela o cartão de contas apagadas. Testes: `PGRST=<postgrest> node --test testes/online/assinar.test.mjs`.
