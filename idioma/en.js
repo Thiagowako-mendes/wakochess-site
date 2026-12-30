@@ -161,6 +161,7 @@ textos: {
 'Peão': 'Pawn', 'Cavalo': 'Knight', 'Bispo': 'Bishop', 'Torre': 'Rook', 'Dama': 'Queen', 'Rei': 'King',
 'Você': 'You', 'Computador': 'Computer', 'Adversário': 'Opponent', 'Jogador': 'Player',
 'Xeque-mate!': 'Checkmate!', 'Xeque-mate': 'Checkmate', 'Empate': 'Draw', 'EMPATE': 'DRAW',
+'O gorila despedaça o tigre': 'The gorilla shatters the tiger', 'O tigre despedaça o gorila': 'The tiger shatters the gorilla',
 'BRANCAS VENCEM!': 'WHITE WINS!', 'PRETAS VENCEM!': 'BLACK WINS!',
 'Você venceu o computador.': 'You beat the computer.',
 'O computador venceu desta vez.': 'The computer won this time.',

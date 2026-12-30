@@ -5,11 +5,14 @@ import juiz from'../../cloudflare/online/index.js';import{maisUmMes}from'../../c
 const real=globalThis.fetch,DIA=864e5;let B;const tokens=new Map(),J=(o,s=200)=>new Response(JSON.stringify(o),{status:s});
 const MP={orders:new Map(),pre:new Map(),faturas:[],pagos:new Map(),chaves:[],recusa:false,cai:false,idas:0};
 async function mercado(u,o){
-  MP.idas++;assert.equal(o.headers.Authorization,'Bearer MP-TESTE');const m=o.method,b=o.body&&JSON.parse(o.body),p=u.pathname;
+  MP.idas++;const m=o.method,b=o.body&&JSON.parse(o.body),p=u.pathname;assert.equal(o.headers.Authorization,'Bearer '+(env.MP_TOKEN_CARTAO&&!p.startsWith('/v1/orders')?env.MP_TOKEN_CARTAO:'MP-TESTE'));
   if(m==='POST'){MP.chaves.push(o.headers['X-Idempotency-Key']);if(MP.cai)throw new Error('caiu');if(MP.recusa)return J({message:'recusado'},400)}
   if(p==='/v1/orders'){const x={...b,id:'ORD'+randomUUID().replace(/-/g,'').toUpperCase(),status:'action_required',status_detail:'waiting_transfer'};x.transactions.payments[0].payment_method.qr_code='000201PIX';MP.orders.set(x.id,x);return J(x,201)}
   if(p==='/preapproval'){const x={...b,id:randomUUID().replace(/-/g,''),next_payment_date:new Date(Date.now()+30*DIA).toISOString()};MP.pre.set(x.id,x);return J(x,201)}
   let r;
+  if(m==='POST'&&/\/refunds?$/.test(p)&&MP.semSaldo)return J({message:'saldo'},400);
+  if(r=/^\/v1\/orders\/(.+)\/refund$/.exec(p)){Object.assign(MP.orders.get(r[1]),{status:'refunded'});return J({},201)}
+  if(r=/^\/v1\/payments\/(.+)\/refunds$/.exec(p)){assert.equal(MP.pagos.get(r[1]),'approved');MP.pagos.set(r[1],'refunded');return J({},201)}
   if(r=/^\/v1\/orders\/(.+)/.exec(p))return MP.orders.has(r[1])?J(MP.orders.get(r[1])):J({},404);
   if(r=/^\/preapproval\/(.+)/.exec(p)){const x=MP.pre.get(r[1]);if(!x)return J({},404);if(m==='PUT')Object.assign(x,b);return J(x)}
   if(p==='/authorized_payments/search')return J({results:MP.faturas.filter(f=>u.searchParams.has('preapproval_id')?f.preapproval_id===u.searchParams.get('preapproval_id'):f.payment.id===u.searchParams.get('payment_id'))});
@@ -65,6 +68,21 @@ test('cartão: libera na hora, renova, cancela e guarda até o fim do mês pago'
 });
 test('mensalidade contestada tira o acesso',async()=>{
   const p=pessoa();await p('cartao',{token:T});const pg=cobrar(p.linha(),Date.now());await aviso('payment',pg);assert.ok(+p.ate()>Date.now()+20*DIA);MP.pagos.set(pg,'charged_back');await aviso('payment',pg);assert.equal(p.ate(),'');
+});
+test('desistir em 7 dias: devolve, tira o acesso e devolve a vaga de Primeiro Guardião',async()=>{
+  const vaga=p=>B.sql(`select count(*) from public.fundadores where user_id='${p.id}'`);
+  const p=pessoa();assert.equal((await p('desistir')).erro,'fora_do_prazo');await p('pix');pagarPix(p.linha().externo);assert.deepEqual((await p('estado')).desistir,{valor:9.9});assert.equal(vaga(p),'1');
+  MP.semSaldo=true;assert.equal((await p('desistir')).erro,'devolucao');assert.ok(p.ate(),'sem devolução, continua valendo');MP.semSaldo=false;
+  const r=await p('desistir');assert.equal(r.devolvido,9.9);assert.equal(r.ate,null);assert.equal(p.ate(),'');assert.equal(vaga(p),'0');assert.equal((await p('desistir')).erro,'fora_do_prazo');
+  const c=pessoa();await c('cartao',{token:T});assert.equal((await c('desistir')).erro,'confirmando','a cobrança ainda não caiu');assert.equal(MP.pre.get(c.linha().externo).status,'authorized');
+  const pg=cobrar(c.linha(),Date.now());await aviso('payment',pg);assert.equal(vaga(c),'1');assert.equal((await c('desistir')).devolvido,9.9);assert.equal(MP.pagos.get(pg),'refunded');assert.match(MP.pre.get(c.linha().externo).status,/^cancel/);assert.equal(c.ate(),'');assert.equal(vaga(c),'0');
+  const v=pessoa();await v('pix');pagarPix(v.linha().externo);await v('estado');B.sql(`update public.assinaturas set criada_em=now()-interval '8 days' where user_id='${v.id}'`);assert.equal((await v('estado')).desistir,null);assert.equal((await v('desistir')).erro,'fora_do_prazo');assert.ok(v.ate());
+});
+test('chaves separadas para o cartão nos testes',async()=>{
+  Object.assign(env,{MP_TOKEN_CARTAO:'MP-CARTAO',MP_WEBHOOK_CARTAO:'outro',MP_EMAIL_TESTE_CARTAO:'comprador@testuser.com'});
+  const p=pessoa();await p('cartao',{token:T});assert.equal(MP.pre.get(p.linha().externo).payer_email,'comprador@testuser.com');const pg=cobrar(p.linha(),Date.now());assert.equal(await aviso('payment',pg,{chave:'outro'}),200);assert.ok(+p.ate()>Date.now()+20*DIA);assert.equal(await aviso('payment',pg,{chave:'errado'}),401);
+  const q=pessoa();await q('pix');pagarPix(q.linha().externo);assert.equal(await aviso('order',q.linha().externo),200);assert.ok(q.ate());
+  for(const k of['MP_TOKEN_CARTAO','MP_WEBHOOK_CARTAO','MP_EMAIL_TESTE_CARTAO'])delete env[k];
 });
 test('cartão recusado não libera e há limite de tentativas',async()=>{
   const p=pessoa();MP.recusa=true;for(let i=0;i<6;i++)assert.equal((await p('cartao',{token:T})).erro,'cartao_recusado');assert.equal((await p('cartao',{token:T})).s,429);MP.recusa=false;assert.equal(p.ate(),'');

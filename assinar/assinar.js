@@ -8,7 +8,8 @@ if(CFG.assinar&&C&&C.ativo){
   const oferta=on=>{document.getElementById('asKicker').hidden=document.getElementById('asBrasao').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
   const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());
   const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',desligado:'O pagamento ainda não está ligado. Tente mais tarde.',sem_login:'Entre na sua conta de novo para continuar.',
-    ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',
+    ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',fora_do_prazo:'O prazo de 7 dias para desistir já passou. Você ainda pode cancelar para não ser mais cobrado.',
+    devolucao:'A devolução não passou agora. Escreva para wakochess@gmail.com que nós resolvemos.',
     confirmando:'Ainda estamos confirmando com o Mercado Pago. Espere alguns minutos e abra esta página de novo.',muitas_tentativas:'Foram muitas tentativas hoje. Tente de novo amanhã.',muitos_pedidos:'Foram muitas tentativas. Espere um minuto.',
     cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão ou pague com Pix.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
   const real=v=>'R$ '+v.toFixed(2).replace('.',','),data=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
@@ -36,11 +37,16 @@ if(CFG.assinar&&C&&C.ativo){
     if(e.ate||e.cartao)dispatchEvent(new Event('wako-assinatura'));
     if(e.cartao&&e.cartao.status==='pendente'){limpa(el('h2',{textContent:'Confirmando seu cartão'}),el('p',{textContent:'Isso leva alguns minutos. Pode fechar esta página.'}));espera=setTimeout(abrir,15000);return}
     if(e.cartao)return limpa(el('h2',{textContent:'Sua assinatura está ativa'}),el('p',{textContent:(e.cartao.proxima?'Próxima cobrança em '+data(e.cartao.proxima)+', no cartão: ':'Mensalidade no cartão: ')+real(e.cartao.valor)+'.'}),e.ate?null:el('p',{textContent:'A última cobrança não passou. Confira o cartão com o seu banco.'}),
-      el('div',{className:'as-botoes'},el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),botao('Cancelar assinatura',()=>cancelar(e),'claro')));
+      el('div',{className:'as-botoes'},el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),botao('Cancelar assinatura',()=>cancelar(e),'claro')),desiste(e));
     const falta=e.ate?Math.ceil((Date.parse(e.ate)-Date.now())/864e5):0,topo=e.ate?[el('h2',{textContent:'Sua assinatura está ativa'}),el('p',{textContent:'Está paga até '+data(e.ate)+' e não renova sozinha.'})]:[];
-    if(falta>10)return limpa(...topo,el('p',{textContent:'Quando faltarem 10 dias, você já pode pagar o próximo mês por aqui.'}),el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}));
-    limpa(...topo,...preco(e),el('div',{className:'as-botoes'},CFG.mp&&falta<=3?botao('Assinar com cartão',tenta(()=>cartao(e))):null,botao('Pagar um mês com Pix',tenta(async()=>{const r=await pedir('pix');r.pix?pix(r.pix):tela(r)}),CFG.mp&&falta<=3?'claro':'')));
+    if(falta>10)return limpa(...topo,el('p',{textContent:'Quando faltarem 10 dias, você já pode pagar o próximo mês por aqui.'}),el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),desiste(e));
+    limpa(...topo,...preco(e),el('div',{className:'as-botoes'},CFG.mp&&falta<=3?botao('Assinar com cartão',tenta(()=>cartao(e))):null,botao('Pagar um mês com Pix',tenta(async()=>{const r=await pedir('pix');r.pix?pix(r.pix):tela(r)}),CFG.mp&&falta<=3?'claro':'')),termos(),desiste(e));
   }
+  const termos=()=>el('p',{className:'as-termos'},el('span',{textContent:'Ao pagar, você aceita os '}),el('a',{href:'../termos/index.html',target:'_blank',textContent:'termos de uso'}),el('span',{textContent:'.'}));
+  // direito de desistir: aparece só nos 7 dias depois de assinar
+  const desiste=e=>e.desistir?el('p',{className:'as-termos'},el('button',{type:'button',className:'as-link',textContent:'Desistir e receber '+real(e.desistir.valor)+' de volta',onclick:()=>{
+    limpa(el('h2',{textContent:'Desistir da assinatura?'}),el('p',{textContent:'Devolvemos '+real(e.desistir.valor)+' e a assinatura termina agora. No Pix, o dinheiro volta para a conta que pagou. No cartão, volta na fatura.'}),
+      el('div',{className:'as-botoes'},botao('Desistir e receber de volta',tenta(async()=>{const r=await pedir('desistir');dispatchEvent(new Event('wako-assinatura'));limpa(el('h2',{textContent:'Pedido recebido'}),el('p',{textContent:'A devolução de '+real(r.devolvido)+' foi pedida ao Mercado Pago e a assinatura foi encerrada.'}),botao('Voltar',abrir,'claro'))}),'perigo'),botao('Voltar',()=>tela(e),'claro')))}})):null;
   function cancelar(e){
     limpa(el('h2',{textContent:'Cancelar a assinatura?'}),el('p',{textContent:'O cartão não será mais cobrado. O que já foi pago continua valendo até o fim do mês.'}),
       el('div',{className:'as-botoes'},botao('Cancelar assinatura',tenta(async()=>tela(await pedir('cancelar'))),'perigo'),botao('Voltar',()=>tela(e),'claro')));
@@ -60,7 +66,7 @@ if(CFG.assinar&&C&&C.ativo){
   // o formulário do cartão é do próprio Mercado Pago: daqui só sai um código que serve uma vez
   async function cartao(e){
     await carregar();
-    const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),lugar,el('div',{className:'as-botoes'},botao('Voltar',abrir,'claro')));
+    const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),termos(),lugar,el('div',{className:'as-botoes'},botao('Voltar',abrir,'claro')));
     brick=await new MercadoPago(CFG.mp,{locale:'pt-BR'}).bricks().create('cardPayment','asCartao',{initialization:{amount:e.valor},customization:{paymentMethods:{minInstallments:1,maxInstallments:1,types:{included:['credit_card']}}},
       callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
   }
