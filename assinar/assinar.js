@@ -3,6 +3,7 @@
 {
 const CFG=window.WAKO_ONLINE||{},C=window.WakoConta,cx=document.getElementById('as');
 if(CFG.assinar&&C&&C.ativo){
+  if(CFG.votacao)document.getElementById('asVoto').hidden=false;
   const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());
   const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',desligado:'O pagamento ainda não está ligado. Tente mais tarde.',sem_login:'Entre na sua conta de novo para continuar.',
     ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',

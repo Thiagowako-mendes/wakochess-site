@@ -185,6 +185,8 @@ const provar=(acao,k)=>token().then(t=>buscar('/rest/v1/rpc/'+acao+'_prova',{met
 async function meusCenarios(){const r=await buscar('/rest/v1/rpc/meus_cenarios',{method:'POST',body:'{}'},await token());if(!r.ok)throw new Falha('rede');return r.d}
 // histórico do assinante, guardado na conta (tabela historico)
 async function historico(funcao,corpo){const r=await buscar('/rest/v1/rpc/'+funcao,{method:'POST',body:JSON.stringify(corpo)},await token());if(!r.ok)throw new Falha('rede');return r.d}
+// votação do próximo mundo (votar/): sem mundo só consulta; quem não entrou também pode ver
+async function votacao(rodada,mundo){let t;try{t=ses&&await token()}catch(e){if(e.cod!=='sem_login')throw e}const r=await buscar('/rest/v1/rpc/'+(mundo?'votar':'votacao'),{method:'POST',body:JSON.stringify(mundo?{rodada,mundo}:{})},t);if(!r.ok)throw new Falha(mundo&&!t?'sem_login':'rede');return r.d}
 // número da conta aberta, lido da chave de entrada
 const dono=()=>{try{return JSON.parse(atob(ses.a.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||null}catch(e){return null}};
 // assinante: o servidor diz até quando está pago; sem internet vale o último aviso, até vencer
@@ -196,5 +198,5 @@ async function verAcessos(){
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
 if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
-window.WakoConta={token,meusCenarios,provar,historico,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
+window.WakoConta={token,meusCenarios,provar,historico,votacao,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
 }

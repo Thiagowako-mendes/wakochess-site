@@ -102,6 +102,9 @@ section{padding:88px 0}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
 
+.votar{padding:0 0 88px}.votar .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:18px;align-items:center}
+.votar p{color:var(--mute);margin:14px 0 22px}.votar img{width:100%;height:300px;object-fit:cover;border-radius:18px}
+@media(max-width:900px){.votar .wrap{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.votar .wrap>div{grid-column:1/-1}.votar img{height:150px}}
 .modes{background:var(--deep)}
 .modes .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:40px}
 .modes .grid div{border-top:3px solid var(--sea);padding-top:16px}
@@ -189,6 +192,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
 </section>
 
+<section class="votar" id="votar" hidden><div class="wrap">
+  <div><h2>Aqui, quem assina escolhe o próximo mundo.</h2><p>Gelo, Templo do Dragão, Pântano das Almas: qual deve ganhar vida primeiro?</p><a class="btn" href="votar/index.html">Ver a votação</a></div>
+  <img src="img/board-gelo.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-japao.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-pantano.webp" width="1280" height="720" loading="lazy" alt="">
+</div></section>
+
 <section class="modes" id="modos"><div class="wrap">
   <p class="kicker">Modos de jogo</p>
   <h2>Aprenda, jogue sozinho ou a dois.</h2>
@@ -262,6 +270,7 @@ const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
 $('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+$('votar').hidden=!(window.WAKO_ONLINE||{}).votacao;
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
 }
