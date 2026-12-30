@@ -6,8 +6,9 @@
 --   select public.abrir_votacao(null, now(), 'Qual peça vem primeiro?', '{"torre":{"nome":"Torre","texto":"…","img":"img/x.webp"}, …}');   outro tema
 --   select * from public.placar_da_votacao();   votos de cada mundo, só para o Wako
 --   select public.encerrar_votacao();           fecha antes da hora
--- Calendário (Wako, 30/12/2026): abre na sexta às 19h, fecha na quinta seguinte às 23h e o pódio sai na sexta às 19h. Fecha sozinha.
--- Empate em primeiro lugar: mais um dia, só entre os empatados, e o pódio sai um dia depois.
+-- Calendário (Wako, 30/12/2026): abre na sexta às 19h e fecha na sexta seguinte às 19h em ponto, com o resultado na hora. Fecha sozinha.
+--   update public.votacoes set sem_podio = '0' where fechada_em is null;   mostra o pódio ao vivo até o fim (o normal é esconder no último dia)
+-- Empate em primeiro lugar: mais um dia, só entre os empatados (sábado às 19h).
 create table public.votacoes (
   id integer generated always as identity primary key,
   opcoes text[] not null check (cardinality(opcoes) between 2 and 20),
@@ -17,6 +18,7 @@ create table public.votacoes (
   aberta_em timestamptz not null,
   fecha_em timestamptz not null,              -- até quando dá para votar; o desempate empurra um dia
   resultado_em timestamptz not null,          -- quando o pódio aparece na página
+  sem_podio interval not null default '24 hours', -- no último dia o pódio ao vivo some, até sair o resultado (Wako, 30/12/2026)
   fechada_em timestamptz,
   empatados text[] not null default '{}',     -- empate em primeiro lugar: só estes seguem na disputa
   mais_pedidos text[] not null default '{}'   -- até 3, na ordem; o primeiro é o próximo a ser animado
@@ -42,15 +44,18 @@ grant select, insert, update, delete on public.votacoes, public.votos to service
 create function public.voto_no_desempate(v public.votos, empatados text[]) returns text
 language sql immutable set search_path = '' as $$ select coalesce(v.desempate, case when v.mundo = any (empatados) then v.mundo end) $$;
 
--- Fecha a rodada e guarda os 3 mais pedidos. A ordem sai só dos votos, sem escolha manual (Wako, 30/12/2026):
+-- Os 3 primeiros até agora, só com o nome. A ordem sai só dos votos, sem escolha manual (Wako, 30/12/2026):
 -- primeiro o desempate, se houve, depois os votos da rodada. Se ainda empatar, na frente quem chegou primeiro àquele número.
-create function public.fechar_votacao(qual integer) returns text[]
-language sql set search_path = '' as $$
-  update public.votacoes r set fechada_em = now(), mais_pedidos = array(
-    select o.k from unnest(r.opcoes) o(k)
+create function public.podio_da_votacao(r public.votacoes) returns text[]
+language sql stable set search_path = '' as $$
+  select array(select o.k from unnest(r.opcoes) o(k)
       cross join lateral (select count(*) n, max(v.em) em from public.votos v where v.rodada = r.id and v.mundo = o.k) a
       cross join lateral (select count(*) n, max(coalesce(v.desempate_em, v.em)) em from public.votos v where v.rodada = r.id and public.voto_no_desempate(v, r.empatados) = o.k) d
-    where a.n > 0 order by o.k = any (r.empatados) desc, d.n desc, d.em, a.n desc, a.em, o.k limit 3)
+    where a.n > 0 order by o.k = any (r.empatados) desc, d.n desc, d.em, a.n desc, a.em, o.k limit 3) $$;
+
+create function public.fechar_votacao(qual integer) returns text[]
+language sql set search_path = '' as $$
+  update public.votacoes r set fechada_em = now(), mais_pedidos = public.podio_da_votacao(r)
   where r.id = qual and r.fechada_em is null returning mais_pedidos $$;
 
 -- Acabou o prazo: a primeira visita à página fecha a rodada ou, no empate em primeiro lugar, abre o dia a mais.
@@ -75,7 +80,11 @@ create function public.votacao() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.apurar_votacao();
-  return (select jsonb_build_object('rodada', r.id, 'aberta', r.fechada_em is null and r.aberta_em <= now(), 'desempate', r.empatados <> '{}',
+  return (select jsonb_build_object(
+    'segredo', r.fechada_em is null and now() >= r.fecha_em - r.sem_podio,
+    -- pódio ao vivo (Wako, 30/12/2026): sem votos nem porcentagem, e só com 3 mundos votados, para não mostrar que há poucos votos
+    'parcial', case when r.fechada_em is null and now() >= r.aberta_em and now() < r.fecha_em - r.sem_podio and cardinality(p.k) = 3 then p.k[1:case when r.empatados = '{}' then 3 else cardinality(r.empatados) end] else '{}' end,
+    'rodada', r.id, 'aberta', r.fechada_em is null and r.aberta_em <= now(), 'desempate', r.empatados <> '{}',
     'agora', now(), 'abre_em', r.aberta_em, 'fecha_em', r.fecha_em, 'resultado_em', r.resultado_em,
     'pergunta', r.pergunta, 'fichas', r.fichas,
     'mais_pedidos', case when r.resultado_em <= now() then r.mais_pedidos else '{}' end,
@@ -83,7 +92,7 @@ begin
     'meu', (select case when r.empatados = '{}' then v.mundo else public.voto_no_desempate(v, r.empatados) end
       from public.votos v where v.rodada = r.id and v.user_id = (select auth.uid())),
     'assina', public.tem_assinatura())
-  from public.votacoes r order by r.id desc limit 1);
+  from (select * from public.votacoes order by id desc limit 1) u, public.votacoes r, lateral (select public.podio_da_votacao(r) k) p where r.id = u.id);
 end $$;
 
 -- Um voto por assinante; votar de novo troca o voto. A rodada fica presa até o voto entrar, para não fechar no meio.
@@ -123,10 +132,10 @@ begin
   elsif not coalesce(mundos, todos) <@ todos or cardinality(mundos) <> (select count(distinct k) from unnest(mundos) k) then raise exception 'mundo desconhecido ou repetido'; end if;
   a := coalesce(abre at time zone 'America/Sao_Paulo', date_trunc('day', hoje) + ((12 - extract(isodow from hoje)::int) % 7) * interval '1 day' + interval '19 hours');
   if abre is null and a <= hoje then a := a + interval '7 days'; end if;
-  -- quinta às 23h; se abrir no meio da semana, a rodada tem pelo menos 3 dias
-  f := date_trunc('day', a) + ((11 - extract(isodow from a)::int) % 7) * interval '1 day' + interval '23 hours';
+  -- sexta às 19h; se abrir no meio da semana, a rodada tem pelo menos 3 dias
+  f := date_trunc('day', a) + ((12 - extract(isodow from a)::int) % 7) * interval '1 day' + interval '19 hours';
   if f < a + interval '3 days' then f := f + interval '7 days'; end if;
-  insert into public.votacoes (aberta_em, fecha_em, resultado_em, pergunta, fichas, opcoes) values (a at time zone 'America/Sao_Paulo', f at time zone 'America/Sao_Paulo', (f + interval '20 hours') at time zone 'America/Sao_Paulo', abrir_votacao.pergunta, abrir_votacao.fichas, coalesce(mundos,
+  insert into public.votacoes (aberta_em, fecha_em, resultado_em, pergunta, fichas, opcoes) values (a at time zone 'America/Sao_Paulo', f at time zone 'America/Sao_Paulo', f at time zone 'America/Sao_Paulo', abrir_votacao.pergunta, abrir_votacao.fichas, coalesce(mundos,
     array(select k from unnest(todos) with ordinality t(k, i) where k not in (select mais_pedidos[1] from public.votacoes v where v.fichas is null and mais_pedidos <> '{}') order by i)));
   return 'abre ' || to_char(a, 'DD/MM HH24:MI') || ', fecha ' || to_char(f, 'DD/MM HH24:MI');
 end $$;
@@ -145,8 +154,8 @@ begin
 end $$;
 
 revoke execute on function public.votacao(), public.votar(integer, text), public.placar_da_votacao(integer), public.abrir_votacao(text[], timestamptz, text, jsonb), public.encerrar_votacao(),
-  public.voto_no_desempate(public.votos, text[]), public.fechar_votacao(integer), public.apurar_votacao() from public, anon, authenticated;
+  public.voto_no_desempate(public.votos, text[]), public.podio_da_votacao(public.votacoes), public.fechar_votacao(integer), public.apurar_votacao() from public, anon, authenticated;
 grant execute on function public.votacao() to anon, authenticated;
 grant execute on function public.votar(integer, text) to authenticated;
 grant execute on function public.placar_da_votacao(integer), public.abrir_votacao(text[], timestamptz, text, jsonb), public.encerrar_votacao(),
-  public.voto_no_desempate(public.votos, text[]), public.fechar_votacao(integer), public.apurar_votacao() to service_role;
+  public.voto_no_desempate(public.votos, text[]), public.podio_da_votacao(public.votacoes), public.fechar_votacao(integer), public.apurar_votacao() to service_role;
