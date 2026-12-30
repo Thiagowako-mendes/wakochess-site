@@ -3,7 +3,7 @@
 -- Quem cuida da rodada usa o SQL Editor:
 --   select public.abrir_votacao();            abre com os mundos que ainda não venceram (ou abrir_votacao('{gelo,ceu}'))
 --   select * from public.placar_da_votacao(); votos de cada mundo, só para o Wako
---   select public.encerrar_votacao();         fecha e guarda os 3 mais pedidos (empate no 1º lugar: encerrar_votacao('gelo'))
+--   select public.encerrar_votacao();         fecha e guarda os 3 mais pedidos, direto dos votos
 create table public.votacoes (
   id integer generated always as identity primary key,
   opcoes text[] not null check (cardinality(opcoes) between 2 and 20),
@@ -65,23 +65,20 @@ begin
   return n;
 end $$;
 
--- Empate no primeiro lugar quem decide é o Wako. Nos outros, fica na frente quem chegou primeiro àquele número de votos.
-create function public.encerrar_votacao(escolhido text default null) returns text[]
+-- A ordem sai só dos votos, sem escolha manual (Wako, 30/12/2026). No empate, fica na frente quem chegou primeiro àquele número.
+create function public.encerrar_votacao() returns text[]
 language plpgsql set search_path = '' as $$
-declare r integer; ponta text[]; top text[];
+declare r integer; top text[];
 begin
   select id into r from public.votacoes where fechada_em is null for update;
   if r is null then raise exception 'não há rodada aberta'; end if;
-  select array_agg(mundo order by mundo) into ponta from (select mundo, rank() over (order by count(*) desc) p from public.votos where rodada = r group by mundo) x where p = 1;
-  if ponta is null then raise exception 'ninguém votou ainda'; end if;
-  if escolhido is not null and escolhido <> all (ponta) then raise exception 'só dá para escolher entre os empatados: %', ponta; end if;
-  if cardinality(ponta) > 1 and escolhido is null then raise exception 'empate no primeiro lugar: %', ponta; end if;
-  top := array(select mundo from public.votos where rodada = r group by mundo order by mundo is not distinct from escolhido desc, count(*) desc, max(em), mundo limit 3);
+  top := array(select mundo from public.votos where rodada = r group by mundo order by count(*) desc, max(em), mundo limit 3);
+  if top = '{}' then raise exception 'ninguém votou ainda'; end if;
   update public.votacoes set fechada_em = now(), mais_pedidos = top where id = r;
   return top;
 end $$;
 
-revoke execute on function public.votacao(), public.votar(integer, text), public.placar_da_votacao(integer), public.abrir_votacao(text[]), public.encerrar_votacao(text) from public, anon, authenticated;
+revoke execute on function public.votacao(), public.votar(integer, text), public.placar_da_votacao(integer), public.abrir_votacao(text[]), public.encerrar_votacao() from public, anon, authenticated;
 grant execute on function public.votacao() to anon, authenticated;
 grant execute on function public.votar(integer, text) to authenticated;
-grant execute on function public.placar_da_votacao(integer), public.abrir_votacao(text[]), public.encerrar_votacao(text) to service_role;
+grant execute on function public.placar_da_votacao(integer), public.abrir_votacao(text[]), public.encerrar_votacao() to service_role;

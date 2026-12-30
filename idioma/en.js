@@ -802,7 +802,7 @@ textos: {
 "Não deu para carregar a votação.": "The vote could not be loaded.",
 "Carregando a votação…": "Loading the vote…",
 "Cada assinante tem um voto por rodada. Dá para trocar de mundo enquanto ela estiver aberta.": "Each subscriber gets one vote per round. You can switch worlds while the round is open.",
-"O mundo vencedor é o próximo a ser animado. Os outros voltam na rodada seguinte.": "The winning world is the next one to be animated. The others return in the following round.",
+"O mais votado é o próximo a ser animado. No empate, ganha o mundo que chegou primeiro ao mesmo número de votos. Os outros voltam na rodada seguinte.": "The world with the most votes is the next to be animated. In a tie, the world that reached that number of votes first wins. The others return in the following round.",
 "A votação escolhe qual mundo vem, não quando ele fica pronto. Cada um é liberado assim que a animação termina.": "The vote decides which world comes next, not when it will be ready. Each one is released as soon as its animation is finished.",
 "Só quem assina pode votar, e sua assinatura não está ativa.": "Only subscribers can vote, and your subscription is not active.",
 "Esta rodada acabou de fechar. Seu último voto continua valendo.": "This round has just closed. Your last vote still counts.",

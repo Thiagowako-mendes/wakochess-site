@@ -21,15 +21,14 @@ test('o navegador não lê os votos nem mexe na rodada',()=>{
   const p=pessoa();for(const q of['select * from public.votos','select * from public.votacoes','select * from public.placar_da_votacao()','select public.encerrar_votacao()','select public.abrir_votacao()'])assert.throws(()=>p.como(q),/permission denied/);
   assert.throws(()=>B.sql("set role anon;select public.votar(1,'gelo')"),/permission denied/);
 });
-test('fecha com os 3 mais pedidos; empate no primeiro lugar pede a escolha do Wako',()=>{
+test('fecha com os 3 mais pedidos; no empate, na frente quem chegou primeiro',()=>{
   for(const k of['gelo','gelo','japao','castelo'])pessoa().vota(k); // ceu 2, gelo 2, japao 1, castelo 1
-  assert.throws(()=>B.sql('select public.encerrar_votacao()'),/empate no primeiro lugar: {ceu,gelo}/);assert.throws(()=>B.sql("select public.encerrar_votacao('japao')"),/entre os empatados/);
-  assert.equal(B.sql("select public.encerrar_votacao('gelo')"),'{gelo,ceu,japao}');
-  const p=pessoa(),v=p.ve();assert.equal(v.aberta,false);assert.deepEqual(v.mais_pedidos,['gelo','ceu','japao']);assert.deepEqual(p.vota('ceu'),{erro:'fechada'});
+  assert.equal(B.sql('select public.encerrar_votacao()'),'{ceu,gelo,japao}');
+  const p=pessoa(),v=p.ve();assert.equal(v.aberta,false);assert.deepEqual(v.mais_pedidos,['ceu','gelo','japao']);assert.deepEqual(p.vota('gelo'),{erro:'fechada'});
 });
 test('a rodada seguinte vem sem quem já venceu, e a conta apagada leva o voto',()=>{
-  B.sql('select public.abrir_votacao()');const p=pessoa(),v=p.ve();assert.equal(v.opcoes.length,11);assert.ok(!v.opcoes.includes('gelo'));assert.equal(v.meu,null);
-  assert.throws(()=>B.sql('select public.encerrar_votacao()'),/ninguém votou/);p.vota('ceu');assert.equal(placar(),'ceu|1');B.sql(`delete from auth.users where id='${p.id}'`);assert.equal(placar(),'');
+  B.sql('select public.abrir_votacao()');const p=pessoa(),v=p.ve();assert.equal(v.opcoes.length,11);assert.ok(!v.opcoes.includes('ceu'));assert.equal(v.meu,null);
+  assert.throws(()=>B.sql('select public.encerrar_votacao()'),/ninguém votou/);p.vota('gelo');assert.equal(placar(),'gelo|1');B.sql(`delete from auth.users where id='${p.id}'`);assert.equal(placar(),'');
 });
 test('mundos com os mesmos nomes e textos da página inicial',()=>{
   const ler=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8'),ini=ler('index.html'),v=ler('votar/votar.js'),sql=ler('supabase/migrations/20270101000000_votacao.sql').match(/todos text\[\] := '{(.+?)}'/)[1].split(',');
