@@ -7,3 +7,9 @@
 .as-codigo{width:100%;min-height:84px;margin-top:14px;padding:10px;border:1.5px solid #b9ad97;border-radius:12px;font:14px/1.4 monospace;word-break:break-all;resize:none;background:#fff;color:#14211c}
 #as .wk-erro{margin:14px 0 0!important}
 #as h2{margin-bottom:12px}
+/* computador: o que está incluído de um lado, preço e pagamento do outro */
+@media(min-width:1000px){
+  .assina header,.assina main,.assina footer{max-width:1200px;padding-left:40px;padding-right:40px}.assina header .marca{margin-right:auto}
+  .assina main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:64px;align-items:start}
+  .assina .abre,.assina .as-inclui{grid-column:1}.assina #as{grid-column:2;grid-row:1/3;margin-top:8px}.assina .regras{grid-column:1/-1;max-width:760px}
+}
