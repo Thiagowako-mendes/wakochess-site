@@ -20,7 +20,7 @@ if(CFG.assinar&&C&&C.ativo){
   let espera=0,brick=null,vez=0;
   const limpa=(...f)=>{clearTimeout(espera);if(brick){try{brick.unmount()}catch(e){}brick=null}mostra();cx.replaceChildren(...f.filter(Boolean),erro)};
   const tenta=f=>async e=>{const b=e&&e.currentTarget;mostra();if(b)b.disabled=true;try{await f()}catch(x){mostra(typeof x==='string'?x:'falha')}finally{if(b)b.disabled=false}};
-  const preco=p=>[el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Preço de Fundador, para os 200 primeiros assinantes. Você fica com ele nas próximas mensalidades. O preço normal é '+real(p.normal)+'.'}):null];
+  const preco=p=>[el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Preço de Primeiro Guardião, para os 200 primeiros assinantes. Você fica com ele nas próximas mensalidades. O preço normal é '+real(p.normal)+'.'}):null];
 
   async function abrir(){
     const n=++vez;

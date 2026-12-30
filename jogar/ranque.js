@@ -102,8 +102,8 @@ addEventListener('wako-conta',()=>{pegar();if(!C.perfil){bilhete=null;jogo=null;
 
 /* ---------- conta no topo e atalho do ranking no painel ---------- */
 let atalho;document.querySelector('header').append(C.botaoTopo());
-$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Ranking de vitórias'}),atalho=el('span'))));
-const cutuca=()=>{const q=C.perfil&&C.posicoes&&C.posicoes.online,s=q&&q.semana;atalho.textContent=C.T(R.naLista(s)?'Você está em '+s.posicao+'º. '+R.falta(s):'Veja quem mais vence nesta semana')};
+$('diaIr').after(el('a',{className:'aprende',id:'rkIr',href:'../ranking/index.html'},Object.assign(document.createElement('span'),{className:'rk-ic',innerHTML:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21V9h6v12M3 21v-7h6M15 21v-9h6v9M2 21h20M12 3v3"/></svg>'}),el('span',{},el('b',{textContent:'Salão dos Campeões'}),atalho=el('span'))));
+const cutuca=()=>{const q=C.perfil&&C.posicoes&&C.posicoes.online,s=q&&q.semana;atalho.textContent=C.T(R.naLista(s)?'Você está em '+s.posicao+'º. '+R.falta(s):'Ranking: veja quem mais vence na semana')};
 addEventListener('wako-conta',cutuca);cutuca();
 pegar();
 }
