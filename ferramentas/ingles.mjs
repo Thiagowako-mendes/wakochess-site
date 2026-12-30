@@ -26,7 +26,7 @@ function pagina(origem, destino, ajustes = h => h) {
   }).join('');
   h = h.replace(/\b(src|href)="(?!https?:|#|mailto:|data:|")([^"]+)"/g, (a, k, u) => k + '="../' + u + '"');
   // quem vem da página em inglês continua em inglês no jogo
-  h = h.replace(/href="((?:\.\.\/)+(?:jogar|aprender|votar)\/index\.html)(\?[^"]*)?"/g, (a, u, q) => 'href="' + u + (q ? q + '&amp;' : '?') + 'lang=en"');
+  h = h.replace(/href="((?:\.\.\/)+(?:jogar|aprender|votar|oficina)\/index\.html)(\?[^"]*)?"/g, (a, u, q) => 'href="' + u + (q ? q + '&amp;' : '?') + 'lang=en"');
   h = h.replace('<html lang="pt-BR"', '<html lang="en"').replace(' data-en="en/"', '').replace('content="pt_BR"', 'content="en_US"');
   mkdirSync(destino.replace(/[^/]*$/, ''), { recursive: true });
   writeFileSync(destino, h.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- Feita por ferramentas/ingles.mjs a partir de ' + origem + '. Não editar aqui. -->'));

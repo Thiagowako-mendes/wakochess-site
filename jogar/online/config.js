@@ -7,6 +7,7 @@ window.WAKO_ONLINE={url:'https://qjcjbxnomsjvqklnieln.supabase.co',chave:'sb_pub
 // assinar: endereço da cobrança da assinatura; mp: chave pública do Mercado Pago (Public Key), que só serve para o formulário do cartão.
 // Sem "assinar", o botão da página inicial continua "em breve". Sem "mp", só aparece o Pix.
 // votacao: true mostra a votação do próximo mundo (votar/) e a chamada na página inicial. Ligar só com uma rodada aberta no banco e a assinatura funcionando.
+// oficina: true mostra a Oficina dos Mundos (oficina/), onde quem assina envia ideias de mundos e peças.
 // Site de testes e prévias dos PRs: servidor separado, para nunca tocar nas partidas e contas de verdade.
 // O login do Google só aceita endereços cadastrados: por isso as contas ligam em teste.wakochess.com.br e não nas prévias.
-if(/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$/.test(location.hostname)){const conta=location.hostname==='teste.wakochess.com.br';window.WAKO_ONLINE={url:'https://ctletoercabiiebbgclh.supabase.co',chave:'sb_publishable_Mw4vB7w0sXlXxxD4J72iaQ_MVtEJcen',juiz:'https://online-teste.wakochess.com.br',conta,google:conta?window.WAKO_ONLINE.google:'',email:false,assinar:conta?'https://online-teste.wakochess.com.br/assinar':'',mp:'',votacao:conta}}
+if(/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$/.test(location.hostname)){const conta=location.hostname==='teste.wakochess.com.br';window.WAKO_ONLINE={url:'https://ctletoercabiiebbgclh.supabase.co',chave:'sb_publishable_Mw4vB7w0sXlXxxD4J72iaQ_MVtEJcen',juiz:'https://online-teste.wakochess.com.br',conta,google:conta?window.WAKO_ONLINE.google:'',email:false,assinar:conta?'https://online-teste.wakochess.com.br/assinar':'',mp:'',votacao:conta,oficina:conta}}
