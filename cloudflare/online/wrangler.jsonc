@@ -11,6 +11,9 @@
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 200, "period": 60 } }],
   // totais de uso, sem dado de ninguém (LEIA-ME.md, "Medição do uso")
   "analytics_engine_datasets": [{ "binding": "USO", "dataset": "uso_jogo" }],
+  // confere as partidas contra o computador (index.js, Conferente). Já publicado, não apagar a classe sem uma migration "deleted_classes"
+  "durable_objects": { "bindings": [{ "name": "CONFERENTE", "class_name": "Conferente" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conferente"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
 }
