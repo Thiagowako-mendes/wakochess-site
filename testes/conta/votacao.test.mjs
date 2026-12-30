@@ -9,26 +9,48 @@ function pessoa(assina=true){
 const placar=()=>B.sql('select mundo,votos from public.placar_da_votacao() where votos>0');
 test('sem rodada não há votação',()=>assert.equal(pessoa().ve(),null));
 test('um voto por assinante, dá para trocar, e nenhuma contagem sai para o navegador',()=>{
-  B.sql('select public.abrir_votacao()');const a=pessoa(),b=pessoa(),c=pessoa(false);
+  B.sql('select public.abrir_votacao(null,now())');const a=pessoa(),b=pessoa(),c=pessoa(false);
   assert.equal(a.ve().opcoes.length,12);assert.equal(a.ve().meu,null);
   assert.equal(a.vota('gelo').meu,'gelo');assert.equal(a.vota('ceu').meu,'ceu');assert.equal(b.vota('ceu').meu,'ceu');assert.equal(placar(),'ceu|2');
   assert.deepEqual(c.vota('gelo'),{erro:'nao_assina'});assert.equal(c.ve().assina,false);assert.deepEqual(a.vota('agua'),{erro:'mundo'});assert.deepEqual(a.vota('gelo',99),{erro:'fechada'});
-  assert.deepEqual(Object.keys(a.ve()).sort(),['aberta','assina','mais_pedidos','meu','opcoes','rodada']);assert.deepEqual(a.ve().mais_pedidos,[],'nada antes de fechar');
+  assert.deepEqual(Object.keys(a.ve()).sort(),['aberta','abre_em','agora','assina','desempate','fecha_em','fichas','mais_pedidos','meu','opcoes','pergunta','resultado_em','rodada']);assert.deepEqual(a.ve().mais_pedidos,[],'nada antes de fechar');
   const anon=JSON.parse(B.sql('set role anon;select public.votacao()'));assert.equal(anon.meu,null);assert.equal(anon.assina,false);
-  assert.throws(()=>B.sql('select public.abrir_votacao()'),/já existe/);
+  assert.throws(()=>B.sql('select public.abrir_votacao(null,now())'),/já existe/);
 });
 test('o navegador não lê os votos nem mexe na rodada',()=>{
-  const p=pessoa();for(const q of['select * from public.votos','select * from public.votacoes','select * from public.placar_da_votacao()','select public.encerrar_votacao()','select public.abrir_votacao()'])assert.throws(()=>p.como(q),/permission denied/);
+  const p=pessoa();for(const q of['select * from public.votos','select * from public.votacoes','select * from public.placar_da_votacao()','select public.encerrar_votacao()','select public.abrir_votacao()','select public.fechar_votacao(1)','select public.apurar_votacao()'])assert.throws(()=>p.como(q),/permission denied/);
   assert.throws(()=>B.sql("set role anon;select public.votar(1,'gelo')"),/permission denied/);
 });
-test('fecha com os 3 mais pedidos; no empate, na frente quem chegou primeiro',()=>{
-  for(const k of['gelo','gelo','japao','castelo'])pessoa().vota(k); // ceu 2, gelo 2, japao 1, castelo 1
-  assert.equal(B.sql('select public.encerrar_votacao()'),'{ceu,gelo,japao}');
-  const p=pessoa(),v=p.ve();assert.equal(v.aberta,false);assert.deepEqual(v.mais_pedidos,['ceu','gelo','japao']);assert.deepEqual(p.vota('gelo'),{erro:'fechada'});
+test('empate em primeiro lugar: mais um dia, só entre os empatados, e a rodada fecha sozinha',()=>{
+  const g=pessoa(),j=pessoa();g.vota('gelo');pessoa().vota('gelo');j.vota('japao');pessoa().vota('castelo'); // ceu 2, gelo 2, japao 1, castelo 1
+  assert.equal(B.sql('select public.encerrar_votacao()'),'empate, mais um dia entre: ceu, gelo');
+  const v=j.ve();assert.equal(v.aberta,true);assert.deepEqual(v.opcoes,['ceu','gelo']);assert.equal(v.meu,null,'o mundo dela saiu da disputa');assert.ok(Math.abs(Date.parse(v.fecha_em)-Date.now()-864e5)<6e4);assert.equal(g.ve().meu,'gelo','quem votou em um empatado já conta');
+  assert.deepEqual(j.vota('japao'),{erro:'mundo'});assert.equal(g.vota('ceu').meu,'ceu');assert.equal(g.vota('gelo').meu,'gelo');assert.equal(j.vota('ceu').meu,'ceu');assert.equal(j.vota('gelo').meu,'gelo');
+  assert.equal(B.sql('select * from public.placar_da_votacao() where votos>0'),'gelo|2|3\nceu|2|2\ncastelo|1|\njapao|1|');
+  B.sql("update public.votacoes set fecha_em=now()-interval '1 minute',resultado_em=now() where fechada_em is null");assert.deepEqual(g.vota('ceu'),{erro:'fechada'});
+  const f=JSON.parse(B.sql('set role anon;select public.votacao()'));assert.equal(f.aberta,false,'a primeira visita fecha');assert.deepEqual(f.mais_pedidos,['gelo','ceu','japao'],'o 3º lugar vem dos votos da rodada');assert.deepEqual(j.vota('gelo'),{erro:'fechada'});
+});
+test('continuou empatado depois do dia a mais: na frente quem chegou primeiro',()=>{
+  B.sql('select public.abrir_votacao(null,now())');for(const k of['ceu','castelo','ceu','castelo'])pessoa().vota(k);
+  B.sql('select public.encerrar_votacao()');for(const k of['castelo','ceu'])pessoa().vota(k); // 3 a 3, castelo chegou antes
+  B.sql("update public.votacoes set fecha_em=now(),resultado_em=now() where fechada_em is null");assert.deepEqual(pessoa().ve().mais_pedidos,['castelo','ceu']);
+});
+test('sem empate, fecha na hora',()=>{
+  B.sql('select public.abrir_votacao(null,now())');for(const k of['ceu','ceu','japao'])pessoa().vota(k);assert.equal(B.sql('select public.encerrar_votacao()'),'fechada: ceu, japao');
+});
+test('calendário: sexta 19h, quinta 23h, pódio na sexta 19h, tudo sozinho',()=>{
+  B.sql('select public.abrir_votacao()');const p=pessoa(),v=p.ve(),h=c=>B.sql(`select to_char(${c} at time zone 'America/Sao_Paulo','ID HH24:MI') from public.votacoes where fechada_em is null`);
+  assert.deepEqual([h('aberta_em'),h('fecha_em'),h('resultado_em')],['5 19:00','4 23:00','5 19:00']);assert.equal((Date.parse(v.fecha_em)-Date.parse(v.abre_em))/36e5,148);
+  assert.equal(v.aberta,false);assert.deepEqual(p.vota('ceu'),{erro:'fechada'},'ainda não abriu');
+  const anda=t=>B.sql(`update public.votacoes set aberta_em=aberta_em-interval '${t}',fecha_em=fecha_em-interval '${t}',resultado_em=resultado_em-interval '${t}' where id=(select max(id) from public.votacoes)`);
+  const falta=c=>Math.ceil((Date.parse(p.ve()[c])-Date.now())/1000)+1+' seconds';
+  anda(falta('abre_em'));assert.equal(p.vota('japao').meu,'japao');anda(falta('fecha_em'));
+  const f=p.ve();assert.equal(f.aberta,false);assert.deepEqual(f.mais_pedidos,[],'o pódio só sai na hora marcada');assert.deepEqual(p.vota('gelo'),{erro:'fechada'});
+  anda(falta('resultado_em'));assert.deepEqual(p.ve().mais_pedidos,['japao']);
 });
 test('a rodada seguinte vem sem quem já venceu, e a conta apagada leva o voto',()=>{
-  B.sql('select public.abrir_votacao()');const p=pessoa(),v=p.ve();assert.equal(v.opcoes.length,11);assert.ok(!v.opcoes.includes('ceu'));assert.equal(v.meu,null);
-  assert.throws(()=>B.sql('select public.encerrar_votacao()'),/ninguém votou/);p.vota('gelo');assert.equal(placar(),'gelo|1');B.sql(`delete from auth.users where id='${p.id}'`);assert.equal(placar(),'');
+  B.sql('select public.abrir_votacao(null,now())');const p=pessoa(),v=p.ve();assert.equal(v.opcoes.length,8);for(const k of['gelo','castelo','ceu','japao'])assert.ok(!v.opcoes.includes(k));assert.equal(v.meu,null);
+  assert.throws(()=>B.sql('select public.encerrar_votacao()'),/ninguém votou/);p.vota('deserto');assert.equal(placar(),'deserto|1');B.sql(`delete from auth.users where id='${p.id}'`);assert.equal(placar(),'');
 });
 test('mundos com os mesmos nomes e textos da página inicial',()=>{
   const ler=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8'),ini=ler('index.html'),v=ler('votar/votar.js'),sql=ler('supabase/migrations/20270101000000_votacao.sql').match(/todos text\[\] := '{(.+?)}'/)[1].split(',');

@@ -16,18 +16,25 @@ async function tela(id,{w=1280,h=860,...op}={}){
     const t=B.sql(`${quem?`set request.uid='${quem}';set role authenticated`:'set role anon'};select public.${f}(${f==='votar'?`${+d.rodada},'${d.mundo}'`:''})`);respostas.push(t);await r.fulfill({contentType:'application/json',body:t||'null'})});
   const foto=async n=>process.env.FOTOS&&p.screenshot({path:path.join(process.env.FOTOS,n+'.png'),fullPage:w>600||/podio|site/.test(n)});
   const abrir=async(u='votar/index.html')=>{await p.goto(U+u);await p.waitForTimeout(600);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem para o lado')};
-  return{p,foto,abrir,h:()=>p.locator('#vt h2').first().innerText(),t:()=>p.locator('#vt').innerText()};
+  return{p,foto,abrir,h:()=>p.locator('.vt-txt h2').innerText(),t:()=>p.locator('#vt').innerText()};
 }
 const votos=()=>B.sql('select mundo,votos from public.placar_da_votacao() where votos>0');
 try{
   const eu=pessoa(),a=await tela(eu);await a.abrir();assert.match(await a.t(),/ainda não abriu/);
-  B.sql('select public.abrir_votacao()');await a.abrir();assert.equal(await a.p.locator('.vt-mundos button').count(),12);await a.foto('pc-votar');
+  // cronômetro: antes de abrir, aberta (relógio do aparelho errado não engana), últimas 24 horas, encerrada e pódio na hora, sem recarregar
+  B.sql('select public.abrir_votacao()');const k=await tela(pessoa(),{w:390,h:844});await k.p.addInitScript(()=>{const D=Date.now;Date.now=()=>D()-72e5});await k.abrir();assert.match(await k.t(),/A Sexta dos Mundos começa em/);
+  const poe=(a,f,r)=>B.sql(`update public.votacoes set aberta_em=now()+interval '${a}',fecha_em=now()+interval '${f}',resultado_em=now()+interval '${r}'`),nums=()=>k.p.locator('.vt-nums').innerText().then(t=>t.match(/\d+/g).map(Number));
+  poe('-1 day','3 days 2 hours 10 seconds','4 days');await k.abrir();assert.match(await k.t(),/A votação fecha em/);assert.deepEqual((await nums()).slice(0,3),[3,2,0]);assert.equal(await k.p.locator('.vt-reta').count(),0);const s1=await nums();await k.p.waitForTimeout(2100);assert.ok((await nums())[3]<s1[3],'anda');await k.foto('cel-crono');
+  poe('-1 day','23 hours','2 days');await k.abrir();assert.equal(await k.p.locator('.vt-reta').count(),1);assert.equal((await nums()).length,3,'sem os dias');await k.foto('cel-crono-fim');
+  await k.p.click('.vt-mundos [data-k=ceu]');await k.p.waitForTimeout(750);await k.p.click('.vt-acao');await k.p.getByText('Você votou no Céu').waitFor();
+  poe('-1 day','2 seconds','9 seconds');await k.abrir();await k.p.getByText('Votação encerrada').waitFor({timeout:9000});assert.match(await k.t(),/O pódio sai em/);await k.foto('cel-encerrada');await k.p.getByText('O próximo a ganhar vida').waitFor({timeout:15000});B.sql('truncate public.votacoes restart identity cascade');
+  B.sql('select public.abrir_votacao(null,now())');await a.abrir();assert.equal(await a.p.locator('.vt-mundos button').count(),12);await a.foto('pc-votar');
   // passa sozinho, a cada 4 segundos, e a grade acompanha
   const x=await a.h();await a.p.waitForTimeout(4100);const y=await a.h();assert.notEqual(x,y);assert.equal(await a.p.locator('.vt-mundos [aria-pressed=true]').innerText(),y);await a.p.waitForTimeout(700);assert.equal(await a.p.locator('.vt-fotos img').count(),1);
   // com o mouse no botão, espera; fora, volta a andar; tocou em um mundo, para de vez
   await a.p.hover('.vt-acao');const z=await a.h();await a.p.waitForTimeout(4600);assert.equal(await a.h(),z,'esperou o mouse');await a.p.mouse.move(5,5);await a.p.waitForTimeout(4200);assert.notEqual(await a.h(),z);
   await a.p.click('.vt-mundos [data-k=gelo]');await a.p.waitForTimeout(4600);assert.equal(await a.h(),'Gelo');
-  await a.p.click('[aria-label="Próximo mundo"]');assert.notEqual(await a.h(),'Gelo');await a.p.click('[aria-label="Mundo anterior"]');assert.equal(await a.h(),'Gelo');
+  await a.p.click('[aria-label="Próximo"]');assert.notEqual(await a.h(),'Gelo');await a.p.click('[aria-label="Anterior"]');assert.equal(await a.h(),'Gelo');
   // sem internet não perde a escolha; depois vota
   semRede=true;await a.p.click('.vt-acao');await a.p.waitForTimeout(300);assert.match(await a.t(),/Sem conexão/);semRede=false;assert.equal(await a.h(),'Gelo');
   await a.p.getByText('Votar no Gelo').click();await a.p.getByText('Você votou no Gelo').waitFor();assert.equal(votos(),'gelo|1');await a.foto('pc-votou');
@@ -47,10 +54,22 @@ try{
   // página inicial e inglês
   await v.abrir('index.html');assert.ok(await v.p.locator('#votar').isVisible());await v.p.locator('#votar').scrollIntoViewIfNeeded();await v.p.waitForTimeout(500);if(process.env.FOTOS)await v.p.locator('#votar').screenshot({path:process.env.FOTOS+'/site-chamada.png'});
   // fecha: pódio, sem números de voto
-  for(const k of['gelo','gelo','japao','japao','fortaleza']){const id=pessoa();B.sql(`set request.uid='${id}';set role authenticated;select public.votar(1,'${k}')`)}
-  assert.equal(B.sql('select public.encerrar_votacao()'),'{gelo,japao,fortaleza}');
+  for(const k of['gelo','japao','japao','fortaleza']){const id=pessoa();B.sql(`set request.uid='${id}';set role authenticated;select public.votar(1,'${k}')`)}
+  // empate em primeiro: mais um dia, só entre os dois
+  assert.match(B.sql('select public.encerrar_votacao()'),/empate/);await a.abrir();assert.match(await a.t(),/Você votou no Gelo[\s\S]*valendo no desempate[\s\S]*O desempate fecha em[\s\S]*\d\d\/\d\d, às \d\d:\d\d, no seu/);await a.foto('pc-desempate-votou');
+  const d=await tela(pessoa());await d.abrir();assert.match(await d.t(),/Deu empate/);assert.equal(await d.p.locator('.vt-mundos button').count(),2);await d.foto('pc-desempate');
+  const di=await tela(null,{locale:'en-US',w:390,h:844});await di.p.addInitScript(()=>{window.WAKO_FALTAM=new Set()});await di.abrir();assert.match(await di.t(),/It's a tie[\s\S]*closes in[\s\S]*\d\d\/\d\d at/);assert.deepEqual(await di.p.evaluate(()=>[...WAKO_FALTAM].filter(t=>/empat|voto/i.test(t))),[]);await di.foto('cel-desempate-en');
+  await d.p.click('.vt-mundos [data-k=gelo]');await d.p.waitForTimeout(750);await d.p.click('.vt-acao');await d.p.getByText('Você votou no Gelo').waitFor();
+  B.sql("update public.votacoes set fecha_em=now(),resultado_em=now() where fechada_em is null");
   await c.p.click('.vt-mundos [data-k=ceu]');await c.p.waitForTimeout(750);await c.p.click('.vt-acao');await c.p.getByText('acabou de fechar').waitFor();
   await a.abrir();assert.match(await a.t(),/O próximo a ganhar vida/);assert.equal(await a.p.locator('.vt-podio li').count(),3);await a.foto('pc-podio');await a2.abrir();await a2.foto('cel-podio');
-  const en=await tela(null,{locale:'en-US'});await en.p.addInitScript(()=>{window.WAKO_FALTAM=new Set()});await en.abrir();assert.match(await en.t(),/Ice is the next world/);B.sql('select public.abrir_votacao()');await en.abrir();await en.p.click('.vt-mundos [data-k=ceu]');assert.match(await en.t(),/Sky[\s\S]*Subscribe to vote/);assert.deepEqual(await en.p.evaluate(()=>[...WAKO_FALTAM].filter(t=>!/^(Wako|Chess|PT|EN|English|Português|Idioma \/ Language)$/.test(t))),[]);await en.foto('pc-en');
+  const en=await tela(null,{locale:'en-US'});await en.p.addInitScript(()=>{window.WAKO_FALTAM=new Set()});await en.abrir();assert.match(await en.t(),/Ice is the next world/);assert.match(await en.p.title(),/Battle of the Worlds/);B.sql('select public.abrir_votacao(null,now())');await en.abrir();await en.p.click('.vt-mundos [data-k=ceu]');assert.match(await en.t(),/Sky[\s\S]*Subscribe to vote/);assert.deepEqual(await en.p.evaluate(()=>[...WAKO_FALTAM].filter(t=>!/^(Wako|Chess|PT|EN|English|Português|Idioma \/ Language)$/.test(t))),[]);await en.foto('pc-en');
+  // outro tema: pergunta, textos e imagens vêm da rodada
+  B.sql(`update public.votacoes set fecha_em=now(),resultado_em=now() where fechada_em is null;select public.apurar_votacao();select public.abrir_votacao(null,now(),'Qual peça especial vem primeiro?','{"torre":{"nome":"Torre de Gelo","sub":"Peça especial","texto":"Fria.","img":"img/board-gelo.webp"},"dama":{"nome":"Dama do Céu","texto":"Alta.","img":"img/board-ceu.webp"}}')`);
+  const o=await tela(pessoa());await o.abrir();assert.match(await o.t(),/Qual peça especial vem primeiro\?/);assert.equal(await o.p.locator('.vt-mundos button').count(),2);assert.ok(await o.p.evaluate(()=>[...document.querySelectorAll('#vt img')].every(i=>i.naturalWidth)));await o.p.click('.vt-mundos [data-k=torre]');await o.p.waitForTimeout(750);await o.foto('pc-outro-tema');assert.doesNotMatch(await o.t(),/mundo/i);await o.p.click('.vt-acao');await o.p.getByText('Seu voto: Torre de Gelo').waitFor();
+  B.sql('select public.encerrar_votacao()');await o.abrir();assert.match(await o.t(),/Os mais votados[\s\S]*Torre de Gelo/);
+  // exemplo do site de testes: do último segundo ao pódio, sem tocar no banco
+  const ex=await tela(null,{w:390,h:844}),antes=respostas.length;await ex.abrir('votar/?ver=final');assert.match(await ex.t(),/A votação fecha em/);await ex.foto('cel-ex');await ex.p.getByText('Votação encerrada').waitFor({timeout:22000});await ex.p.getByText('O próximo a ganhar vida').waitFor({timeout:18000});
+  await ex.abrir('votar/?ver=empate');assert.match(await ex.t(),/Deu empate/);await ex.abrir('votar/?ver=podio');assert.equal(await ex.p.locator('.vt-podio li').count(),3);await ex.foto('cel-ex-podio');assert.equal(respostas.length,antes);
   assert.ok(respostas.every(t=>!/votos|total|count/.test(t)),'nenhuma contagem sai do servidor');assert.deepEqual(erros,[]);console.log('ok: votação no navegador');
 }finally{await b.close();srv.close();B.fechar()}
