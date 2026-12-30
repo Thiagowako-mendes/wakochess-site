@@ -33,3 +33,17 @@ export function bancoRest(rest,apagarUsuario){
     apagar:apagarUsuario
   };
 }
+// Login: o próprio Supabase confere e diz quem é. apagar() remove a conta e tudo o que é dela.
+export function loginRest(url,chave){
+  const H={apikey:chave,'Content-Type':'application/json'};
+  if(chave.startsWith('eyJ'))H.Authorization='Bearer '+chave; // só as chaves antigas são JWT
+  return{
+    async apagar(id){const r=await fetch(url+'/auth/v1/admin/users/'+id,{method:'DELETE',headers:H});if(!r.ok)throw new Error('apagar '+r.status);await r.body?.cancel()},
+    async usuario(req){
+      const a=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(a))return null;
+      const r=await fetch(url+'/auth/v1/user',{headers:{apikey:chave,Authorization:a}});
+      if(!r.ok){await r.body?.cancel();if(r.status>=500||r.status===429)throw new Error('login '+r.status);return null}
+      const u=await r.json();return u.id?{id:u.id}:null;
+    }
+  };
+}

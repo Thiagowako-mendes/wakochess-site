@@ -1,5 +1,5 @@
 // Conta do Wako Chess: entrar (Google ou código por e-mail), perfil com apelido e personagem, e conversa com o servidor.
-// Usado na página inicial, no jogo e em ranking/. O servidor é a função supabase/functions/conta.
+// Usado na página inicial, no jogo e em ranking/. O servidor é o juiz na Cloudflare (cloudflare/online); sem "juiz" em config.js, a função supabase/functions/conta.
 // Fica desligado até jogar/online/config.js ter conta:true. Para testar antes: abrir o site com ?conta=teste (?conta=nao desliga).
 {
 const CFG=window.WAKO_ONLINE||{},RAIZ=new URL('..',document.currentScript.src).href;
@@ -31,7 +31,7 @@ const mudou=()=>dispatchEvent(new Event('wako-conta'));
 class Falha extends Error{constructor(c){super(c);this.cod=c}}
 async function buscar(cam,op={},token){
   const corta=new AbortController(),t=setTimeout(()=>corta.abort(),12000);
-  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
+  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:{...(/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave}),...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
   catch(e){throw new Falha('rede')}finally{clearTimeout(t)}
 }
 const auth=(cam,b)=>buscar('/auth/v1/'+cam,{method:'POST',body:JSON.stringify(b)});
@@ -47,11 +47,11 @@ function renovar(velho){return renovando=renovando||trava(async()=>{
 }).finally(()=>renovando=null)}
 async function pedir(acao,d,aberto){
   if(!ses&&!aberto)throw new Falha('sem_login');
-  const vai=()=>buscar(aberto&&CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
+  const vai=()=>buscar(CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
   if(!aberto&&ses.ate<Date.now()+30000)await renovar(ses.a);
   let r=await vai();
   if(r.status===401&&!aberto){await renovar(ses.a);r=await vai();if(r.status===401){esquecer();throw new Falha('sem_login')}}
-  if(!r.ok)throw new Falha(!r.d.erro||r.d.erro==='falha'?'rede':r.d.erro);
+  if(!r.ok)throw new Falha(!r.d.erro||r.d.erro==='falha'||r.d.erro==='muitos_pedidos'?'rede':r.d.erro);
   if(!aberto){if('perfil'in r.d){perfil=r.d.perfil;por(PK,perfil&&JSON.stringify(perfil))}if(r.d.posicoes)posicoes=r.d.posicoes}
   return r.d;
 }

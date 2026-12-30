@@ -12,7 +12,7 @@ export const TROCA_APELIDO=7*864e5;
 const perfil=c=>c&&{apelido:c.apelido,avatar:c.avatar,desde:c.criada_em,apelidoLivreEm:Date.parse(c.apelido_em)+TROCA_APELIDO};
 const chaveHash=d=>{if(!UUID.test(d.chave||''))throw new Erro('pedido_invalido');return hash(d.chave)};
 
-export async function atender(req,{banco,usuario,relogio=Date.now}){
+export async function atender(req,{banco,usuario,relogio=Date.now,conferir=conferirAI}){
   if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
   if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
   try{
@@ -50,7 +50,7 @@ export async function atender(req,{banco,usuario,relogio=Date.now}){
       let r={conta:false,motivo:null};
       if(g.fim_em)r=await banco.registrar(g.id,g.resultado,g.lances,null,false);
       else{
-        const lances=d.lances.split(' '),v=conferirAI({lances,nivel:g.nivel,cor:g.cor,semente:g.semente});
+        const lances=d.lances.split(' '),v=await conferir({lances,nivel:g.nivel,cor:g.cor,semente:g.semente});
         if(!v)throw new Erro('partida_invalida');
         const m=v.res!=='v'?null:v.motivo||(d.ajuda?'ajuda':relogio()-Date.parse(g.comecou_em)<TEMPO_MINIMO?'rapida':null);
         r=await banco.registrar(g.id,v.res,d.lances,m,g.nivel===3);
