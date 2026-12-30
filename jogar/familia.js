@@ -42,6 +42,6 @@ async function baixar(b){
 }
 if('serviceWorker' in navigator&&'caches' in window&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude/.test(location.hostname)){
   for(const id of['modeSeg','thSeg'])document.getElementById(id).addEventListener('click',()=>ver().catch(()=>{}));
-  ver().catch(()=>{});
+  X.verDownload=()=>ver().catch(()=>{});X.verDownload(); // o jogo chama ao trocar de cenário sozinho
 }
 }

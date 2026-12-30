@@ -1034,7 +1034,7 @@ cv.addEventListener('pointercancel',()=>{if(drag){const o=P[drag.s];if(o){const 
 /* ---------- controls ---------- */
 function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.classList.contains('lock'))return;S[k]=conv(b.dataset.v);save();after?after():update()})}
 seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
-async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update();if(X.analise)X.analise.cenario()}
+async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update();if(X.analise)X.analise.cenario();if(X.verDownload)X.verDownload()}
 seg('thSeg','board',String,trocarCenario);
 $('newG').onclick=newGame;$('again').onclick=()=>{if(S.mode==='online')ON.revanche();else newGame()};$('look').onclick=()=>{$('endOv').hidden=true};
 $('undo').onclick=undo;
