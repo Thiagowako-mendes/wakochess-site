@@ -20,7 +20,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Official page of Wako Chess, a chess game with official rules played on twelve illustrated, living boards, such as sunken ruins, a colosseum, a forest and a lava forge. Shows the boards, the battle that plays on every capture, the game modes and the button to play in the browser, on a computer or phone.">
+<meta name="claude:search" content="Official page of Wako Chess, a chess game with official rules played on fifteen illustrated, living boards, such as sunken ruins, a colosseum, a forest and a lava forge. Shows the boards, the battle that plays on every capture, the game modes and the button to play in the browser, on a computer or phone.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="../brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
@@ -76,8 +76,10 @@ section{padding:88px 0}
 .clash .kicker{color:#5b1406}.clash .intro{color:#3d1206}
 .clash .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:40px}
 .clash figure{margin:0}
-.clash figure img{border-radius:16px;aspect-ratio:16/9;object-fit:cover;width:100%;box-shadow:0 24px 50px #5b140655}
+.clash figure img{height:auto;border-radius:16px;aspect-ratio:16/9;object-fit:cover;width:100%;box-shadow:0 24px 50px #5b140655}
 .clash figcaption{margin-top:12px;font-weight:600}
+.clash .mundo{display:inline-block;margin-right:10px;padding:2px 10px;border-radius:999px;background:#1f7a55;color:#fff;font-size:14px;font-weight:700}
+.clash .mundo.breve{margin-left:-4px;background:#ffffff24}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px;counter-reset:s}
 .steps div{background:#ffffff26;border-radius:16px;padding:20px}
 .steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--bg);color:var(--coral);font:800 17px Unbounded,sans-serif;margin-bottom:14px}
@@ -94,7 +96,8 @@ section{padding:88px 0}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
 .rail article{position:relative}
-.rail .lock img{filter:grayscale(.8) brightness(.6)}
+.rail .lock img{filter:grayscale(.2) brightness(.85)}
+.rail .gd{display:block;margin-top:4px;font-weight:700;font-size:15px;color:var(--sea)}
 .rail .cad{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#10202ae6;color:#fff;font-weight:700;font-size:14px}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
@@ -130,6 +133,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="../apoio/apoio.css">
+<script src="../ambiente.js"></script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -142,7 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <header class="hero" id="topo"><div class="wrap">
   <div>
     <h1>Real chess on living boards.</h1>
-    <p class="lead">Official rules, twelve illustrated boards that move while you play, and a battle between characters on every capture. Never played before? <a href="../aprender/index.html?lang=en" style="color:var(--sea);font-weight:700">Learn from scratch, for free</a>.</p>
+    <p class="lead">Official rules, fifteen illustrated boards that move while you play, and a battle between characters on every capture. Never played before? <a href="../aprender/index.html?lang=en" style="color:var(--sea);font-weight:700">Learn from scratch, for free</a>.</p>
     <p class="lead" style="font-size:16px;margin:-14px 0 26px">Play with animated battles, or switch to pure chess with no attack videos.</p>
     <div class="cta" id="heroCta"><a class="btn" href="../jogar/index.html?lang=en">Play now</a><a class="btn ghost" href="#cenarios">See the boards</a></div>
   </div>
@@ -154,7 +158,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <p class="kicker">Wins leaderboard</p>
     <h2>Who wins the most on Wako Chess.</h2>
     <p class="intro">Create a free account, pick one of 144 characters and compete for the weekly, monthly and all-time podium.</p>
-    <p class="rk-regras">Up to 5 wins a day count, in games of 15 moves or more without using Undo or Hint.</p>
+    <p class="rk-regras">There are two leaderboards: online and against the computer. To appear, get 5 wins in a week, 10 in a month or 20 overall. Up to 10 a day count on each, in games of 15 moves or more without using Undo or Hint.</p>
     <div data-rk-lado></div>
   </div>
   <div data-rk></div>
@@ -163,10 +167,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <section class="clash" id="confronto"><div class="wrap">
   <p class="kicker">What makes Wako Chess different</p>
   <h2>Every capture becomes a battle.</h2>
-  <p class="intro">When one piece takes another, the camera moves in, both turn into armored characters and they fight right there on the square. Then the winner turns back into a piece and the game goes on.</p>
+  <p class="intro">When one piece takes another, the camera moves in and both turn into characters that fight right there on the board. Every world has its own: seahorses in the Ocean, ibis priests in Egypt, fire queens in the Fortress and crystal unicorns on the Ice.</p>
   <div class="grid">
-    <figure><img src="../img/clash-en.webp" alt="The two pieces appear side by side with VS between them"><figcaption>The clash: attacker on one side, target on the other.</figcaption></figure>
-    <figure><img src="../img/duel-en.webp" alt="The two characters fighting on the Ocean board"><figcaption>The fight happens on the square, inside the scene.</figcaption></figure>
+    <figure><img src="../img/luta-agua-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Armored seahorse attacking the queen of the deep on the Ocean board"><figcaption><span class="mundo">Ocean</span>The seahorse charges at the queen of the deep.</figcaption></figure>
+    <figure><img src="../img/luta-egito-dama-bispo.webp" width="1200" height="675" loading="lazy" alt="Golden queen attacking an ibis-headed priest on the Egypt board"><figcaption><span class="mundo">Egypt</span>The golden queen challenges the ibis priest.</figcaption></figure>
+    <figure><img src="../img/luta-fortaleza-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Clockwork knight with a lance facing the fire queen and her flaming sword on the Fortress board"><figcaption><span class="mundo">Fortress</span><span class="mundo breve">Coming soon</span>The clockwork knight faces the fire queen’s blade.</figcaption></figure>
+    <figure><img src="../img/luta-gelo-cavalo-torre.webp" width="1200" height="675" loading="lazy" alt="Ice unicorn warrior against a stone giant with a crystal hammer on the Ice board"><figcaption><span class="mundo">Ice</span><span class="mundo breve">Coming soon</span>The ice unicorn stands up to the stone giant’s hammer.</figcaption></figure>
   </div>
   <div class="steps">
     <div><h3>Choose your board</h3><p>Each board has its own pieces, made from the materials of that world.</p></div>
@@ -177,7 +183,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Twelve worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Boards are released one at a time, as soon as each animation is ready.</p></div>
+    <div><p class="kicker">Fifteen worlds, one board</p><h2>Choose where the game takes place.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Each world has two rival guardians at the edge of the board. Boards are released one at a time, as soon as each animation is ready.</p></div>
     <div class="arrows"><button id="prev" aria-label="Previous board">←</button><button id="next" aria-label="Next board">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Boards"></div>
@@ -213,7 +219,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <a class="btn" href="../jogar/index.html?lang=en">Play Wako Chess</a>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="../privacidade/index.html" data-rk-link hidden>Privacy</a><span>Real chess on living boards.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="../privacidade/index.html">Privacy</a><span>Real chess on living boards.</span></div></footer>
 
 <script src="../liberados.js"></script>
 <script src="../jogar/online/config.js"></script>
@@ -223,23 +229,27 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <script>
 {
 const $=id=>document.getElementById(id);
+// cenário, nome, texto, guardiões
 const boards=[
- ['agua',"Ocean","Sunken ruins with coral, fish and light rippling across the seafloor."],
- ['coliseu',"Colosseum","A Roman arena in marble, with legionaries and busts of emperors."],
- ['floresta',"Forest","Roots, moss and glowing blue mushrooms around the squares."],
- ['castelo',"Castle","A hall with a green marble floor, lit by braziers."],
- ['fortaleza',"Fortress","A fortress above rivers of lava, with pieces of red-hot metal."],
- ['cristal',"Crystal","A cave of crystals that reflect every move."],
- ['egito',"Egypt","A temple of stone and gold among columns and hieroglyphs."],
- ['gelo',"Ice","Frozen ruins under a rain that never stops."],
- ['industria',"Factory","A steam factory full of gears and copper."],
- ['ceu',"Sky","Floating marble islands above the clouds, with winged pieces."],
- ['deserto',"Desert","A desert temple, with pharaohs, sphinxes and pyramids on the board."],
- ['selva',"Jungle","An ancient temple swallowed by the jungle."]];
+ ['agua',"Ocean","A city swallowed by the sea. The shark circles the ruins, the octopus waits in the shadows, and both want the same throne.","Shark and Octopus"],
+ ['coliseu',"Colosseum","The arena woke up hungry. The lion bares its claws, the minotaur raises his weapon, and Rome only cheers for the last one standing.","Lion and Minotaur"],
+ ['floresta',"Forest","Here even the roots have teeth. The wolf hunts by the glow of the mushrooms, and the forest grew its own beast to answer.","Wolf and Wooden Beast"],
+ ['castelo',"Castle","The king is gone, his guards are not. The gargoyle has left its stone, and the hellhound sniffs out every step in the hall.","Gargoyle and Hellhound"],
+ ['fortaleza',"Fortress","The lava flows and no one backs down. The salamander burns from within, and the dragon keeps watch from its rock.","Salamander and Dragon"],
+ ['cristal',"Crystal","Deep in the cave, the light has an owner. The golem guards the blue crystals, and the winged beast claims the purple ones.","Golem and Winged Beast"],
+ ['egito',"Egypt","The pharaoh sleeps, the curse does not. The crocodile has left the Nile, and the scorpion saves its venom for the final move.","Crocodile and Scorpion"],
+ ['gelo',"Ice","The cold beats anyone who hesitates. The polar bear roars among the ruins, and the ice golem wakes to silence it.","Polar Bear and Ice Golem"],
+ ['industria',"Factory","The machines have learned to hate. The steam rhino lowers its horn, and the robot marches with a furnace burning in its chest.","Steam Rhino and Robot"],
+ ['ceu',"Sky","Above the clouds there is nowhere to hide. The griffin defends the islands, and the blue dragon has come to take them.","Griffin and Blue Dragon"],
+ ['deserto',"Desert","The sand hides those who lost. The spider feels every step, and the cobra rises before it strikes.","Spider and Cobra"],
+ ['selva',"Jungle","The temple has two kings and only one throne. The gorilla will not give an inch, and the tiger has already picked its prey.","Gorilla and Tiger"],
+ ['pantano',"Swamp of Souls","The mist keeps those who never came back. The toad waits motionless on the bank, and the raven counts the souls from its branch.","Toad and Raven"],
+ ['japao',"Dragon Temple","Cherry trees bloom over an ancient duel. The giant salamander has left the lake, and the carp became a dragon and wants the temple.","Giant Salamander and Dragon Carp"],
+ ['esgoto',"Sewer Kingdom","There is a throne beneath the city too. The cockroach has outlived every king, and the rat has sharpened its teeth for the next one.","Cockroach and Rat"]];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Coming soon</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
-$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>'}).join('');
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="../img/board-'+b[0]+'.webp" alt="'+b[1]+' board'+(ok?'':', coming soon')+'">'+(ok?'<span class="on">Available</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});

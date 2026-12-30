@@ -1,13 +1,18 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v30';
+const C='wako-chess-v50';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
+// MOTOR: Stockfish da análise (7 MB). Fica num cache próprio para não baixar de novo a cada versão do jogo
+const MOTOR='wako-motor-18.0.8';
 // pega sempre do servidor: sem isso o navegador podia guardar aqui uma página velha que ele ainda tinha
 const novos=l=>l.map(u=>new Request(u,{cache:'reload'}));
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(novos(['./','manifest.webmanifest','icons/icon-192.png','../idioma/idioma.js','../idioma/en.js']))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF);await Promise.all(velhos.map(n=>caches.delete(n)));
-  await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','../liberados.js','../plano.js']));
+  const velhos=(await caches.keys()).filter(n=>n!==C&&n!==OFF&&n!==MOTOR);await Promise.all(velhos.map(n=>caches.delete(n)));
+  await(await caches.open(C)).addAll(novos(['extras.js','familia.js','conquistas.js','conquistas.css','analise/analise.js','analise/treinador.js','analise/analise.css','../liberados.js','../plano.js']));
+  // v41: peças novas do Egito. Quem baixou o cenário para jogar sem internet recebe as novas no lugar das antigas
+  if(velhos.some(n=>+n.replace('wako-chess-v','')<41)&&await caches.has(OFF)){const o=await caches.open(OFF);
+    await Promise.all((await o.keys()).filter(r=>/\/boards\/egito\/(coroadas\/)?[wb][A-Z]\.webp$/.test(r.url)).map(r=>fetch(r.url,{cache:'reload'}).then(n=>n.ok&&o.put(r.url,n)).catch(()=>{})))}
   await self.clients.claim();
   // havia uma versão antiga: a aba aberta recarrega sozinha, uma vez, já com a nova
   if(velhos.some(n=>n.startsWith('wako-chess-')))for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{});
@@ -20,6 +25,7 @@ self.addEventListener('fetch',e=>{
   if(r.headers.has('range')){e.stopImmediatePropagation();e.respondWith(pedaco(r));return}
   // lutas no tabuleiro: só ficam guardadas para quem escolheu baixar o cenário
   if(u.pathname.includes('/tabuleiro/')){e.stopImmediatePropagation();e.respondWith(caches.match(r.url).then(g=>g||fetch(r)));return}
+  if(u.pathname.includes('/analise/stockfish/')){e.stopImmediatePropagation();e.respondWith(caches.open(MOTOR).then(async c=>{const g=await c.match(u.pathname);if(g)return g;const res=await fetch(r);if(res.ok)c.put(u.pathname,res.clone()).catch(()=>{});return res}));return}
   // página e código vêm da rede primeiro, para as novidades chegarem na hora; sem internet, valem os guardados
   if(r.mode==='navigate'||/\.(html|js|css)$/.test(u.pathname)){e.stopImmediatePropagation();e.respondWith(redePrimeiro(r))}
 });

@@ -20,7 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="idioma/idioma.js"></script>
-<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre doze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
+<meta name="claude:search" content="Página oficial do Wako Chess, um jogo de xadrez com regras oficiais jogado sobre quinze tabuleiros ilustrados e vivos, como ruínas submersas, coliseu, floresta e forja de lava. Mostra os cenários, o confronto que acontece em cada captura, os modos de jogo e o botão para jogar no navegador, no computador ou no celular.">
 <meta name="theme-color" content="#efe9dd">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -76,8 +76,10 @@ section{padding:88px 0}
 .clash .kicker{color:#5b1406}.clash .intro{color:#3d1206}
 .clash .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:40px}
 .clash figure{margin:0}
-.clash figure img{border-radius:16px;aspect-ratio:16/9;object-fit:cover;width:100%;box-shadow:0 24px 50px #5b140655}
+.clash figure img{height:auto;border-radius:16px;aspect-ratio:16/9;object-fit:cover;width:100%;box-shadow:0 24px 50px #5b140655}
 .clash figcaption{margin-top:12px;font-weight:600}
+.clash .mundo{display:inline-block;margin-right:10px;padding:2px 10px;border-radius:999px;background:#1f7a55;color:#fff;font-size:14px;font-weight:700}
+.clash .mundo.breve{margin-left:-4px;background:#ffffff24}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px;counter-reset:s}
 .steps div{background:#ffffff26;border-radius:16px;padding:20px}
 .steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--bg);color:var(--coral);font:800 17px Unbounded,sans-serif;margin-bottom:14px}
@@ -94,7 +96,8 @@ section{padding:88px 0}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
 .rail article{position:relative}
-.rail .lock img{filter:grayscale(.8) brightness(.6)}
+.rail .lock img{filter:grayscale(.2) brightness(.85)}
+.rail .gd{display:block;margin-top:4px;font-weight:700;font-size:15px;color:var(--sea)}
 .rail .cad{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#10202ae6;color:#fff;font-weight:700;font-size:14px}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
@@ -130,6 +133,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="apoio/apoio.css">
+<script src="ambiente.js"></script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -142,7 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <header class="hero" id="topo"><div class="wrap">
   <div>
     <h1>Xadrez de verdade em tabuleiros vivos.</h1>
-    <p class="lead">Regras oficiais, doze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura. Nunca jogou? <a href="aprender/index.html" style="color:var(--sea);font-weight:700">Aprenda do zero, de graça</a>.</p>
+    <p class="lead">Regras oficiais, quinze cenários ilustrados que se mexem enquanto você joga e um confronto entre personagens a cada captura. Nunca jogou? <a href="aprender/index.html" style="color:var(--sea);font-weight:700">Aprenda do zero, de graça</a>.</p>
     <p class="lead" style="font-size:16px;margin:-14px 0 26px">Jogue com confrontos animados ou no modo xadrez puro, sem os vídeos de ataque.</p>
     <div class="cta" id="heroCta"><a class="btn" href="jogar/index.html">Jogar agora</a><a class="btn ghost" href="#cenarios">Ver os cenários</a></div>
   </div>
@@ -154,7 +158,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <p class="kicker">Ranking de vitórias</p>
     <h2>Quem mais vence no Wako Chess.</h2>
     <p class="intro">Crie sua conta grátis, escolha um dos 144 personagens e dispute o pódio da semana, do mês e o geral.</p>
-    <p class="rk-regras">Valem até 5 vitórias por dia, em partidas com 15 lances ou mais e sem usar Voltar nem Dica.</p>
+    <p class="rk-regras">São dois rankings: on-line e contra o computador. Para aparecer, some 5 vitórias na semana, 10 no mês ou 20 no geral. Valem até 10 por dia em cada um, em partidas com 15 lances ou mais e sem usar Voltar nem Dica.</p>
     <div data-rk-lado></div>
   </div>
   <div data-rk></div>
@@ -163,10 +167,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <section class="clash" id="confronto"><div class="wrap">
   <p class="kicker">O que torna o Wako Chess diferente</p>
   <h2>Cada captura vira um confronto.</h2>
-  <p class="intro">Quando uma peça toma outra, a câmera aproxima, as duas viram personagens de armadura e lutam na própria casa. Depois o vencedor volta a ser peça e a partida segue.</p>
+  <p class="intro">Quando uma peça toma outra, a câmera aproxima e as duas viram personagens que lutam ali mesmo, no tabuleiro. Cada cenário tem os seus: cavalos-marinhos na Água, sacerdotes de íbis no Egito, rainhas de fogo na Fortaleza e unicórnios de cristal no Gelo.</p>
   <div class="grid">
-    <figure><img src="img/clash.webp" alt="As duas peças surgem lado a lado com VS no meio"><figcaption>O choque: atacante de um lado, alvo do outro.</figcaption></figure>
-    <figure><img src="img/duel.webp" alt="Os dois personagens lutando sobre o tabuleiro da Água"><figcaption>A luta acontece na casa, dentro do cenário.</figcaption></figure>
+    <figure><img src="img/luta-agua-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Cavalo-marinho de armadura atacando a dama das profundezas no tabuleiro da Água"><figcaption><span class="mundo">Água</span>O cavalo-marinho avança contra a dama das profundezas.</figcaption></figure>
+    <figure><img src="img/luta-egito-dama-bispo.webp" width="1200" height="675" loading="lazy" alt="Rainha dourada atacando um sacerdote com cabeça de íbis no tabuleiro do Egito"><figcaption><span class="mundo">Egito</span>A rainha dourada desafia o sacerdote de íbis.</figcaption></figure>
+    <figure><img src="img/luta-fortaleza-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Cavaleiro mecânico de lança contra a rainha de fogo com espada flamejante no tabuleiro da Fortaleza"><figcaption><span class="mundo">Fortaleza</span><span class="mundo breve">Em breve</span>O cavaleiro mecânico encara a espada da rainha de fogo.</figcaption></figure>
+    <figure><img src="img/luta-gelo-cavalo-torre.webp" width="1200" height="675" loading="lazy" alt="Unicórnio guerreiro de gelo contra um gigante de pedra com martelo de cristal no tabuleiro do Gelo"><figcaption><span class="mundo">Gelo</span><span class="mundo breve">Em breve</span>O unicórnio de gelo enfrenta o martelo do gigante de pedra.</figcaption></figure>
   </div>
   <div class="steps">
     <div><h3>Escolha o cenário</h3><p>Cada tabuleiro tem peças próprias, feitas do material daquele mundo.</p></div>
@@ -177,7 +183,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="boards" id="cenarios">
   <div class="wrap head">
-    <div><p class="kicker">Doze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Os cenários são liberados um a um, assim que a animação de cada um fica pronta.</p></div>
+    <div><p class="kicker">Quinze mundos, um tabuleiro</p><h2>Escolha onde a partida acontece.</h2><p style="margin-top:10px;font-size:17px;color:var(--mute);max-width:34em">Cada mundo tem dois guardiões rivais à beira do tabuleiro. Os cenários são liberados um a um, assim que a animação de cada um fica pronta.</p></div>
     <div class="arrows"><button id="prev" aria-label="Cenário anterior">←</button><button id="next" aria-label="Próximo cenário">→</button></div>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
@@ -223,7 +229,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <a class="btn" href="jogar/index.html">Jogar Wako Chess</a>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="privacidade/index.html" data-rk-link hidden>Privacidade</a><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Wako Chess</span><a href="privacidade/index.html">Privacidade</a><span>Xadrez de verdade em tabuleiros vivos.</span></div></footer>
 
 <script src="pix.js"></script>
 <script src="apoio/apoio.js"></script>
@@ -234,23 +240,27 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <script>
 {
 const $=id=>document.getElementById(id);
+// cenário, nome, texto, guardiões
 const boards=[
- ['agua','Água','Ruínas submersas com corais, peixes e luz que ondula no fundo.'],
- ['coliseu','Coliseu','Arena romana em mármore, com legionários e bustos de imperadores.'],
- ['floresta','Floresta','Raízes, musgo e cogumelos azuis brilhando em volta das casas.'],
- ['castelo','Castelo','Salão de piso de mármore verde iluminado por braseiros.'],
- ['fortaleza','Fortaleza','Fortaleza sobre rios de lava, com peças de metal incandescente.'],
- ['cristal','Cristal','Caverna de cristais que refletem cada movimento.'],
- ['egito','Egito','Templo de pedra e ouro entre colunas e hieróglifos.'],
- ['gelo','Gelo','Ruínas de gelo sob uma chuva que não para.'],
- ['industria','Indústria','Fábrica a vapor cheia de engrenagens e cobre.'],
- ['ceu','Céu','Ilhas flutuantes de mármore acima das nuvens, com peças aladas.'],
- ['deserto','Deserto','Templo no deserto, com faraós, esfinges e pirâmides no tabuleiro.'],
- ['selva','Selva','Templo antigo engolido pela mata.']];
+ ['agua','Água','Uma cidade engolida pelo mar. O tubarão ronda as ruínas, o polvo espera na sombra, e os dois querem o mesmo trono.','Tubarão e Polvo'],
+ ['coliseu','Coliseu','A arena acordou com fome. O leão mostra as garras, o minotauro ergue a arma, e Roma só aplaude quem fica de pé.','Leão e Minotauro'],
+ ['floresta','Floresta','Aqui até as raízes têm dentes. O lobo caça à luz dos cogumelos, e a mata criou a própria fera para responder.','Lobo e Fera de Madeira'],
+ ['castelo','Castelo','O rei se foi, os guardas ficaram. A gárgula deixou a pedra, o cão infernal fareja cada passo no salão.','Gárgula e Cão Infernal'],
+ ['fortaleza','Fortaleza','A lava corre e ninguém recua. A salamandra arde por dentro, o dragão vigia do alto da rocha.','Salamandra e Dragão'],
+ ['cristal','Cristal','No fundo da caverna, a luz tem dono. O golem protege os cristais azuis, a fera alada reclama os roxos.','Golem e Fera Alada'],
+ ['egito','Egito','O faraó dorme, a maldição não. O jacaré saiu do Nilo, o escorpião guarda o veneno para o último lance.','Jacaré e Escorpião'],
+ ['gelo','Gelo','O frio vence quem hesita. O urso polar ruge entre as ruínas, e o golem de gelo desperta para calar esse rugido.','Urso Polar e Golem de Gelo'],
+ ['industria','Indústria','As máquinas aprenderam a odiar. O rinoceronte a vapor abaixa o chifre, o robô marcha com a fornalha acesa no peito.','Rinoceronte a Vapor e Robô'],
+ ['ceu','Céu','Acima das nuvens não há onde se esconder. O grifo defende as ilhas, o dragão azul veio tomá-las.','Grifo e Dragão Azul'],
+ ['deserto','Deserto','A areia esconde quem perdeu. A aranha sente cada passo, a naja se ergue antes do bote.','Aranha e Naja'],
+ ['selva','Selva','O templo tem dois reis e um só trono. O gorila não cede um passo, o tigre já escolheu a presa.','Gorila e Tigre'],
+ ['pantano','Pântano das Almas','A névoa guarda quem não voltou. O sapo espera imóvel na margem, o corvo conta as almas do alto do galho.','Sapo e Corvo'],
+ ['japao','Templo do Dragão','As cerejeiras florescem sobre um duelo antigo. A salamandra gigante saiu do lago, a carpa virou dragão e quer o templo.','Salamandra Gigante e Carpa-Dragão'],
+ ['esgoto','Reino do Esgoto','Debaixo da cidade também há um trono. A barata sobreviveu a todos os reis, o rato já afiou os dentes para o próximo.','Barata e Rato']];
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
-$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><p>'+b[2]+'</p></div></article>'}).join('');
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});

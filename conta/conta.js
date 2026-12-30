@@ -14,11 +14,11 @@ const T=s=>{
 };
 const el=(tag,props,...f)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k==='textContent')e.textContent=T(v);else if(k==='nome'){e.textContent=v;e.setAttribute('translate','no')}else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...f.filter(x=>x!=null).map(x=>typeof x==='string'?T(x):x));return e};
 const botao=(t,f,c='')=>el('button',{type:'button',className:'wk-b '+c,textContent:t,onclick:f});
-const figura=(a,alt='')=>el('img',{className:'wk-av',src:RAIZ+'conta/av/'+a+'.webp',alt,width:66,height:88,decoding:'async'});
+const figura=(a,alt='')=>el('img',{className:'wk-av',src:RAIZ+'conta/guerra/'+a+'.webp',alt,width:264,height:352,decoding:'async'});
 
 const CEN=[['agua','Água'],['egito','Egito'],['castelo','Castelo'],['ceu','Céu'],['coliseu','Coliseu'],['cristal','Cristal'],['deserto','Deserto'],['floresta','Floresta'],['fortaleza','Fortaleza'],['gelo','Gelo'],['industria','Indústria'],['selva','Selva']];
 const PEC=[['K','Rei'],['Q','Dama'],['B','Bispo'],['N','Cavalo'],['R','Torre'],['P','Peão']];
-const nomeAv=a=>{const[c,p]=a.split('-');return PEC.find(x=>x[0]===p[1])[1]+' '+(p[0]==='w'?'claro':'escuro')+', '+CEN.find(x=>x[0]===c)[1]};
+const nomeAv=a=>{const[c,p]=a.split('-');return PEC.find(x=>x[0]===p[1])[1]+' '+(p[0]==='w'?'clar':'escur')+(/[QR]/.test(p[1])?'a':'o')+', '+CEN.find(x=>x[0]===c)[1]};
 
 const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de novo.',apelido_formato:'Use de 3 a 16 letras e números, sem espaço. Ponto, hífen e _ podem no meio.',apelido_telefone:'Não use telefone no apelido: ele aparece para todo mundo.',apelido_reservado:'Esse apelido é reservado. Escolha outro.',apelido_improprio:'Esse apelido não pode. Escolha outro.',apelido_usado:'Alguém já usa esse apelido. Tente outro.',apelido_recente:'O apelido só pode mudar uma vez por semana. O personagem você troca quando quiser.',
   codigo:'Código errado ou vencido. Confira ou peça outro.',email:'Não deu para mandar o código. Confira o e-mail e tente de novo daqui a um minuto.',google:'O Google não confirmou a entrada. Tente de novo.'};
@@ -31,7 +31,7 @@ const mudou=()=>dispatchEvent(new Event('wako-conta'));
 class Falha extends Error{constructor(c){super(c);this.cod=c}}
 async function buscar(cam,op={},token){
   const corta=new AbortController(),t=setTimeout(()=>corta.abort(),12000);
-  try{const r=await fetch(CFG.url+cam,{...op,signal:corta.signal,headers:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
+  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
   catch(e){throw new Falha('rede')}finally{clearTimeout(t)}
 }
 const auth=(cam,b)=>buscar('/auth/v1/'+cam,{method:'POST',body:JSON.stringify(b)});
@@ -47,7 +47,7 @@ function renovar(velho){return renovando=renovando||trava(async()=>{
 }).finally(()=>renovando=null)}
 async function pedir(acao,d,aberto){
   if(!ses&&!aberto)throw new Falha('sem_login');
-  const vai=()=>buscar('/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
+  const vai=()=>buscar(aberto&&CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
   if(!aberto&&ses.ate<Date.now()+30000)await renovar(ses.a);
   let r=await vai();
   if(r.status===401&&!aberto){await renovar(ses.a);r=await vai();if(r.status===401){esquecer();throw new Falha('sem_login')}}
@@ -59,7 +59,7 @@ async function pedir(acao,d,aberto){
 function chave(){let c=ler('wako-online');if(!c){c=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));por('wako-online',c)}return c}
 const atualizar=()=>pedir('eu',{chave:chave()}).then(r=>{mudou();return r});
 async function entrou(d){guardar(d);const r=await atualizar();if(r.perfil&&volta){const v=volta;volta=null;dlg.close();v()}else tela(r.perfil?'perfil':'montar')}
-async function ranking(p,limite=50){const r=await buscar('/rest/v1/rpc/ranking?p='+p+'&limite='+limite);if(!r.ok)throw new Falha('rede');return r.d}
+async function ranking(p,limite=50,m='online'){const r=await buscar('/rest/v1/rpc/ranking?p='+p+'&limite='+limite+'&m='+m);if(!r.ok)throw new Falha('rede');return r.d}
 
 /* ---------- janela ---------- */
 let dlg=null,volta=null;
@@ -135,13 +135,19 @@ function telaMontar(editando){
     catch(x){mostra(erro,x.cod||'rede');b.disabled=false;if(/^apelido/.test(x.cod))nome.focus()}};
   return[el('h2',{id:'wkT',textContent:editando?'Seu personagem':'Escolha seu personagem'}),form];
 }
-const PER=[['semana','Semana'],['mes','Mês'],['geral','Geral']];
+const PER=[['semana','Semana'],['mes','Mês'],['geral','Geral']],MODOS=[['online','On-line'],['ai','Computador']];
+// níveis pelo total de vitórias de cada ranking; os números também estão em ranking/index.html
+const NIVEIS=[[0,'Peão','♟'],[20,'Cavalo','♞'],[50,'Bispo','♝'],[100,'Torre','♜'],[200,'Rainha','♛'],[400,'Rei','♚']];
+const nivel=n=>{const i=NIVEIS.filter(x=>n>=x[0]).length-1;return{nome:NIVEIS[i][1],ic:NIVEIS[i][2],prox:NIVEIS[i+1]&&{nome:NIVEIS[i+1][1],faltam:NIVEIS[i+1][0]-n}}};
+const selo=n=>{const v=nivel(n||0);return el('span',{className:'wk-nivel'},el('i',{'aria-hidden':'true',textContent:v.ic+'\uFE0E'}),el('span',{textContent:v.nome}))};
+const quase=v=>v.prox?(v.prox.faltam===1?'Falta 1 vitória':'Faltam '+v.prox.faltam+' vitórias')+' para o nível '+v.prox.nome+'.':'Você está no nível mais alto.';
 function telaPerfil(){
   const p=posicoes||{};
   return[el('div',{className:'wk-topo'},el('div',{className:'wk-grande'},figura(perfil.avatar)),el('div',{},el('h2',{id:'wkT',nome:perfil.apelido}),el('p',{className:'wk-leg',textContent:nomeAv(perfil.avatar)}))),
-    el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:p[k]?p[k].posicao+'º':'–'}),el('span',{textContent:vit(p[k]?p[k].vitorias:0)})))),
-    p.semana?null:el('p',{className:'wk-dica',textContent:'Vença uma partida com 15 lances ou mais para entrar no ranking da semana.'}),
-    el('div',{className:'wk-acoes'},p.semana||p.mes||p.geral?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
+    ...MODOS.flatMap(([m,nome])=>{const q=p[m];return q?[el('div',{className:'wk-modo'},el('h3',{textContent:m==='ai'?'Contra o computador':nome}),selo(q.total)),
+      el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:q[k].posicao?q[k].posicao+'º':'–'}),el('span',{textContent:q[k].posicao?vit(q[k].vitorias):q[k].vitorias+' de '+q[k].minimo})))),
+      el('p',{className:'wk-mini',textContent:quase(nivel(q.total))})]:[]}),
+    el('div',{className:'wk-acoes'},MODOS.some(([m])=>p[m]&&PER.some(([k])=>p[m][k].posicao))?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
       /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver ranking completo'})),
     el('p',{className:'wk-mini wk-pe'},el('button',{type:'button',textContent:'Sair da conta',onclick:sair}),el('button',{type:'button',textContent:'Apagar minha conta',onclick:()=>tela('apagar')}))].filter(Boolean);
 }
@@ -163,5 +169,5 @@ if(ativo){
   if(ses)atualizar().catch(()=>{});
   addEventListener('storage',e=>{if(e.key===SK||e.key===PK){try{ses=JSON.parse(ler(SK));perfil=ses&&JSON.parse(ler(PK))}catch(x){}mudou()}});
 }
-window.WakoConta={ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+window.WakoConta={ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
 }

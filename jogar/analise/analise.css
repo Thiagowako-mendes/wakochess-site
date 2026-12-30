@@ -1,0 +1,31 @@
+/* análise da partida com treinador */
+#anEnd{width:100%;margin:0 0 8px}
+.an-fala{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}
+.an-fala>div{flex:1;background:var(--deep);border-radius:4px 14px 14px 14px;padding:10px 12px;font-size:15px;line-height:1.4}
+.an-fala>div>b{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.an-fala p{margin:0}
+.an-cara{width:64px;height:64px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 0;background:color-mix(in srgb,var(--acc) 30%,#fff);border:2px solid var(--acc)}
+.an-fala .an-lance{margin-bottom:4px;font-size:16px}
+.an-lance em{font-style:normal;font-weight:700;font-size:13px;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.an-melhor{background:#2b7d4f}.an-bom{background:#52675b}.an-impreciso{background:#8a6a00}.an-erro{background:#b85a12}.an-grave{background:#b3261e}
+.an-nav button{min-height:44px}
+.an-duo{display:flex;gap:8px;margin:0 0 8px}.an-duo button{flex:1;padding:6px 8px;font-size:14px;line-height:1.2}
+.an-graf{position:relative;height:76px;margin:10px 0 0;border-radius:10px;background:#3d4742;cursor:pointer;touch-action:manipulation}
+.an-graf svg{width:100%;height:100%;display:block;border-radius:10px}
+.an-area{fill:#fffdf7}.an-meio{stroke:#8d968f;stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+#anCur{stroke:var(--acc);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.an-graf i{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff;pointer-events:none}
+.an-graf i.vira{width:16px;height:16px;margin:-8px 0 0 -8px}
+.an-leg{margin:6px 0 12px}
+.an-lista{margin-bottom:12px}
+.an-lista button{display:flex;align-items:center;gap:10px}.an-lista i{width:12px;height:12px;border-radius:50%;flex:none}
+.an-tab{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 12px}
+.an-tab th,.an-tab td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.an-tab th[scope=row]{text-align:left;font-weight:400;color:var(--mute)}.an-tab tbody tr:first-child td{font-weight:700;font-size:17px}
+.an-prog{height:12px;border-radius:99px;background:var(--deep);overflow:hidden}.an-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#anNota{margin:8px 0 12px}
+#anBox .note a{color:inherit}
+#anBox .plus{margin:0 0 12px}
+.an-treino{display:grid;place-items:center;min-height:44px;margin:0 0 8px;border-radius:12px;background:var(--deep);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}.an-treino:focus-visible{outline:3px solid #36c2ff;outline-offset:2px}
+/* fim da partida no celular: com o ranking e a análise juntos o cartão não cabe sobre o tabuleiro, então ocupa a tela */
+@media(max-width:560px),(max-height:760px){#endOv:has(#rkFim:not([hidden])):has(#anEnd:not([hidden])){position:fixed;inset:0;z-index:60;border-radius:0;overflow:auto}}

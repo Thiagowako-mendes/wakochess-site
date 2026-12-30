@@ -24,9 +24,19 @@ async function online(){
     await p.waitForFunction(n=>WakoJogo.lances().length>n,i,{timeout:20000}).catch(async()=>{throw new Error('lance '+l)});if(i===7){await A.waitForTimeout(700);await foto(A,'online-pc');await B.evaluate(()=>scrollTo(0,0));await foto(B,'online-cel')}}
   await A.waitForFunction(()=>__online.estado.lances.length===30);
   assert.match(await B.textContent('#topBar b'),/Torre · brancas/);assert.equal(await B.getAttribute('#topBar .wk-av','data-a'),'fortaleza-bK');
-  await B.click('text=Desistir');await B.click('text=Confirmar desistência');await A.waitForFunction(()=>/Você está em 1º/.test(document.getElementById('rkFim').textContent),null,{timeout:20000});await foto(A,'online-fim');
+  await B.click('text=Desistir');await B.click('text=Confirmar desistência');await A.waitForFunction(()=>/1 de 5 vitórias na semana.*Faltam 4 vitórias/.test(document.getElementById('rkFim').textContent),null,{timeout:20000});await foto(A,'online-fim');
   console.log('ok partida on-line contou');
-  await B.goto(U+'ranking/');await B.waitForFunction(()=>/Torre/.test(document.querySelector('.rk-l1').textContent));await foto(B,'ranking-um');console.log('ok página do ranking');
+  // abaixo do mínimo ninguém aparece; com mais vitórias, a lista, os níveis e os dois rankings
+  await B.goto(U+'ranking/');await B.waitForSelector('.rk-vazio');assert.match(await B.textContent('.rk-vazio'),/Some 5 vitórias/);assert.match(await B.textContent('.rk-eu'),/Faltam 5 vitórias para você entrar nesta lista/);await foto(B,'ranking-vazio');
+  const poe=(n,m,v)=>T.B.sql(`insert into placar(user_id,modo,periodo,vitorias) select user_id,'${m}',periodo_de(x),${v} from contas,unnest(array['semana','mes','geral']) x where apelido='${n}' on conflict(user_id,modo,periodo) do update set vitorias=excluded.vitorias`);
+  poe('Torre','online',23);poe('CervoVerde','online',4);poe('CervoVerde','ai',112);
+  for(const[i,n]of['Rainha_do_Gelo','Leo99','MestreDoNorte','Bia','Capivara'].entries()){T.B.sql(`with u as(insert into auth.users(email) values('x${i}@x') returning id) insert into contas(user_id,apelido,apelido_chave,avatar) select id,'${n}','k${i}','${['gelo-wQ','egito-wN','selva-bB','ceu-wP','castelo-bN'][i]}' from u`);poe(n,'online',[410,205,61,20,9][i])}
+  await B.reload();await B.waitForFunction(()=>document.querySelectorAll('.rk-lista li').length===3);await foto(B,'ranking-online-cel');assert.match(await B.textContent('.rk-eu'),/Falta 1 vitória para você entrar/);
+  await B.click('.rk-modos [data-p=ai]');await B.waitForFunction(()=>/CervoVerde/.test(document.querySelector('.rk-l1').textContent));assert.match(await B.textContent('.rk-l1'),/Torre/,'nível pelo total');assert.equal(await B.locator('.rk-lista li').count(),0);await foto(B,'ranking-ai-cel');
+  await B.click('.wk-topo-b');await B.waitForTimeout(500);await foto(B,'perfil-cel');await B.click('.wk-x');
+  await A.goto(U+'ranking/');await A.waitForFunction(()=>/Torre/.test(document.querySelector('.rk-lista')?.textContent));await foto(A,'ranking-pc');await A.click('.wk-topo-b');await A.waitForTimeout(500);await foto(A,'perfil-pc');await A.click('text=Compartilhar minha posição');await A.waitForSelector('.wk-quadro canvas');assert.match(await A.getAttribute('.wk-quadro canvas','aria-label'),/Estou em 4º no ranking on-line/);await foto(A,'imagem');
+  await A.goto(U);await A.waitForSelector('#ranking .rk-lista');await A.locator('#ranking').scrollIntoViewIfNeeded();await A.evaluate(()=>document.getElementById('ranking').scrollIntoView());await foto(A,'home-pc');
+console.log('ok página do ranking');
 }
 async function ingles(){
   await C.goto(U);await C.waitForURL('**/en/');await C.waitForSelector('.rk-podio');await C.waitForTimeout(500);await C.locator('#ranking').scrollIntoViewIfNeeded();await foto(C,'home-en');
