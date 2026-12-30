@@ -32,7 +32,7 @@ const falta=s=>{const n='Falta'+(s.faltam===1?' 1 vitória':'m '+s.faltam+' vit�
 function duelo(s,{hoje=0,limite=10}={}){
   const a=s.alvo,resta=limite-hoje,lado=(g,v,n)=>el('div',{},figura(g.avatar),el('b',{nome:g.apelido}),el('small',{},n+'º',' · ',vit(v)));
   const cota=el('p',{className:'rk-hoje',textContent:resta<=0?'Você já somou todas as vitórias que valem hoje. Amanhã tem mais!':s.posicao===1?'Continue vencendo para ninguém passar você.':resta===1?'Hoje ainda vale mais 1 vitória. Vamos lá!':'Hoje ainda valem mais '+resta+' vitórias. Vamos lá!'});
-  if(!naLista(s))return[el('p',{className:'rk-tit'},el('b',{textContent:s.faltam<=2?'Está quase!':'Você está a caminho do ranking!'})),barra(s),
+  if(!naLista(s))return[el('p',{className:'rk-tit'},el('b',{textContent:s.faltam<=2?'Está quase!':'Você está a caminho do Salão dos Campeões!'})),barra(s),
     el('p',{},el('b',{textContent:s.vitorias+' de '+s.minimo+' vitórias na semana.'}),' ',el('span',{textContent:falta(s)})),cota];
   const titulo=s.posicao===1?'Você é o 1º da semana!':s.faltam<=2?'Está quase!':s.posicao<=3?'Você está no pódio da semana!':'Você está subindo!';
   return[el('p',{className:'rk-tit'},el('b',{textContent:titulo})),
@@ -45,7 +45,7 @@ function montar(lugar,{limite=50,inicial='semana',lado}={}){
   let p=inicial,m='online',vez=0;const dados={},k=()=>m+'-'+p,troca=()=>{pinta();busca()};
   const corpo=el('div',{className:'rk-corpo'}),minha=el('div');
   lugar.replaceChildren(el('div',{className:'rk-filtros'},abas(MODOS,()=>m,v=>{m=v;troca()},'Tipo de partida','rk-modos'),abas(PER,()=>p,v=>{p=v;troca()},'Período')),corpo);
-  (lado||lugar).append(minha);if(lado)lado.append(el('a',{className:'wk-b claro rk-todos',href:RAIZ+'ranking/',textContent:'Ver ranking completo'}));
+  (lado||lugar).append(minha);if(lado)lado.append(el('a',{className:'wk-b claro rk-todos',href:RAIZ+'ranking/',textContent:'Ver o Salão dos Campeões'}));
   function pinta(){
     const l=dados[k()];minha.replaceChildren(minhaLinha(p,m));
     if(!l){corpo.classList.add('espera');if(!corpo.firstChild)corpo.append(podio([]));return}

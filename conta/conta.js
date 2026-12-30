@@ -107,7 +107,7 @@ function telaEntrar(){
       try{const r=await auth('otp',{email:mail.value.trim(),create_user:true});if(!r.ok)throw new Falha(r.status>=500?'rede':'email');pedeCodigo(form,mail.value.trim(),erro)}catch(x){mostra(erro,x.cod);b.disabled=false}};
   }
   return[el('div',{className:'wk-trio','aria-hidden':'true'},figura('cristal-wK'),figura('agua-wN'),figura('egito-bQ')),
-    el('h2',{id:'wkT',textContent:'Entre para o ranking'}),el('p',{className:'wk-lead',textContent:'Para entrar no ranking, é preciso ter uma conta grátis. Sem conta você pode jogar, mas suas vitórias não contam.'}),
+    el('h2',{id:'wkT',textContent:'Entre para o Salão dos Campeões'}),el('p',{className:'wk-lead',textContent:'Para entrar no ranking, é preciso ter uma conta grátis. Sem conta você pode jogar, mas suas vitórias não contam.'}),
     ...f,erro,el('p',{className:'wk-mini'},'Menor de idade? Peça a um responsável para criar a conta com você.',' ',el('a',{href:RAIZ+'privacidade/',textContent:'Como cuidamos dos seus dados'}))];
 }
 function pedeCodigo(form,email,erro){
@@ -149,7 +149,7 @@ function telaPerfil(){
       el('p',{className:'wk-mini',textContent:quase(nivel(q.total))})]:[]}),
     barraPontos(),rumo()?el('p',{className:'wk-mini',textContent:'Vencer o computador vale 1 ponto no fácil, 2 no médio e 3 no difícil. Vencer uma pessoa on-line vale 3, e empate vale meio ponto. Só contam partidas com 15 lances ou mais, sem Voltar nem Dica, e até 2 por dia contra a mesma pessoa.'}):null,
     el('div',{className:'wk-acoes'},MODOS.some(([m])=>p[m]&&PER.some(([k])=>p[m][k].posicao))?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
-      /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver ranking completo'})),
+      /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver o Salão dos Campeões'})),
     el('p',{className:'wk-mini wk-pe'},el('button',{type:'button',textContent:'Sair da conta',onclick:sair}),el('button',{type:'button',textContent:'Apagar minha conta',onclick:()=>tela('apagar')}))].filter(Boolean);
 }
 /* pontos que abrem cenário novo: só aparecem quando os cenários protegidos estão ligados (config.js) e ainda há um para abrir */

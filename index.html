@@ -56,6 +56,9 @@ nav.scrolled .btn{opacity:1;visibility:visible}
 .idioma>*{min-width:40px;min-height:36px;padding:0 10px;border-radius:999px;font:700 14px/36px Figtree,sans-serif;text-align:center;text-decoration:none;color:var(--mute)}
 .idioma>[aria-current]{background:#1f7a55;color:#fff}
 @media(max-width:760px){nav .links{display:none}nav .idioma{margin-left:auto}nav .wrap{gap:12px}nav:not(.scrolled) .btn{display:none}}
+@media(min-width:761px){nav .links a,nav .btn,nav .logo{white-space:nowrap}}
+@media(max-width:1300px){nav .links{gap:18px}nav .links a[href="#confronto"],nav .links a[href="#modos"]{display:none}}
+@media(max-width:1060px){nav .links{display:none}}@media(min-width:761px) and (max-width:1060px){nav .wk-topo-b{margin-left:auto}}
 nav .logo img{flex:none}
 @media(max-width:480px){nav.scrolled .logo{font-size:0!important}}
 
@@ -141,7 +144,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#ranking" data-rk-link hidden>Ranking</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
+  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#ranking" data-rk-link hidden>Salão dos Campeões</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
   <div class="idioma" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="en/" hreflang="en" lang="en" aria-label="English" data-lang="en">EN</a></div>
   <a class="btn" href="jogar/index.html">Jogar agora</a>
 </div></nav>
@@ -159,7 +162,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <section class="rk-sec" id="ranking" hidden><div class="wrap">
   <div>
     <p class="kicker">Ranking de vitórias</p>
-    <h2>Quem mais vence no Wako Chess.</h2>
+    <h2>Salão dos Campeões</h2>
     <p class="intro">Crie sua conta grátis, escolha um dos 144 personagens e dispute o pódio da semana, do mês e o geral.</p>
     <p class="rk-regras">São dois rankings: on-line e contra o computador. Para aparecer, some 5 vitórias na semana, 10 no mês ou 20 no geral. Valem até 10 por dia em cada um, em partidas com 15 lances ou mais e sem usar Voltar nem Dica.</p>
     <div data-rk-lado></div>
