@@ -3,7 +3,7 @@
 {
 const CFG=window.WAKO_ONLINE||{},C=window.WakoConta,cx=document.getElementById('as');
 if(CFG.assinar&&C&&C.ativo){
-  for(const[id,liga]of[['asVoto',CFG.votacao],['asOficina',CFG.oficina],['asCenarios',CFG.cenarios]])document.getElementById(id).hidden=!liga;
+  for(const[id,liga]of[['asVoto',CFG.votacao],['asOficina',CFG.oficina],['asCenarios',CFG.cenarios],['asProva',CFG.cenarios],['asPontos',CFG.cenarios]])document.getElementById(id).hidden=!liga;
   // a oferta dos 200 primeiros só aparece enquanto o servidor der esse preço, e nunca para quem já assina
   const oferta=on=>{document.getElementById('asKicker').hidden=document.getElementById('asBrasao').hidden=!on;document.getElementById('asTitulo').textContent=on?'Os 200 primeiros pagam menos.':'Assinatura Wako Chess'};
   const{el,botao}=C;document.querySelector('header .wk-b').before(C.botaoTopo());document.querySelector('#asBrasao img').replaceWith(C.botaoBrasao());
