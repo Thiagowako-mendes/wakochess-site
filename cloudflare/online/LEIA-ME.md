@@ -44,7 +44,7 @@ Sem o segredo `MP_TOKEN`, tudo responde `desligado` e nada é cobrado.
 Quem assina pode desistir em até 7 dias na própria página: o servidor cancela o cartão e pede a devolução ao Mercado Pago (é preciso ter saldo na conta de lá). Regras para o público: `termos/`.
 
 Para ligar no site de testes (conferido na documentação do Mercado Pago em 30/12/2026):
-1. Rodar no Supabase, nesta ordem: `20261230000000_acessos.sql`, `20261230120000_assinaturas.sql` e `20270103000000_desistencia.sql`.
+1. Rodar no Supabase, nesta ordem: `20261230000000_acessos.sql`, `20261230120000_assinaturas.sql`, `20270103000000_desistencia.sql` e `20270105000000_preco_guardiao.sql`.
 2. Pix. No Mercado Pago, em Suas integrações, criar a aplicação (Checkout Transparente, API de Orders). Em Credenciais, com o seletor em Teste, copiar o Access Token para o segredo `MP_TOKEN` do Worker `wako-online-teste`. Em Webhooks, modo Teste, endereço `https://online-teste.wakochess.com.br/mercadopago` e evento Order (Mercado Pago); a assinatura secreta vai no segredo `MP_WEBHOOK`.
 3. Cartão. Assinaturas não têm chave de teste. É preciso uma conta de teste de vendedor e uma de comprador (menu Contas de teste). Entrar como o vendedor, criar uma aplicação nele e usar as credenciais de PRODUÇÃO dessa conta de mentira: Access Token em `MP_TOKEN_CARTAO`, assinatura secreta em `MP_WEBHOOK_CARTAO` (mesmo endereço; eventos Pagamentos e Planos e assinaturas), Public Key em `mp` no `jogar/online/config.js` (é pública) e o e-mail do comprador de teste em `MP_EMAIL_TESTE_CARTAO`, no `wrangler.teste.jsonc`. Cartões de teste: página "Cartões de teste" da documentação, com o nome APRO.
 Segredos: nunca no repositório.

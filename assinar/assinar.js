@@ -23,7 +23,7 @@ if(CFG.assinar&&C&&C.ativo){
   let espera=0,brick=null,vez=0;
   const limpa=(...f)=>{clearTimeout(espera);if(brick){try{brick.unmount()}catch(e){}brick=null}mostra();cx.replaceChildren(...f.filter(Boolean),erro)};
   const tenta=f=>async e=>{const b=e&&e.currentTarget;mostra();if(b)b.disabled=true;try{await f()}catch(x){mostra(typeof x==='string'?x:'falha')}finally{if(b)b.disabled=false}};
-  const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes, que também ganham o brasão do jogo ao lado do apelido. Você fica com este preço nas próximas mensalidades. O normal é '+real(p.normal)+'.'}):null];
+  const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes, que também ganham o brasão do jogo ao lado do apelido. Você fica com este preço enquanto continuar assinando. O normal é '+real(p.normal)+'.'}):null];
 
   async function abrir(){
     const n=++vez;

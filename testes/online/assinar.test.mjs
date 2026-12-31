@@ -102,6 +102,9 @@ test('200 Fundadores; depois, preço normal, e quem é Fundador continua',async(
   const f=pessoa();await f('pix');pagarPix(f.linha().externo);await f('estado');
   B.sql(`with n as (insert into auth.users(id) select gen_random_uuid() from generate_series(1,200) returning id) insert into public.fundadores(user_id) select id from n`);
   assert.equal((await pessoa()('preco')).valor,14.9);assert.equal((await pessoa()('estado')).valor,14.9);assert.equal((await f('estado')).valor,9.9);
+  const venceu=n=>B.sql(`update public.assinaturas set pago_ate=now()-interval '${n} days' where user_id='${f.id}'`);
+  venceu(6);assert.equal((await f('estado')).valor,9.9);venceu(8);assert.equal((await f('estado')).valor,14.9);
+  await f('pix');assert.equal(+f.linha().valor,14.9);pagarPix(f.linha().externo);assert.equal((await f('estado')).valor,14.9);
 });
 test('o navegador não lê nem grava nada',()=>{
   for(const papel of['anon','authenticated'])for(const q of['select * from public.assinaturas','select * from public.fundadores',"select public.registrar_assinatura(gen_random_uuid(),'paga')",'select public.preco_assinatura()'])assert.throws(()=>B.sql(`set role ${papel};${q}`),/permission denied/);
