@@ -15,7 +15,7 @@ async function mercado(u,o){
   if(r=/^\/v1\/payments\/(.+)\/refunds$/.exec(p)){assert.equal(MP.pagos.get(r[1]),'approved');MP.pagos.set(r[1],'refunded');return J({},201)}
   if(r=/^\/v1\/orders\/(.+)/.exec(p))return MP.orders.has(r[1])?J(MP.orders.get(r[1])):J({},404);
   if(r=/^\/preapproval\/(.+)/.exec(p)){const x=MP.pre.get(r[1]);if(!x)return J({},404);if(m==='PUT')Object.assign(x,b);return J(x)}
-  if(p==='/authorized_payments/search')return J({results:MP.faturas.filter(f=>u.searchParams.has('preapproval_id')?f.preapproval_id===u.searchParams.get('preapproval_id'):f.payment.id===u.searchParams.get('payment_id'))});
+  if(p==='/authorized_payments/search'){const l=+(u.searchParams.get('limit')||12),i=+(u.searchParams.get('offset')||0);if(l<1||l>15)return J({message:'limit'},400);return J({results:MP.faturas.filter(f=>u.searchParams.has('preapproval_id')?f.preapproval_id===u.searchParams.get('preapproval_id'):f.payment.id===u.searchParams.get('payment_id')).slice(i,i+l)})}
   if(r=/^\/authorized_payments\/(.+)/.exec(p))return J(MP.faturas.find(f=>f.id===r[1])||{},200);
   if(r=/^\/v1\/payments\/(.+)/.exec(p))return J({id:r[1],status:MP.pagos.get(r[1])});
   throw new Error('rota '+p);
@@ -65,6 +65,10 @@ test('cartão: libera na hora, renova, cancela e guarda até o fim do mês pago'
   assert.equal((await p('cartao',{token:T})).erro,'ja_assina');assert.equal((await p('pix')).erro,'ja_assina');
   cobrar(a,Date.now()-31*DIA);cobrar(a,Date.now());await aviso('subscription_authorized_payment','f1');perto(p.ate(),maisUmMes(Date.now())+3*DIA);
   const c=await p('cancelar');assert.equal(c.cartao,null);assert.match(x.status,/^cancel/);perto(p.ate(),maisUmMes(Date.now()));assert.equal((await p('cancelar')).erro,'nao_assina');
+});
+test('cartão com mais de 15 mensalidades: acha a última, onde ela estiver',async()=>{
+  const p=pessoa();await p('cartao',{token:T});const a=p.linha();for(let m=17;m>=0;m--)cobrar(a,Date.now()-m*31*DIA);
+  assert.equal(await aviso('subscription_preapproval',a.externo),200);perto(p.ate(),maisUmMes(Date.now())+3*DIA);
 });
 test('mensalidade contestada tira o acesso',async()=>{
   const p=pessoa();await p('cartao',{token:T});const pg=cobrar(p.linha(),Date.now());await aviso('payment',pg);assert.ok(+p.ate()>Date.now()+20*DIA);MP.pagos.set(pg,'charged_back');await aviso('payment',pg);assert.equal(p.ate(),'');

@@ -32,6 +32,12 @@ export function assinaturas(env,{rest,chave}){
   const registrar=async(a,st,fim,prox,pago)=>{const r=await rpc('registrar_assinatura',{qual:a.id,st,fim:fim?new Date(fim).toISOString():null,prox:prox||null,pago:!!pago});if(r.status===409)throw new Conflito()};
   const preco=async id=>(await rpc('preco_assinatura',{quem:id||null})).json();
 
+  // as cobranças de uma assinatura: o Mercado Pago recusa pedidos de mais de 15 por vez
+  async function faturas(externo){
+    const l=[];
+    for(let i=0;i<20;i++){const f=await mp('GET','/authorized_payments/search?limit=15&offset='+i*15+'&preapproval_id='+encodeURIComponent(externo)),r=f.results||[];l.push(...r);if(r.length<15)break}
+    return l.filter(x=>x.preapproval_id===externo&&x.payment&&x.payment.status==='approved');
+  }
   async function cancelarNoMP(externo){
     // a documentação escreve "canceled" e o SDK oficial, "cancelled"
     try{return await mp('PUT','/preapproval/'+externo,{status:'cancelled'})}
@@ -42,8 +48,7 @@ export function assinaturas(env,{rest,chave}){
     if(p.external_reference!==a.id)throw new Error('assinatura trocada '+a.id);
     // conta apagada: não cobrar mais
     if(!a.user_id&&!/^cancel/.test(p.status)){await cancelarNoMP(a.externo);return registrar(a,'cancelada',a.pago_ate)}
-    const f=await mp('GET','/authorized_payments/search?limit=50&preapproval_id='+encodeURIComponent(a.externo));
-    const pagas=(f.results||[]).filter(x=>x.preapproval_id===a.externo&&x.payment&&x.payment.status==='approved'&&+x.transaction_amount>=+a.valor).sort((x,y)=>Date.parse(y.debit_date)-Date.parse(x.debit_date));
+    const pagas=(await faturas(a.externo)).filter(x=>+x.transaction_amount>=+a.valor).sort((x,y)=>Date.parse(y.debit_date)-Date.parse(x.debit_date));
     let ultima=null;
     // a fatura não diz se o dinheiro foi devolvido depois: quem diz é o pagamento
     for(const x of pagas.slice(0,3))if((await mp('GET','/v1/payments/'+encodeURIComponent(x.payment.id))).status==='approved'){ultima=Date.parse(x.debit_date);break}
@@ -70,7 +75,7 @@ export function assinaturas(env,{rest,chave}){
     const pedir=async(cam,chave)=>{try{await mp('POST',cam,{},chave)}catch(e){if(e.mp===409)return;console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}};
     if(a.forma==='pix')await pedir('/v1/orders/'+encodeURIComponent(a.externo)+'/refund',a.id+'-devolve');
     else{
-      const f=await mp('GET','/authorized_payments/search?limit=50&preapproval_id='+encodeURIComponent(a.externo)),pagas=(f.results||[]).filter(x=>x.preapproval_id===a.externo&&x.payment&&x.payment.status==='approved');
+      const pagas=await faturas(a.externo);
       if(!pagas.length&&a.status==='ativa')throw new Erro('confirmando'); // a primeira cobrança ainda vai cair: devolver só depois dela
       const p=await mp('GET','/preapproval/'+encodeURIComponent(a.externo));if(!/^cancel/.test(p.status))await cancelarNoMP(a.externo);
       for(const x of pagas)if((await mp('GET','/v1/payments/'+encodeURIComponent(x.payment.id))).status==='approved')await pedir('/v1/payments/'+encodeURIComponent(x.payment.id)+'/refunds',a.id+'-devolve-'+x.payment.id);
@@ -147,7 +152,7 @@ export function assinaturas(env,{rest,chave}){
           await devolver(a);return json({...(await estado(u)).ver,devolvido:+a.valor});
         }
         throw new Erro('pedido_invalido');
-      }catch(x){if(x instanceof Erro)return json({erro:x.cod},x.status);console.error(x);return json({erro:'falha'},500)}
+      }catch(x){if(x instanceof Erro)return json({erro:x.cod},x.status);console.error(x.message,x);return json({erro:'falha'},500)}
     },
 
     // aviso do Mercado Pago: só diz "olhe este número". Sem a assinatura secreta certa, é recusado.
@@ -174,7 +179,7 @@ export function assinaturas(env,{rest,chave}){
         if(!a.externo){await ligar(a,externo);a.externo=externo}
         if(a.externo===externo)await conferir(a);
         return json({ok:true});
-      }catch(e){if(e.mp===404)return json({ok:true});console.error(e);return json({erro:'falha'},500)} // com erro, o Mercado Pago manda de novo
+      }catch(e){if(e.mp===404)return json({ok:true});console.error(e.message,e);return json({erro:'falha'},500)} // com erro, o Mercado Pago manda de novo
     },
 
     // de tempos em tempos: avisos perdidos, cartões vencendo e cartões de contas apagadas
