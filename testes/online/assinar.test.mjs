@@ -6,6 +6,7 @@ const real=globalThis.fetch,DIA=864e5;let B;const tokens=new Map(),J=(o,s=200)=>
 const MP={orders:new Map(),pre:new Map(),faturas:[],pagos:new Map(),chaves:[],recusa:false,cai:false,idas:0};
 async function mercado(u,o){
   MP.idas++;const m=o.method,b=o.body&&JSON.parse(o.body),p=u.pathname;assert.equal(o.headers.Authorization,'Bearer '+(env.MP_TOKEN_CARTAO&&!p.startsWith('/v1/orders')?env.MP_TOKEN_CARTAO:'MP-TESTE'));
+  if(m==='GET'&&MP.pressa>0){MP.pressa--;return J({message:'local_rate_limited'},429)}
   if(m==='POST'){MP.chaves.push(o.headers['X-Idempotency-Key']);if(MP.cai)throw new Error('caiu');if(MP.recusa)return J({message:'recusado'},400)}
   if(p==='/v1/orders'){const x={...b,id:'ORD'+randomUUID().replace(/-/g,'').toUpperCase(),status:'action_required',status_detail:'waiting_transfer'};x.transactions.payments[0].payment_method.qr_code='000201PIX';MP.orders.set(x.id,x);return J(x,201)}
   if(p==='/preapproval'){const x={...b,id:randomUUID().replace(/-/g,''),next_payment_date:new Date(Date.now()+30*DIA).toISOString()};MP.pre.set(x.id,x);return J(x,201)}
@@ -69,6 +70,9 @@ test('cartão: libera na hora, renova, cancela e guarda até o fim do mês pago'
 test('cartão com mais de 15 mensalidades: acha a última, onde ela estiver',async()=>{
   const p=pessoa();await p('cartao',{token:T});const a=p.linha();for(let m=17;m>=0;m--)cobrar(a,Date.now()-m*31*DIA);
   assert.equal(await aviso('subscription_preapproval',a.externo),200);perto(p.ate(),maisUmMes(Date.now())+3*DIA);
+});
+test('Mercado Pago pede para esperar (429): a consulta tenta de novo',async()=>{
+  const p=pessoa();MP.pressa=2;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');assert.equal(MP.pressa,0);
 });
 test('mensalidade contestada tira o acesso',async()=>{
   const p=pessoa();await p('cartao',{token:T});const pg=cobrar(p.linha(),Date.now());await aviso('payment',pg);assert.ok(+p.ate()>Date.now()+20*DIA);MP.pagos.set(pg,'charged_back');await aviso('payment',pg);assert.equal(p.ate(),'');

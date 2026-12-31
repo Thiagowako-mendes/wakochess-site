@@ -16,9 +16,15 @@ export function maisUmMes(t){const d=new Date(t),dia=d.getUTCDate();d.setUTCMont
 
 function mercadoPago(env){
   // Pix e cartão podem ter chaves separadas: o Mercado Pago só testa assinatura com as chaves de um vendedor de teste
-  return async(metodo,cam,corpo,chave)=>{
+  return async(metodo,cam,corpo,chave,extra)=>{
     const token=segredo(cam.startsWith('/v1/orders')?env.MP_TOKEN:env.MP_TOKEN_CARTAO||env.MP_TOKEN);
-    const r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave})},body:corpo&&JSON.stringify(corpo)});
+    let r;
+    for(let vez=0;;vez++){
+      r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave}),...extra},body:corpo&&JSON.stringify(corpo)});
+      // às vezes ele pede para esperar (429): consulta pode repetir sem risco
+      if(r.status!==429||metodo!=='GET'||vez===2)break;
+      await new Promise(ok=>setTimeout(ok,700*(vez+1)));
+    }
     const d=await r.json().catch(()=>null);
     if(!r.ok){const e=new Error('mercado pago '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d&&(d.message||d.errors?.[0]?.code)||'').slice(0,200));e.mp=r.status;throw e}
     return d||{};
@@ -72,7 +78,12 @@ export function assinaturas(env,{rest,chave}){
   // desistir em até 7 dias depois de assinar: devolve tudo e encerra na hora
   const desistivel=l=>l.find(a=>a.externo&&a.pago_ate&&(a.forma==='pix'?a.status==='paga':['ativa','cancelada'].includes(a.status))&&Date.now()-Date.parse(a.criada_em)<ARREPENDIMENTO);
   async function devolver(a){
-    const pedir=async(cam,chave)=>{try{await mp('POST',cam,{},chave)}catch(e){if(e.mp===409)return;console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}};
+    // só no site de testes: a conta de mentira recusa a devolução do cartão com 401; aqui se descobre se um destes avisos de teste resolve
+    const jeitos=[undefined,...(env.MP_MODO==='teste'&&a.forma==='cartao'?[{'X-Test-Token':'true'},{'x-test-scope':'sandbox'}]:[])];
+    const pedir=async(cam,chave)=>{try{
+      for(const[i,x]of jeitos.entries())try{await mp('POST',cam,{},i?chave+'-'+i:chave,x);if(i)console.log('devolver: passou com',JSON.stringify(x));break}
+        catch(e){if(e.mp!==401||i===jeitos.length-1)throw e;console.log('devolver: jeito',i,e.message)}
+    }catch(e){if(e.mp===409)return;console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}};
     if(a.forma==='pix')await pedir('/v1/orders/'+encodeURIComponent(a.externo)+'/refund',a.id+'-devolve');
     else{
       const pagas=await faturas(a.externo);
