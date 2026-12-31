@@ -39,7 +39,7 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 @media(max-width:600px){#stage{aspect-ratio:var(--ar,1)}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
 /* tabuleiro inclinado: o chão vai numa camada própria, entortada pela placa de vídeo; as peças continuam em pé no #cv */
-#incF,#incG{position:absolute;pointer-events:none}#incF{inset:0;background:radial-gradient(circle at 50% 30%,#0f5468,#07303f 55%,#041a24)}#incG{left:0;top:0;transform-origin:0 0;will-change:transform;-webkit-mask:linear-gradient(90deg,#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000),linear-gradient(#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+#incF,#incG{position:absolute;pointer-events:none}#incF{inset:0;background:#07303f}#incG{left:0;top:0;transform-origin:0 0;will-change:transform;-webkit-mask:linear-gradient(90deg,#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000),linear-gradient(#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
 #incF[hidden],#incG[hidden],#incBar[hidden]{display:none}
 #incBar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px;line-height:1.3}#incBar button{flex:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:600;background:#071f24;z-index:5}
@@ -462,17 +462,21 @@ function viewTo(t,dur){const f={...view};return tween(dur,k=>{for(const p of['x'
 function toScr(x,y){if(cx!==cxT)return[x*INC.k,y*INC.k];if(INC.W)[x,y]=INC.vai(x,y);const s=cv.width/view.w;return[(x-view.x)*s,(y-view.y)*s]}
 function toImg(e,cru){const r=cv.getBoundingClientRect();const sx=(e.clientX-r.left)/r.width*cv.width,sy=(e.clientY-r.top)/r.height*cv.height;const s=view.w/cv.width,x=view.x+sx*s,y=view.y+sy*s;return INC.W&&!cru?INC.vem(x,y):[x,y]}
 
-/* ---------- inclinar o tabuleiro (teste na Água) ----------
+/* ---------- inclinar o tabuleiro (todos os cenários) ----------
    A pintura é a foto de um plano visto por uma câmera. Dos cantos da grade sai essa câmera (h0); girando o plano em volta do
    centro do tabuleiro sai a mesma cena de outro ângulo. W leva um ponto da imagem original para a imagem inclinada.
    p: graus para mais de cima (+) ou mais de lado (-); y: giro para os lados. Nas lutas (preso) volta sozinho ao ângulo normal. */
 const INC=(()=>{
-  const ONDE={agua:1},F=2284,MAX={p:[-14,24],y:[-28,28]},CIMA=22,G=$('incG'),gx=G.getContext('2d',{alpha:false}),FU=$('incF');
+  const MAX={p:[-14,24],y:[-28,28]},CIMA=22,G=$('incG'),gx=G.getContext('2d',{alpha:false}),FU=$('incF'),CAM={};
+  // de cada pintura: a distância da câmera (f), tirada da perspectiva da grade, e a cor média, usada onde a pintura acaba
+  function camera(b){if(CAM[b])return CAM[b];const B=IMG[b].bg,g=META[b].grid,h=mul(mul([[1,0,-B.width/2],[0,1,-B.height/2],[0,0,1]],noQuad([g[0][0],g[0][8],g[8][8],g[8][0]])),[[1,0,.5],[0,1,.5],[0,0,1]]);
+    const f=Math.sqrt((h[0][1]**2+h[1][1]**2-h[0][0]**2-h[1][0]**2)/(h[2][0]**2-h[2][1]**2)),c=document.createElement('canvas');c.width=c.height=1;let m=[20,60,70];try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(B,0,0,1,1);m=[...x.getImageData(0,0,1,1).data]}catch(e){}
+    const t=k=>'rgb('+m.slice(0,3).map(v=>Math.round(v*k))+')';return CAM[b]={f:Math.max(1.1,Math.min(1.7,f/B.width||1.2))*B.width,fundo:'radial-gradient(circle at 50% 30%,'+(b==='agua'?'#0f5468,#07303f 55%,#041a24':t(.85)+','+t(.5)+' 55%,'+t(.3))+')'}}
   const mul=(a,b)=>a.map(l=>[0,1,2].map(j=>l[0]*b[0][j]+l[1]*b[1][j]+l[2]*b[2][j]));
   const inv=m=>{const[[a,b,c],[d,e,f],[g,h,i]]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C;return[[A/D,(c*h-b*i)/D,(b*f-c*e)/D],[B/D,(a*i-c*g)/D,(c*d-a*f)/D],[C/D,(b*g-a*h)/D,(a*e-b*d)/D]]};
   const ap=(m,x,y)=>{const w=m[2][0]*x+m[2][1]*y+m[2][2];return[(m[0][0]*x+m[0][1]*y+m[0][2])/w,(m[1][0]*x+m[1][1]*y+m[1][2])/w]};
   const noQuad=([[a,b],[c,d],[e,f],[g,h]])=>{const sx=a-c+e-g,sy=b-d+f-h,p=c-e,q=g-e,r=d-f,t=h-f,D=p*t-q*r,u=(sx*t-q*sy)/D,v=(p*sy-sx*r)/D;return[[c-a+u*c,g-a+v*g,a],[d-b+u*d,h-b+v*h,b],[u,v,1]]};
-  const o={W:null,Wi:null,k:1,p:0,y:0,ap:0,ay:0,preso:false,on:()=>!!ONDE[S.board],
+  const o={W:null,Wi:null,k:1,p:0,y:0,ap:0,ay:0,preso:false,on:()=>!!IMG[S.board],
     vai:(x,y)=>ap(o.W,x,y),vem:(x,y)=>ap(o.Wi,x,y),
     // quanto uma casa cresceu ou encolheu naquele ponto: [largura, altura]
     esc(x,y){const a=ap(o.W,x-20,y),b=ap(o.W,x+20,y),c=ap(o.W,x,y-20),d=ap(o.W,x,y+20);return[Math.hypot(b[0]-a[0],b[1]-a[1])/40,Math.hypot(d[0]-c[0],d[1]-c[1])/40]},
@@ -483,7 +487,7 @@ const INC=(()=>{
     solta(){o.preso=false},
     passo(dt){const v=o.preso||!o.on(),tp=v?0:o.p,ty=v?0:o.y,f=RM?1:1-Math.exp(-dt*(v?16:11));o.ap+=(tp-o.ap)*f;o.ay+=(ty-o.ay)*f;if(Math.abs(o.ap-tp)+Math.abs(o.ay-ty)<.05){o.ap=tp;o.ay=ty}
       if(!o.ap&&!o.ay){if(o.W){o.W=o.Wi=null;G.hidden=FU.hidden=true}return}
-      const B=IMG[S.board].bg,c=[B.width/2,B.height/2],q=[Gd[0][0],Gd[0][8],Gd[8][8],Gd[8][0]];
+      const B=IMG[S.board].bg,{f:F,fundo}=camera(S.board),c=[B.width/2,B.height/2],q=[Gd[0][0],Gd[0][8],Gd[8][8],Gd[8][0]];
       const h0=mul(mul([[1/F,0,-c[0]/F],[0,1/F,-c[1]/F],[0,0,1]],noQuad(q)),[[1,0,.5],[0,1,.5],[0,0,1]]); // colunas: eixo u, eixo v e centro do tabuleiro
       const r=Math.PI/180,cp=Math.cos(o.ap*r),sp=Math.sin(o.ap*r),cy=Math.cos(o.ay*r),sy=Math.sin(o.ay*r);
       const plano=mul([[1,0,0],[0,cp,-sp],[0,sp,cp]],mul(h0,[[cy,sy,0],[-sy,cy,0],[0,0,1]])).map((l,i)=>[l[0],l[1],h0[i][2]]);
@@ -494,7 +498,7 @@ const INC=(()=>{
       const n=Math.min(1,Math.hypot(o.ap,o.ay)/8),ax=(a[0]+a[2])/2,ay=(a[1]+a[3])/2+(home.y+home.h/2-(a[1]+a[3])/2)*n;
       o.W=W=mul([[e,0,ax-e*(b[0]+b[2])/2],[0,e,ay-e*(b[1]+b[3])/2],[0,0,1]],W);o.Wi=inv(W);
       G.style.setProperty('--pe',(9*n).toFixed(2)+'%');
-      G.hidden=FU.hidden=false},
+      if(FU.dataset.b!==S.board){FU.dataset.b=S.board;FU.style.background=fundo}G.hidden=FU.hidden=false},
     // desenha o chão (cenário, água e marcas das casas) sem inclinar; o CSS inclina a camada inteira
     chao(desenha){const B=IMG[S.board].bg,k=o.k=Math.min(cv.width/view.w,1.25),w=Math.round(B.width*k),h=Math.round(B.height*k);if(G.width!==w||G.height!==h){G.width=w;G.height=h}
       const v={...view};cx=gx;Object.assign(view,{x:0,y:0,w:B.width,h:B.height});try{desenha(k)}finally{cx=cxT;Object.assign(view,v)}
