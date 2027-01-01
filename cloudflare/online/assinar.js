@@ -14,19 +14,21 @@ const segredo=s=>(s||'').replace(/\s/g,'');
 // um mês depois, sem pular do dia 31 para o mês seguinte
 export function maisUmMes(t){const d=new Date(t),dia=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+1);if(d.getUTCDate()!==dia)d.setUTCDate(0);return d.getTime()}
 
+const barrado=d=>!!d&&d.message==='local_rate_limited';
 function mercadoPago(env){
   // Pix e cartão podem ter chaves separadas: o Mercado Pago só testa assinatura com as chaves de um vendedor de teste
   return async(metodo,cam,corpo,chave,extra)=>{
     const token=segredo(cam.startsWith('/v1/orders')?env.MP_TOKEN:env.MP_TOKEN_CARTAO||env.MP_TOKEN);
-    let r;
+    let r,d;
     for(let vez=0;;vez++){
       r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave}),...extra},body:corpo&&JSON.stringify(corpo)});
-      // às vezes ele pede para esperar (429): consulta pode repetir sem risco
-      if(r.status!==429||metodo!=='GET'||vez===2)break;
-      await new Promise(ok=>setTimeout(ok,700*(vez+1)));
+      d=await r.json().catch(()=>null);
+      // às vezes ele pede para esperar (429). Consulta pode repetir sem risco. Pedido que cobra só repete quando foi barrado
+      // na entrada (local_rate_limited, nada foi feito) e leva a mesma chave, que impede cobrar duas vezes
+      if(r.status!==429||vez===4||!(metodo==='GET'||chave&&barrado(d)))break;
+      await new Promise(ok=>setTimeout(ok,(env.MP_ESPERA??700)*(vez+1)));
     }
-    const d=await r.json().catch(()=>null);
-    if(!r.ok){const e=new Error('mercado pago '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d&&(d.message||d.errors?.[0]?.code)||'').slice(0,200));e.mp=r.status;throw e}
+    if(!r.ok){const e=new Error('mercado pago '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d&&(d.message||d.errors?.[0]?.code)||'').slice(0,200));e.mp=r.status;e.barrado=r.status===429&&barrado(d);throw e}
     return d||{};
   };
 }
@@ -148,6 +150,7 @@ export function assinaturas(env,{rest,chave}){
           const a=await nova(u,e,'cartao');let p;
           try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u,'cartao'),card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id)}
           catch(x){
+            if(x.barrado){console.error(x.message);await registrar(a,'recusada');throw new Erro('ocupado',503)} // nada foi feito lá: pode tentar de novo
             if(x.mp>=400&&x.mp<500&&x.mp!==408&&x.mp!==429){console.error(x.message);await registrar(a,'recusada');throw new Erro('cartao_recusado')}
             throw x; // sem resposta: fica pendente, e o aviso ou a rotina resolvem
           }

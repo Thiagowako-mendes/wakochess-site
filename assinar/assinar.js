@@ -11,7 +11,7 @@ if(CFG.assinar&&C&&C.ativo){
     ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',fora_do_prazo:'O prazo de 7 dias para desistir já passou. Você ainda pode cancelar para não ser mais cobrado.',
     devolucao:'A devolução não passou agora. Escreva para wakochess@gmail.com que nós resolvemos.',
     confirmando:'Ainda estamos confirmando com o Mercado Pago. Espere alguns minutos e abra esta página de novo.',muitas_tentativas:'Foram muitas tentativas hoje. Tente de novo amanhã.',muitos_pedidos:'Foram muitas tentativas. Espere um minuto.',
-    cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão ou pague com Pix.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
+    cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão ou pague com Pix.',ocupado:'O Mercado Pago está ocupado e nada foi cobrado. Espere um minuto e tente de novo.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
   const real=v=>'R$ '+v.toFixed(2).replace('.',','),data=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
   const erro=el('p',{className:'wk-erro',role:'alert',hidden:true}),mostra=c=>{erro.hidden=!c;erro.textContent=c?ERROS[c]||ERROS.falha:'';if(c&&!erro.isConnected)cx.append(erro)};
   async function pedir(acao,d){
