@@ -79,10 +79,10 @@ export function assinaturas(env,{rest,chave}){
   const desistivel=l=>l.find(a=>a.externo&&a.pago_ate&&(a.forma==='pix'?a.status==='paga':['ativa','cancelada'].includes(a.status))&&Date.now()-Date.parse(a.criada_em)<ARREPENDIMENTO);
   async function devolver(a){
     // só no site de testes: a conta de mentira recusa a devolução do cartão com 401; aqui se descobre se um destes avisos de teste resolve
-    const jeitos=[undefined,...(env.MP_MODO==='teste'&&a.forma==='cartao'?[{'X-Test-Token':'true'},{'x-test-scope':'sandbox'}]:[])];
+    const jeitos=[undefined,...(env.MP_MODO==='teste'&&a.forma==='cartao'?[{'x-test-scope':'sandbox'},{'X-scope':'stage'},{'X-Test-Token':'true'}]:[])];
     const pedir=async(cam,chave)=>{try{
       for(const[i,x]of jeitos.entries())try{await mp('POST',cam,{},i?chave+'-'+i:chave,x);if(i)console.log('devolver: passou com',JSON.stringify(x));break}
-        catch(e){if(e.mp!==401||i===jeitos.length-1)throw e;console.log('devolver: jeito',i,e.message)}
+        catch(e){if(![401,404].includes(e.mp)||i===jeitos.length-1)throw e;console.log('devolver: jeito',i,e.message)}
     }catch(e){if(e.mp===409)return;console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}};
     if(a.forma==='pix')await pedir('/v1/orders/'+encodeURIComponent(a.externo)+'/refund',a.id+'-devolve');
     else{
