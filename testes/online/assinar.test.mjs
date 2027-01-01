@@ -71,6 +71,13 @@ test('cartão com mais de 15 mensalidades: acha a última, onde ela estiver',asy
   const p=pessoa();await p('cartao',{token:T});const a=p.linha();for(let m=17;m>=0;m--)cobrar(a,Date.now()-m*31*DIA);
   assert.equal(await aviso('subscription_preapproval',a.externo),200);perto(p.ate(),maisUmMes(Date.now())+3*DIA);
 });
+test('compra real de conferência (MP_SO): só a conta escolhida paga',async()=>{
+  const p=pessoa(),idas=MP.idas;env.MP_SO='00000000-0000-4000-8000-000000000000';
+  try{
+    assert.equal((await p('pix')).erro,'desligado');assert.equal((await p('cartao',{token:T})).erro,'desligado');assert.equal(MP.idas,idas);
+    assert.equal((await p('estado')).s,200);env.MP_SO=p.id;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');
+  }finally{delete env.MP_SO}
+});
 test('Mercado Pago pede para esperar (429): a consulta tenta de novo',async()=>{
   const p=pessoa();MP.pressa=2;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');assert.equal(MP.pressa,0);
 });

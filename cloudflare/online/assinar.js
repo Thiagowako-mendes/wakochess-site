@@ -130,6 +130,8 @@ export function assinaturas(env,{rest,chave}){
           if(a.length){for(const x of a)await conferir(x).catch(x=>console.error(x));e=await estado(u)}
           return json(e.ver);
         }
+        // MP_SO: durante a compra real de conferência, só esta conta consegue pagar
+        if(env.MP_SO&&u.id!==env.MP_SO&&['pix','cartao'].includes(d.acao))throw new Erro('desligado',503);
         if(d.acao==='pix'){
           if(e.cartao)throw new Erro('ja_assina');
           if(e.ate>Date.now()+10*DIA)throw new Erro('ja_pago');
