@@ -38,7 +38,8 @@ export default{async fetch(req,env){
   const{pathname}=new URL(req.url);
   // aviso do Mercado Pago: vem dos servidores deles, com assinatura secreta, e não entra no limite por endereço
   if(pathname==='/mercadopago'&&req.method==='POST'&&+req.headers.get('content-length')<=20000)return assinaturas(env,ligar(env)).aviso(req);
-  if(pathname==='/stripe'&&req.method==='POST'&&+req.headers.get('content-length')<=200000)return assinaturas(env,ligar(env)).avisoStripe(req);
+  // aviso da Stripe: usa o endereço da assinatura, que a regra da Cloudflare já deixa passar
+  if(pathname==='/assinar'&&req.headers.has('stripe-signature')&&req.method==='POST'&&+req.headers.get('content-length')<=200000)return assinaturas(env,ligar(env)).avisoStripe(req);
   if(pathname!=='/sala'&&pathname!=='/jogadores'&&pathname!=='/assinar')return nao('nao_existe',404);
   if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
   if(req.method!=='POST')return nao('pedido_invalido',405);

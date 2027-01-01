@@ -30,7 +30,7 @@ function pessoa(){const id=randomUUID(),t='Bearer a.'+id+'.c';B.sql(`insert into
 const cobrar=(s,quando=Date.now(),mais={})=>{const c={id:nid('ch_'),object:'charge',customer:s.customer,paid:true,status:'succeeded',refunded:false,disputed:false,currency:'usd',amount:499,created:Math.floor(quando/1000),...mais};S.ch.push(c);return c};
 // a pessoa paga na página da Stripe
 function pagar(p){const c=S.ses.get(p.linha().externo),s={object:'subscription',id:nid('sub_'),customer:nid('cus_'),status:'active',metadata:{wako:c.b['subscription_data[metadata][wako]']},items:{data:[{current_period_end:Math.floor(maisUmMes(Date.now())/1000)}]}};S.sub.set(s.id,s);Object.assign(c,{status:'complete',subscription:s.id});return{c,s,ch:cobrar(s)}}
-async function aviso(o,{chave='whsec_x',t=Math.floor(Date.now()/1000)}={}){const b=JSON.stringify({type:'x',data:{object:o}});return(await juiz.fetch(new Request('https://o/stripe',{method:'POST',headers:{'stripe-signature':`t=${t},v1=${createHmac('sha256',chave).update(t+'.'+b).digest('hex')},v0=zz`},body:b}),env)).status}
+async function aviso(o,{chave='whsec_x',t=Math.floor(Date.now()/1000)}={}){const b=JSON.stringify({type:'x',data:{object:o}});return(await juiz.fetch(new Request('https://o/assinar',{method:'POST',headers:{'stripe-signature':`t=${t},v1=${createHmac('sha256',chave).update(t+'.'+b).digest('hex')},v0=zz`},body:b}),env)).status}
 const perto=(a,b,m=6e4)=>assert.ok(Math.abs(+a-b)<m,new Date(+a)+' x '+new Date(b));
 const vaga=p=>B.sql(`select count(*) from public.fundadores where user_id='${p.id}'`);
 
@@ -52,7 +52,7 @@ test('o aviso usa o número da sessão ou do contrato, e valor ou moeda errados 
   s.metadata.wako=randomUUID();assert.equal(await aviso({object:'checkout.session',client_reference_id:p.linha().id}),500);
 });
 test('aviso falso, velho ou estranho não fala com a Stripe',async()=>{
-  const n=S.idas;assert.equal(await aviso({object:'subscription'},{chave:'outra'}),401);assert.equal(await aviso({object:'subscription'},{t:Math.floor(Date.now()/1000)-999}),401);assert.equal((await juiz.fetch(new Request('https://o/stripe',{method:'POST',body:'{}'}),env)).status,401);
+  const n=S.idas;assert.equal(await aviso({object:'subscription'},{chave:'outra'}),401);assert.equal(await aviso({object:'subscription'},{t:Math.floor(Date.now()/1000)-999}),401);assert.equal((await juiz.fetch(new Request('https://o/assinar',{method:'POST',headers:{'stripe-signature':'x'},body:'{}'}),env)).status,401);
   assert.equal(await aviso({object:'subscription',metadata:{wako:"x' or 1"}}),200);assert.equal(S.idas,n);
 });
 test('renova, cartão falha, cancela e guarda até o fim do mês pago',async()=>{
