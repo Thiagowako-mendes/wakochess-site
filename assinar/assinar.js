@@ -11,7 +11,7 @@ if(CFG.assinar&&C&&C.ativo){
     ja_assina:'Você já tem um cartão assinando.',ja_pago:'Seu mês já está pago. Volte mais perto do vencimento para pagar o próximo.',nao_assina:'Não há cartão para cancelar.',fora_do_prazo:'O prazo de 7 dias para desistir já passou. Você ainda pode cancelar para não ser mais cobrado.',
     devolucao:'A devolução não passou agora. Escreva para wakochess@gmail.com que nós resolvemos.',
     confirmando:'Ainda estamos confirmando com o Mercado Pago. Espere alguns minutos e abra esta página de novo.',muitas_tentativas:'Foram muitas tentativas hoje. Tente de novo amanhã.',muitos_pedidos:'Foram muitas tentativas. Espere um minuto.',
-    cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão, tente pela página do Mercado Pago ou pague com Pix.',ocupado:'O Mercado Pago está ocupado e nada foi cobrado. Espere um minuto e tente de novo.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
+    cartao_recusado:'O cartão não foi aceito e nada foi cobrado. Confira os dados, use outro cartão, pague na página do Mercado Pago ou pague com Pix.',ocupado:'O Mercado Pago está ocupado e nada foi cobrado. Espere um minuto e tente de novo.',falha:'Não deu para confirmar agora. Antes de tentar de novo, espere alguns minutos e abra esta página outra vez.'};
   const real=v=>'R$ '+v.toFixed(2).replace('.',','),data=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
   const erro=el('p',{className:'wk-erro',role:'alert',hidden:true}),mostra=c=>{erro.hidden=!c;erro.textContent=c?ERROS[c]||ERROS.falha:'';if(c&&!erro.isConnected)cx.append(erro)};
   async function pedir(acao,d){
@@ -66,13 +66,12 @@ if(CFG.assinar&&C&&C.ativo){
   }
   let sdk=null;const carregar=()=>sdk=sdk||new Promise((ok,nao)=>document.head.append(el('script',{src:'https://sdk.mercadopago.com/js/v2',onload:ok,onerror:()=>{sdk=null;nao('rede')}})));
   async function pagina(){const r=await pedir('pagina');r.ir?location.href=r.ir:tela(r)}
-  const outroJeito=()=>{const c=el('div',{className:'as-botoes'},botao('Tentar pela página do Mercado Pago',tenta(pagina),'claro'));erro.after(c)};
   // o formulário do cartão é do próprio Mercado Pago: daqui só sai um código que serve uma vez
   async function cartao(e){
     await carregar();
-    const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),termos(),lugar,el('div',{className:'as-botoes'},botao('Voltar',abrir,'claro')));
+    const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),termos(),lugar,el('div',{className:'as-botoes'},botao('Pagar na página do Mercado Pago',tenta(pagina),'claro'),botao('Voltar',abrir,'claro')));
     brick=await new MercadoPago(CFG.mp,{locale:'pt-BR'}).bricks().create('cardPayment','asCartao',{initialization:{amount:e.valor},customization:{paymentMethods:{minInstallments:1,maxInstallments:1,types:{included:['credit_card']}}},
-      callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token,email:f.payer&&f.payer.email,aparelho:window.MP_DEVICE_SESSION_ID}))}catch(x){mostra(typeof x==='string'?x:'falha');if(x==='cartao_recusado'&&!erro.nextSibling)outroJeito();throw x}}}});
+      callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token,email:f.payer&&f.payer.email,aparelho:window.MP_DEVICE_SESSION_ID}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
   }
   addEventListener('wako-conta',()=>{if(cx.dataset.dono!==String(C.logado)){cx.dataset.dono=String(C.logado);abrir()}});
   cx.dataset.dono=String(C.logado);abrir();
