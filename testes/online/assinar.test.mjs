@@ -77,6 +77,8 @@ test('compra real de conferência (MP_SO): só a conta escolhida paga',async()=>
   try{
     assert.equal((await p('pix')).erro,'desligado');assert.equal((await p('cartao',{token:T})).erro,'desligado');assert.equal(MP.idas,idas);
     assert.equal((await p('estado')).s,200);env.MP_SO=p.id;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');
+    const q=pessoa(),r=pessoa();B.sql(`insert into public.contas(user_id,apelido,apelido_chave,avatar) values('${q.id}','Lia','lia','agua-wN'),('${r.id}','Lia 2','lia2','agua-wN')`);
+    env.MP_SO='@lia';assert.equal((await r('cartao',{token:T})).erro,'desligado');assert.equal((await pessoa()('pix')).erro,'desligado');assert.equal((await q('cartao',{token:T})).cartao.status,'ativa');
   }finally{delete env.MP_SO}
 });
 test('Mercado Pago pede para esperar (429): a consulta tenta de novo',async()=>{

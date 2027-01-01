@@ -13,7 +13,7 @@
   // As chaves MP_TOKEN e MP_WEBHOOK são segredos do painel (LEIA-ME.md, "Assinatura"). Aqui, só as de TESTE.
   // TEMPORÁRIO (01/01/2027): compra real de conferência no cartão, com chave de produção. Só a conta de MP_SO paga.
   // Depois dela, voltar: "MP_MODO": "teste", "MP_EMAIL_TESTE": "test_payer@example.com", "MP_EMAIL_TESTE_CARTAO": "test_user_7316817417910394387@testuser.com"
-  "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co", "SITE": "https://teste.wakochess.com.br", "MP_SO": "451423af-a2d3-491a-9b2f-f7c78ca7fa94" },
+  "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co", "SITE": "https://teste.wakochess.com.br", "MP_SO": "@malu" },
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }],
   // totais de uso, sem dado de ninguém (LEIA-ME.md, "Medição do uso")
   "analytics_engine_datasets": [{ "binding": "USO", "dataset": "uso_jogo_teste" }],

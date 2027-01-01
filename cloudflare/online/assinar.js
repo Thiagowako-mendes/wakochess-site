@@ -107,6 +107,12 @@ export function assinaturas(env,{rest,chave}){
       console.log('motivo',a.criada_em,JSON.stringify(r.map(p=>({id:p.id,st:p.status,det:p.status_detail,meio:p.payment_method_id,banco:p.issuer_id,op:p.operation_type,real:p.live_mode,modo:p.processing_mode,nome:p.statement_descriptor,ponto:p.point_of_interaction?.type,dados:p.point_of_interaction?.transaction_data?.subscription_sequence}))));
     }
   }
+  async function escolhida(u){
+    if(!env.MP_SO.startsWith('@'))return u.id===env.MP_SO;
+    const c=(await (await rest('contas?select=apelido_chave&user_id=eq.'+u.id)).json())[0];
+    console.log('conta escolhida',await (await rest('contas?select=criada_em&apelido_chave=eq.'+encodeURIComponent(env.MP_SO.slice(1)))).text());
+    return !!c&&c.apelido_chave===env.MP_SO.slice(1);
+  }
   async function usuario(req){
     const t=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(t))throw new Erro('sem_login',401);
     const r=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:chave,Authorization:t}});
@@ -139,13 +145,13 @@ export function assinaturas(env,{rest,chave}){
         const u=await usuario(req);let e=await estado(u);
         if(d.acao==='estado'){
           // o aviso pode atrasar: quem está com a tela aberta confere na hora
-          if(env.MP_SO===u.id)await motivos(e.l).catch(x=>console.error('motivos',x.message));
+          if(env.MP_SO&&await escolhida(u))await motivos(e.l).catch(x=>console.error('motivos',x.message));
           const a=e.l.filter(x=>x.externo&&x.status==='pendente').slice(0,2);
           if(a.length){for(const x of a)await conferir(x).catch(x=>console.error(x));e=await estado(u)}
           return json(e.ver);
         }
-        // MP_SO: durante a compra real de conferência, só esta conta consegue pagar
-        if(env.MP_SO&&u.id!==env.MP_SO&&['pix','cartao','pagina'].includes(d.acao))throw new Erro('desligado',503);
+        // MP_SO: durante a compra real de conferência, só esta conta (número ou "@apelido") consegue pagar
+        if(env.MP_SO&&['pix','cartao','pagina'].includes(d.acao)&&!await escolhida(u))throw new Erro('desligado',503);
         if(d.acao==='pix'){
           if(e.cartao)throw new Erro('ja_assina');
           if(e.ate>Date.now()+10*DIA)throw new Erro('ja_pago');
