@@ -10,7 +10,7 @@ export function stripe(env,{ligar,registrar}){
   async function st(metodo,cam,corpo,chave){
     const r=await fetch('https://api.stripe.com/v1'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+segredo(env.STRIPE_CHAVE),'Stripe-Version':VERSAO,...(corpo&&{'Content-Type':'application/x-www-form-urlencoded'}),...(chave&&{'Idempotency-Key':chave})},body:corpo&&new URLSearchParams(campos(corpo)).toString()});
     const d=await r.json().catch(()=>null);
-    if(!r.ok){const e=new Error('stripe '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+String(d?.error?.code||d?.error?.type||'').slice(0,100));e.st=r.status;e.cod=d?.error?.code;throw e}
+    if(!r.ok){const e=new Error('stripe '+r.status+' '+metodo+' '+cam.split('?')[0]+' '+[d?.error?.code||d?.error?.type,d?.error?.param].filter(Boolean).join(' ').slice(0,100));e.st=r.status;e.cod=d?.error?.code;throw e}
     return d||{};
   }
   const sessao=id=>'/checkout/sessions/'+encodeURIComponent(id),contrato=id=>'/subscriptions/'+encodeURIComponent(id);
@@ -49,7 +49,7 @@ export function stripe(env,{ligar,registrar}){
     // endereço da página de pagamento
     async abrir(a,email){
       const volta=(env.SITE||'https://wakochess.com.br')+'/en/assinar/';
-      const s=await st('POST','/checkout/sessions',{mode:'subscription',client_reference_id:a.id,customer_email:email,locale:'en',payment_method_types:['card'],adaptive_pricing:{enabled:false},
+      const s=await st('POST','/checkout/sessions',{mode:'subscription',client_reference_id:a.id,customer_email:email,locale:'en',allowed_payment_method_types:['card'],adaptive_pricing:{enabled:false},
         line_items:[{quantity:1,price_data:{currency:'usd',unit_amount:Math.round(a.valor*100),recurring:{interval:'month'},product_data:{name:'Wako Chess subscription'}}}],
         subscription_data:{metadata:{wako:a.id}},expires_at:Math.floor(Date.parse(a.criada_em)/1000)+3600,success_url:volta+'?paid=1',cancel_url:volta},a.id);
       await ligar(a,s.id);return ir(s);

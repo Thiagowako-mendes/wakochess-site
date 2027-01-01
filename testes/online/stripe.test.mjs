@@ -7,7 +7,7 @@ const S={ses:new Map(),sub:new Map(),ch:[],chaves:[],idas:0,cai:false},nid=p=>p+
 async function api(u,o){
   S.idas++;const m=o.method,p=u.pathname.slice(3),b=Object.fromEntries(new URLSearchParams(o.body||''));let r;assert.equal(o.headers.Authorization,'Bearer sk_test_x');assert.ok(o.headers['Stripe-Version']);
   if(m==='POST'&&S.cai)return J({error:{code:'caiu'}},500);
-  if(p==='/checkout/sessions'){S.chaves.push(o.headers['Idempotency-Key']);const s={object:'checkout.session',id:nid('cs_test_'),status:'open',client_reference_id:b.client_reference_id,b,url:'https://checkout.stripe.com/c/pay/x'};S.ses.set(s.id,s);return J(s)}
+  if(p==='/checkout/sessions'){if(Object.keys(b).some(k=>k.startsWith('payment_method_types')))return J({error:{type:'invalid_request_error',param:'payment_method_types'}},400);S.chaves.push(o.headers['Idempotency-Key']);const s={object:'checkout.session',id:nid('cs_test_'),status:'open',client_reference_id:b.client_reference_id,b,url:'https://checkout.stripe.com/c/pay/x'};S.ses.set(s.id,s);return J(s)}
   if(r=/^\/checkout\/sessions\/(\w+)\/expire$/.exec(p)){const s=S.ses.get(r[1]);if(s.status!=='open')return J({error:{}},400);s.status='expired';return J(s)}
   if(r=/^\/checkout\/sessions\/(\w+)$/.exec(p))return J(S.ses.get(r[1]));
   if(p==='/subscriptions')return J({data:[...S.sub.values()].filter(x=>x.customer===u.searchParams.get('customer'))});
