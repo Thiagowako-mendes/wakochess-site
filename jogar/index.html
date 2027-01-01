@@ -40,7 +40,12 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
 /* tabuleiro inclinado: o chão vai numa camada própria, entortada pela placa de vídeo; as peças continuam em pé no #cv */
 #incF,#incG{position:absolute;pointer-events:none}#incF{inset:0;background:#07303f}#incG{left:0;top:0;transform-origin:0 0;will-change:transform;-webkit-mask:linear-gradient(90deg,#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000),linear-gradient(#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
-#incF[hidden],#incG[hidden],#incBar[hidden]{display:none}
+#incA{position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:10px;animation:fade .35s}
+#incA svg{width:clamp(46px,9vw,64px);fill:#fff;stroke:#04161a;stroke-width:1.1;stroke-linejoin:round;filter:drop-shadow(0 3px 6px #000a);animation:incMao 4.4s ease-in-out both}
+#incA p{margin:0;text-wrap:balance;max-width:min(86%,340px);justify-self:center;text-align:center;background:#04161ae0;color:#fff;border:1px solid #ffffff3a;border-radius:12px;padding:9px 14px;font-weight:600;font-size:clamp(14px,2vw,17px);line-height:1.3}
+@keyframes incMao{0%,12%{transform:none}38%{transform:translate(46px,16px)}68%{transform:translate(-46px,16px)}92%,100%{transform:none}}
+@media(prefers-reduced-motion:reduce){#incA,#incA svg{animation:none}}
+#incA[hidden],#incF[hidden],#incG[hidden],#incBar[hidden]{display:none}
 #incBar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px;line-height:1.3}#incBar button{flex:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:600;background:#071f24;z-index:5}
 .ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#04161aa8;backdrop-filter:blur(2px);animation:fade .25s}
@@ -211,6 +216,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
   <div class="bar" id="topBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
   <div id="stage" aria-label="Tabuleiro de xadrez">
     <div id="incF" hidden></div><canvas id="incG" hidden></canvas><canvas id="cv"></canvas>
+    <div id="incA" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V4.2a1.6 1.6 0 0 1 3.2 0v5.6l5.9 1.1c1.2.2 2 1.3 1.9 2.5l-.5 4.4a4.6 4.6 0 0 1-4.6 4.1h-2.3a4.6 4.6 0 0 1-3.6-1.8L4.6 14.9a1.5 1.5 0 0 1 2.2-2L9 14.6z"/></svg><p>Arraste uma casa vazia para inclinar o tabuleiro</p></div>
     <div id="load">Preparando o tabuleiro…</div>
     <div id="flash"></div>
     <div id="clash" hidden><div class="cl a"><img id="clA" alt=""></div><b>VS</b><div class="cl v"><img id="clV" alt=""></div></div>
@@ -476,7 +482,7 @@ const INC=(()=>{
   const inv=m=>{const[[a,b,c],[d,e,f],[g,h,i]]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C;return[[A/D,(c*h-b*i)/D,(b*f-c*e)/D],[B/D,(a*i-c*g)/D,(c*d-a*f)/D],[C/D,(b*g-a*h)/D,(a*e-b*d)/D]]};
   const ap=(m,x,y)=>{const w=m[2][0]*x+m[2][1]*y+m[2][2];return[(m[0][0]*x+m[0][1]*y+m[0][2])/w,(m[1][0]*x+m[1][1]*y+m[1][2])/w]};
   const noQuad=([[a,b],[c,d],[e,f],[g,h]])=>{const sx=a-c+e-g,sy=b-d+f-h,p=c-e,q=g-e,r=d-f,t=h-f,D=p*t-q*r,u=(sx*t-q*sy)/D,v=(p*sy-sx*r)/D;return[[c-a+u*c,g-a+v*g,a],[d-b+u*d,h-b+v*h,b],[u,v,1]]};
-  const o={W:null,Wi:null,k:1,p:0,y:0,ap:0,ay:0,preso:false,on:()=>!!IMG[S.board],
+  const o={W:null,Wi:null,k:1,p:0,y:0,ap:0,ay:0,preso:false,demo:null,on:()=>!!IMG[S.board],
     vai:(x,y)=>ap(o.W,x,y),vem:(x,y)=>ap(o.Wi,x,y),
     // quanto uma casa cresceu ou encolheu naquele ponto: [largura, altura]
     esc(x,y){const a=ap(o.W,x-20,y),b=ap(o.W,x+20,y),c=ap(o.W,x,y-20),d=ap(o.W,x,y+20);return[Math.hypot(b[0]-a[0],b[1]-a[1])/40,Math.hypot(d[0]-c[0],d[1]-c[1])/40]},
@@ -485,7 +491,7 @@ const INC=(()=>{
     bar(){$('incBar').hidden=!o.on();$('incB').textContent=o.p||o.y?'Ângulo normal':'Ver de cima'},
     async reto(){o.preso=true;const g=gid;while(o.W&&o.preso&&g===gid)await new Promise(r=>setTimeout(r,30))},
     solta(){o.preso=false},
-    passo(dt){const v=o.preso||!o.on(),tp=v?0:o.p,ty=v?0:o.y,f=RM?1:1-Math.exp(-dt*(v?16:11));o.ap+=(tp-o.ap)*f;o.ay+=(ty-o.ay)*f;if(Math.abs(o.ap-tp)+Math.abs(o.ay-ty)<.05){o.ap=tp;o.ay=ty}
+    passo(dt){const v=o.preso||!o.on(),d=o.demo&&o.demo(),tp=v?0:d?d[0]:o.p,ty=v?0:d?d[1]:o.y,f=RM?1:1-Math.exp(-dt*(v?16:11));o.ap+=(tp-o.ap)*f;o.ay+=(ty-o.ay)*f;if(Math.abs(o.ap-tp)+Math.abs(o.ay-ty)<.05){o.ap=tp;o.ay=ty}
       if(!o.ap&&!o.ay){if(o.W){o.W=o.Wi=null;G.hidden=FU.hidden=true}return}
       const B=IMG[S.board].bg,{f:F,fundo}=camera(S.board),c=[B.width/2,B.height/2],q=[Gd[0][0],Gd[0][8],Gd[8][8],Gd[8][0]];
       const h0=mul(mul([[1/F,0,-c[0]/F],[0,1/F,-c[1]/F],[0,0,1]],noQuad(q)),[[1,0,.5],[0,1,.5],[0,0,1]]); // colunas: eixo u, eixo v e centro do tabuleiro
@@ -505,7 +511,17 @@ const INC=(()=>{
       const d=stage.clientWidth/view.w,m=mul(mul([[d,0,-view.x*d],[0,d,-view.y*d],[0,0,1]],o.W),[[1/k,0,0],[0,1/k,0],[0,0,1]]),z=m[2][2],f=x=>(x/z).toFixed(9);
       G.style.width=w+'px';G.style.height=h+'px';
       G.style.transform='matrix3d('+[m[0][0],m[1][0],0,m[2][0],m[0][1],m[1][1],0,m[2][1],0,0,z,0,m[0][2],m[1][2],0,m[2][2]].map(f).join()+')'}};
-  $('incB').onclick=()=>o.botao();
+  $('incB').onclick=()=>{o.calaAviso();o.botao()};
+  /* aviso do começo da partida: a mão arrasta e o tabuleiro acompanha. Aparece no máximo em 3 partidas e nunca mais depois que a pessoa inclina */
+  const CH='wako-inclinar',le=()=>{try{return localStorage.getItem(CH)||'0'}catch(e){return'ok'}},grava=v=>{try{localStorage.setItem(CH,v)}catch(e){}};let t1,t2;
+  o.aprendeu=()=>{if(le()!=='ok')grava('ok')};
+  o.calaAviso=()=>{clearTimeout(t1);clearTimeout(t2);o.demo=null;$('incA').hidden=true};
+  o.aviso=()=>{o.calaAviso();if(le()==='ok'||+le()>=3)return;const g=gid,tenta=()=>{
+    if(g!==gid||X.ctl||S.mode==='online'||!human()||sel>=0||hist.length>1||o.p||o.y||[...stage.querySelectorAll('.ov,#load')].some(e=>!e.hidden))return;
+    const q=stage.getBoundingClientRect();if(document.hidden||q.top<-q.height*.25||q.bottom>innerHeight+q.height*.25){t1=setTimeout(tenta,500);return} // só quando o tabuleiro está à vista
+    grava(String(+le()+1));$('incA').hidden=false;const t0=performance.now();
+    if(!RM)o.demo=()=>{const t=(performance.now()-t0)/4400;if(t>=1)return null;const x=t<.12?0:t<.38?(t-.12)/.26:t<.68?1-(t-.38)/.15:t<.92?-1+(t-.68)/.24:0;return[7*Math.sin(Math.PI*t),15*x]};
+    t2=setTimeout(o.calaAviso,RM?6000:5200)};t1=setTimeout(tenta,1400)};
   return o})();
 
 /* ---------- tweens ---------- */
@@ -998,7 +1014,7 @@ function newGame(){
   gid++;INC.solta();tbPara();pos=start();hist=[];keys=[key(pos)];sel=-1;over=null;thinking=false;busy=false;hint=null;endShown=false;skipping=false;finishTweens();extra=[];parts=[];paraCena();
   flip=S.mode==='ai'&&S.me==='b'||S.mode==='online'&&!!ON&&ON.cor==='b';
   $('endOv').hidden=true;$('promoOv').hidden=true;$('cine').hidden=true;$('vid').hidden=true;document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);
-  if(X.onNew)X.onNew();placeAll();update();maybeAI();
+  if(X.onNew)X.onNew();placeAll();update();maybeAI();INC.aviso();
 }
 const human=()=>X.ctl?!busy&&X.ctl.human():!over&&!thinking&&!busy&&(S.mode==='2p'||pos.turn===(S.mode==='online'?ON&&ON.cor:S.me));
 async function play(m){
@@ -1132,7 +1148,7 @@ function pickPromo(side){return new Promise(res=>{promoFim=()=>{promoFim=null;$(
   $('promoOv').hidden=false})}
 let drag=null,inc=null; // inc: dedo que está inclinando o tabuleiro
 cv.addEventListener('pointerdown',e=>{
-  if(EMP||AM&&AM.busy){paraCena();return}
+  INC.calaAviso();if(EMP||AM&&AM.busy){paraCena();return}
   if(drag||inc)return;
   const s=sqAt(e),lance=human()&&s>=0&&(own(s)||sel>=0&&legal(pos).some(m=>m.f===sel&&m.t===s));
   if(INC.on()&&!INC.preso&&!camBusy&&!lance){inc={id:e.pointerId,x:e.clientX,y:e.clientY,p:INC.p,g:INC.y,sel,n:gid,h:hist.length,moved:false};cv.setPointerCapture(e.pointerId)}
@@ -1143,7 +1159,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   if(inc&&inc.id===e.pointerId){const dx=e.clientX-inc.x,dy=e.clientY-inc.y;if(!inc.moved&&Math.hypot(dx,dy)<8)return;
-    if(!inc.moved){inc.moved=true;if(inc.sel>=0&&sel<0&&inc.n===gid&&inc.h===hist.length&&human()){sel=inc.sel;update()}} // arrastar não desmarca a peça escolhida
+    if(!inc.moved){inc.moved=true;INC.aprendeu();if(inc.sel>=0&&sel<0&&inc.n===gid&&inc.h===hist.length&&human()){sel=inc.sel;update()}} // arrastar não desmarca a peça escolhida
     const f=60/Math.max(260,Math.min(620,stage.clientWidth));INC.poe(inc.p+dy*f,inc.g+dx*f);return}
   if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
   drag.moved=true;const o=P[drag.s];if(!o)return;const[x,y]=toImg(e);const h=sqH(drag.s);o.x=x;o.y=y+h*.25;o.lift=h*.15;
@@ -1184,7 +1200,7 @@ Object.assign(X,{S,NAME,start,make,legal,san,key,update,play,maybeAI,inCheck,
   META,IMG,CH,loadBoard,promos,coroada,duelTitle,noTabuleiro:b=>!!TB[b]&&TBH,CLIPES:ARENA_CLIPS, // usados pelo vídeo da partida (replay/)
   snap:()=>({pos,hist,keys,over,flip}),
   // troca a posição na tela, cancelando o que estiver em andamento
-  set(st){gid++;INC.solta();tbPara();finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];paraCena();
+  set(st){gid++;INC.solta();INC.calaAviso();tbPara();finishTweens();({pos,hist,keys,over,flip}=st);if(giroOn()&&!over)flip=pos.turn==='b';sel=-1;hint=null;drag=null;thinking=false;busy=false;skipping=false;endShown=!!over;extra=[];parts=[];paraCena();
     for(const id of['endOv','promoOv','cine','vid','clash'])$(id).hidden=true;$('dv').pause();document.body.classList.remove('vidon');camBusy=false;Object.assign(view,home);placeAll();update()},
   hint(m){hint=m;update()}});
 
