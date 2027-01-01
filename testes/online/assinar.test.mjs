@@ -10,7 +10,7 @@ async function mercado(u,o){
   if(m==='POST'&&MP.barra>0){MP.barra--;MP.chaves.push(o.headers['X-Idempotency-Key']);return J({message:'local_rate_limited'},429)}
   if(m==='POST'){MP.chaves.push(o.headers['X-Idempotency-Key']);if(MP.cai)throw new Error('caiu');if(MP.recusa)return J({message:'recusado'},400)}
   if(p==='/v1/orders'){const x={...b,id:'ORD'+randomUUID().replace(/-/g,'').toUpperCase(),status:'action_required',status_detail:'waiting_transfer'};x.transactions.payments[0].payment_method.qr_code='000201PIX';MP.orders.set(x.id,x);return J(x,201)}
-  if(p==='/preapproval'){MP.aparelho=o.headers['X-Meli-Session-Id'];const x={...b,id:randomUUID().replace(/-/g,''),next_payment_date:new Date(Date.now()+30*DIA).toISOString()};MP.pre.set(x.id,x);return J(x,201)}
+  if(p==='/preapproval'){MP.aparelho=o.headers['X-Meli-Session-Id'];const x={...b,id:randomUUID().replace(/-/g,''),next_payment_date:new Date(Date.now()+30*DIA).toISOString(),...(b.status==='pending'&&{init_point:'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=1'})};if(b.status==='pending')assert.equal(b.card_token_id,undefined);MP.pre.set(x.id,x);return J(x,201)}
   let r;
   if(m==='POST'&&/\/refunds?$/.test(p)&&MP.semSaldo)return J({message:'saldo'},400);
   if(r=/^\/v1\/orders\/(.+)\/refund$/.exec(p)){Object.assign(MP.orders.get(r[1]),{status:'refunded'});return J({},201)}
@@ -89,6 +89,13 @@ test('cartão barrado na entrada (429): repete com a mesma chave; se não der, a
 test('cartão leva o número do aparelho e o e-mail do formulário, e ignora valores estranhos',async()=>{
   const p=pessoa();await p('cartao',{token:T,email:'dono@cartao.com',aparelho:'armor.abc123:def'});assert.equal(MP.pre.get(p.linha().externo).payer_email,'dono@cartao.com');assert.equal(MP.aparelho,'armor.abc123:def');
   const q=pessoa();await q('cartao',{token:T,email:'x y',aparelho:'a\nb: c'});assert.match(MP.pre.get(q.linha().externo).payer_email,/@x\.com$/);assert.equal(MP.aparelho,undefined);
+});
+test('página do Mercado Pago: abre, continua a mesma, ativa quando confirma e pode desistir',async()=>{
+  const p=pessoa(),n=MP.pre.size,r=await p('pagina');assert.match(r.ir,/^https:\/\/www\.mercadopago\.com\.br\//);assert.equal(p.ate(),'');
+  assert.equal((await p('estado')).cartao.pagina,true);assert.ok((await p('pagina')).ir);assert.equal(MP.pre.size,n+1);assert.equal((await p('cartao',{token:T})).erro,'ja_assina');
+  MP.pre.get(p.linha().externo).status='authorized';const e=await p('estado');assert.equal(e.cartao.status,'ativa');assert.equal(e.cartao.pagina,false);assert.ok(p.ate());assert.equal((await p('pagina')).erro,'ja_assina');
+  const q=pessoa();await q('pagina');assert.equal((await q('cancelar')).cartao,null);assert.match(MP.pre.get(q.linha().externo).status,/^cancel/);assert.equal(q.linha().status,'recusada');assert.equal((await q('cartao',{token:T})).cartao.status,'ativa');
+  const v=pessoa();await v('pagina');B.sql(`update public.assinaturas set criada_em=now()-interval '4 days' where user_id='${v.id}'`);assert.equal((await v('estado')).cartao,null);
 });
 test('mensalidade contestada tira o acesso',async()=>{
   const p=pessoa();await p('cartao',{token:T});const pg=cobrar(p.linha(),Date.now());await aviso('payment',pg);assert.ok(+p.ate()>Date.now()+20*DIA);MP.pagos.set(pg,'charged_back');await aviso('payment',pg);assert.equal(p.ate(),'');

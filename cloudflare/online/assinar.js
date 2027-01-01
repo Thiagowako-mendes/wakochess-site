@@ -8,6 +8,7 @@ const DIA=864e5,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export const TOLERANCIA=3*DIA;   // o Mercado Pago tenta de novo quando o cartão falha: a pessoa não perde o acesso no mesmo dia
 const PROVISORIO=2*DIA;          // a primeira cobrança do cartão pode levar cerca de uma hora
 const ARREPENDIMENTO=7*DIA+36e5; // direito de desistir (art. 49 do CDC); a hora a mais é o prazo para pagar o Pix
+const PAGINA=/^https:\/\/www\.mercadopago\.com(\.br)?\//;
 const TENTATIVAS=6;              // por pessoa, por dia: segura quem testa cartão roubado
 const segredo=s=>(s||'').replace(/\s/g,'');
 
@@ -65,7 +66,10 @@ export function assinaturas(env,{rest,chave}){
       try{await registrar(a,'ativa',fim,p.next_payment_date,ultima)}
       catch(e){if(!(e instanceof Conflito))throw e;await cancelarNoMP(a.externo);await registrar(a,'cancelada',null)} // já existe outro cartão ativo
     }
-    else if(p.status==='pending')await registrar(a,'pendente',null);
+    else if(p.status==='pending'){
+      // abriu a página do Mercado Pago e nunca terminou: depois de 3 dias o pedido morre
+      if(Date.now()-Date.parse(a.criada_em)>3*DIA){await cancelarNoMP(a.externo);await registrar(a,'recusada')}else await registrar(a,'pendente',null);
+    }
     else await registrar(a,ultima||a.status==='ativa'?'cancelada':'recusada',ultima?maisUmMes(ultima):null,null,ultima);
   }
   async function conferirPix(a){
@@ -106,7 +110,7 @@ export function assinaturas(env,{rest,chave}){
     const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p=await preco(u.id);
     const pagas=l.filter(a=>['ativa','cancelada','paga'].includes(a.status)&&a.pago_ate),ate=Math.max(0,...pagas.map(a=>Date.parse(a.pago_ate)));
     const cartao=l.find(a=>a.forma==='cartao'&&['ativa','pendente'].includes(a.status));
-    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor}:null}};
+    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor}:null}};
   }
   async function nova(u,e,forma){
     if(e.l.filter(a=>Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
@@ -133,7 +137,7 @@ export function assinaturas(env,{rest,chave}){
           return json(e.ver);
         }
         // MP_SO: durante a compra real de conferência, só esta conta consegue pagar
-        if(env.MP_SO&&u.id!==env.MP_SO&&['pix','cartao'].includes(d.acao))throw new Erro('desligado',503);
+        if(env.MP_SO&&u.id!==env.MP_SO&&['pix','cartao','pagina'].includes(d.acao))throw new Erro('desligado',503);
         if(d.acao==='pix'){
           if(e.cartao)throw new Erro('ja_assina');
           if(e.ate>Date.now()+10*DIA)throw new Erro('ja_pago');
@@ -158,6 +162,20 @@ export function assinaturas(env,{rest,chave}){
             throw x; // sem resposta: fica pendente, e o aviso ou a rotina resolvem
           }
           await ligar(a,p.id);await conferirCartao({...a,externo:p.id});return json((await estado(u)).ver);
+        }
+        // segundo caminho: a pessoa põe o cartão na página do próprio Mercado Pago, útil quando ele recusa o cartão aqui
+        if(d.acao==='pagina'){
+          const ir=p=>{if(!PAGINA.test(p.init_point||''))throw new Error('sem página');return json({ir:p.init_point})};
+          if(e.cartao){
+            if(!e.ver.cartao.pagina)throw new Erro('ja_assina');
+            const p=await mp('GET','/preapproval/'+encodeURIComponent(e.cartao.externo));if(p.status==='pending')return ir(p);
+            await conferirCartao(e.cartao);return json((await estado(u)).ver);
+          }
+          if(e.ate>Date.now()+3*DIA)throw new Erro('ja_pago');
+          const a=await nova(u,e,'cartao');let p;
+          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u,'cartao'),auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:(env.SITE||'https://wakochess.com.br')+'/assinar/',status:'pending'},a.id)}
+          catch(x){await registrar(a,'recusada');throw x} // sem a página aberta, ninguém paga: pode tentar de novo
+          await ligar(a,p.id);return ir(p);
         }
         if(d.acao==='cancelar'){
           const a=e.cartao;if(!a)throw new Erro('nao_assina');if(!a.externo)throw new Erro('confirmando');
