@@ -52,4 +52,9 @@ Segredos: nunca no repositório.
 
 Para ligar no site oficial, só com o ok do Wako: as mesmas migrations; uma chave Pix cadastrada na conta do Mercado Pago (aleatória, para não tirar do banco a chave CNPJ das doações); credenciais de produção da aplicação em `MP_TOKEN` e `MP_WEBHOOK` do Worker `wako-online` (os segredos `_CARTAO` só se for usar outra aplicação), com os três eventos no modo Produção; liberar `/assinar` e `/mercadopago` na regra da Cloudflare; `assinar` e `mp` no config.js, `aVenda:true` em `plano.js` e a versão do `jogar/sw.js`. Nunca pôr `MP_MODO` nem `MP_EMAIL_TESTE` no Worker oficial.
 
+### Em dólar, pela Stripe
+Para quem mora fora do Brasil: `stripe.js`, página `en/assinar/` (ligada por `dolar` no config.js) e `20270106000000_assinatura_dolar.sql`. O preço mora na função SQL `preco_exterior()`. A pessoa paga na página da própria Stripe; sem o segredo `STRIPE_CHAVE`, responde `desligado`. Não ocupa vaga de Primeiro Guardião.
+
+Para ligar: rodar a migration; criar os segredos `STRIPE_CHAVE` (chave secreta; no site de testes, só `sk_test_` ou `rk_test_`) e `STRIPE_WEBHOOK` (`whsec_`). O webhook aponta para `/stripe` neste Worker, com os eventos `checkout.session.completed`, `checkout.session.expired`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded` e `charge.dispute.created`. Uma chave restrita precisa de escrita em Checkout Sessions, Subscriptions e Charges and Refunds. `STRIPE_SO` (número ou @apelido) limita quem paga, para uma compra real de conferência. No oficial, liberar também `/stripe` na regra da Cloudflare. Cartão de teste: 4242 4242 4242 4242. Testes: `PGRST=<postgrest> node --test testes/online/stripe.test.mjs`.
+
 De tempos em tempos (a mesma rotina da medição) o Worker confere avisos perdidos e cancela o cartão de contas apagadas. Testes: `PGRST=<postgrest> node --test testes/online/assinar.test.mjs`.

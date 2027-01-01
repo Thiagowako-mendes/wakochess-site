@@ -2,6 +2,9 @@
 // Fica sem preço nem botões enquanto jogar/online/config.js não tiver "assinar" com o endereço do servidor.
 {
 const CFG=window.WAKO_ONLINE||{},C=window.WakoConta,cx=document.getElementById('as');
+// quem usa o jogo em inglês paga em dólar, na outra página. ?lang=pt fica aqui
+let ingles=false;try{ingles=(localStorage.getItem('wako-idioma')||(/^pt\b/i.test(navigator.language||'pt')?'pt':'en'))==='en'}catch(e){}
+if(CFG.dolar&&ingles&&new URLSearchParams(location.search).get('lang')!=='pt')location.replace('../en/assinar/');
 if(CFG.assinar&&C&&C.ativo){
   for(const[id,liga]of[['asVoto',CFG.votacao],['asOficina',CFG.oficina],['asCenarios',CFG.cenarios],['asProva',CFG.cenarios],['asPontos',CFG.cenarios]])document.getElementById(id).hidden=!liga;
   // a oferta dos 200 primeiros só aparece enquanto o servidor der esse preço, e nunca para quem já assina
@@ -35,6 +38,8 @@ if(CFG.assinar&&C&&C.ativo){
   function tela(e){
     oferta(!e.ate&&!e.cartao&&e.fundador);document.getElementById('asGratis').hidden=!!(e.ate||e.cartao);
     if(e.ate||e.cartao)dispatchEvent(new Event('wako-assinatura'));
+    // assinatura em dólar (Stripe): quem cuida é a página em inglês
+    if((e.cartao||e.desistir||{}).moeda==='USD')return limpa(el('h2',{textContent:'Sua assinatura é em dólar'}),el('p',{textContent:'Ela é cuidada na página em inglês: lá você vê a próxima cobrança e pode cancelar.'}),el('div',{className:'as-botoes'},el('a',{className:'wk-b',href:'../en/assinar/index.html',textContent:'Ver minha assinatura'})));
     if(e.cartao&&e.cartao.pagina)return limpa(el('h2',{textContent:'Falta terminar no Mercado Pago'}),el('p',{textContent:'A assinatura começa quando você confirmar o cartão na página do Mercado Pago. Se já confirmou, espere um minuto e atualize.'}),
       el('div',{className:'as-botoes'},botao('Continuar no Mercado Pago',tenta(pagina)),botao('Já confirmei, atualizar',abrir,'claro'),botao('Desistir deste pedido',tenta(async()=>tela(await pedir('cancelar'))),'claro')));
     if(e.cartao&&e.cartao.status==='pendente'){limpa(el('h2',{textContent:'Confirmando seu cartão'}),el('p',{textContent:'Isso leva alguns minutos. Pode fechar esta página.'}));espera=setTimeout(abrir,15000);return}

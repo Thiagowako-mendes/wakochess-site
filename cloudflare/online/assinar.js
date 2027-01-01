@@ -1,16 +1,17 @@
 // Assinatura por Pix e cartão, com o Mercado Pago. Nada que vem do navegador ou do aviso (webhook) é aceito como prova
 // de pagamento: o servidor sempre pergunta ao Mercado Pago. O preço sai do banco. Os números do cartão nunca passam aqui.
+import{stripe}from'./stripe.js';
 const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type, authorization','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'86400'};
 const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,'Content-Type':'application/json','Cache-Control':'no-store'}});
 class Erro extends Error{constructor(cod,status=400){super(cod);this.cod=cod;this.status=status}}
-class Conflito extends Error{}
-const DIA=864e5,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export class Conflito extends Error{}
+export const DIA=864e5;const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const TOLERANCIA=3*DIA;   // o Mercado Pago tenta de novo quando o cartão falha: a pessoa não perde o acesso no mesmo dia
 const PROVISORIO=2*DIA;          // a primeira cobrança do cartão pode levar cerca de uma hora
 const ARREPENDIMENTO=7*DIA+36e5; // direito de desistir (art. 49 do CDC); a hora a mais é o prazo para pagar o Pix
 const PAGINA=/^https:\/\/www\.mercadopago\.com(\.br)?\//;
 const TENTATIVAS=6;              // por pessoa, por dia: segura quem testa cartão roubado
-const segredo=s=>(s||'').replace(/\s/g,'');
+export const segredo=s=>(s||'').replace(/\s/g,'');
 
 // um mês depois, sem pular do dia 31 para o mês seguinte
 export function maisUmMes(t){const d=new Date(t),dia=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+1);if(d.getUTCDate()!==dia)d.setUTCDate(0);return d.getTime()}
@@ -40,6 +41,7 @@ export function assinaturas(env,{rest,chave}){
   const rpc=async(f,o)=>(await rest('rpc/'+f,{method:'POST',body:corpo(o)}));
   const registrar=async(a,st,fim,prox,pago)=>{const r=await rpc('registrar_assinatura',{qual:a.id,st,fim:fim?new Date(fim).toISOString():null,prox:prox||null,pago:!!pago});if(r.status===409)throw new Conflito()};
   const preco=async id=>(await rpc('preco_assinatura',{quem:id||null})).json();
+  const precoDolar=async()=>env.STRIPE_CHAVE?{dolar:+await(await rpc('preco_exterior',{})).json()}:{};
 
   // as cobranças de uma assinatura: o Mercado Pago recusa pedidos de mais de 15 por vez
   async function faturas(externo){
@@ -79,11 +81,14 @@ export function assinaturas(env,{rest,chave}){
     await registrar(a,pago?'paga':/^(refunded|charged_back)$/.test(o.status)?'estornada':/^(canceled|cancelled|failed|expired)$/.test(o.status)?'vencida':'pendente',null,null,pago);
     return o;
   }
-  const conferir=a=>a.forma==='pix'?conferirPix(a):conferirCartao(a);
+  const ligar=(a,externo)=>rest('assinaturas?id=eq.'+a.id,{method:'PATCH',body:corpo({externo})});
+  const us=stripe(env,{ligar,registrar}),daStripe=a=>a.provedor==='stripe';
+  const conferir=a=>daStripe(a)?us.conferir(a):a.forma==='pix'?conferirPix(a):conferirCartao(a);
 
   // desistir em até 7 dias depois de assinar: devolve tudo e encerra na hora
   const desistivel=l=>l.find(a=>a.externo&&a.pago_ate&&(a.forma==='pix'?a.status==='paga':['ativa','cancelada'].includes(a.status))&&Date.now()-Date.parse(a.criada_em)<ARREPENDIMENTO);
   async function devolver(a){
+    if(daStripe(a))try{return await us.devolver(a)}catch(e){console.error('devolver',a.id,e.message);throw new Erro('devolucao',502)}
     // só no site de testes: a conta de mentira recusa a devolução do cartão com 401; aqui se descobre se um destes avisos de teste resolve
     const jeitos=[undefined,...(env.MP_MODO==='teste'&&a.forma==='cartao'?[{'x-test-scope':'sandbox'},{'X-scope':'stage'},{'X-Test-Token':'true'}]:[])];
     const pedir=async(cam,chave)=>{try{
@@ -109,11 +114,11 @@ export function assinaturas(env,{rest,chave}){
       console.log('motivo',a.criada_em,JSON.stringify(r.map(p=>({id:p.id,st:p.status,det:p.status_detail,meio:p.payment_method_id,banco:p.issuer_id,op:p.operation_type,real:p.live_mode,modo:p.processing_mode,nome:p.statement_descriptor,ponto:p.point_of_interaction?.type,dados:p.point_of_interaction?.transaction_data?.subscription_sequence}))));
     }
   }
-  async function escolhida(u){
-    if(!env.MP_SO.startsWith('@'))return u.id===env.MP_SO;
+  async function escolhida(u,so=env.MP_SO){
+    if(!so.startsWith('@'))return u.id===so;
     const c=(await (await rest('contas?select=apelido_chave&user_id=eq.'+u.id)).json())[0];
-    console.log('conta escolhida',await (await rest('contas?select=criada_em&apelido_chave=eq.'+encodeURIComponent(env.MP_SO.slice(1)))).text());
-    return !!c&&c.apelido_chave===env.MP_SO.slice(1);
+    console.log('conta escolhida',await (await rest('contas?select=criada_em&apelido_chave=eq.'+encodeURIComponent(so.slice(1)))).text());
+    return !!c&&c.apelido_chave===so.slice(1);
   }
   async function usuario(req){
     const t=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(t))throw new Erro('sem_login',401);
@@ -121,18 +126,18 @@ export function assinaturas(env,{rest,chave}){
     if(r.status>=500)throw new Error('login '+r.status);
     const u=r.ok&&await r.json();if(!u||!UUID.test(u.id||''))throw new Erro('sem_login',401);return u;
   }
+  const moeda=a=>daStripe(a)?{moeda:'USD'}:{};
   async function estado(u){
-    const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p=await preco(u.id);
+    const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p={...await preco(u.id),...await precoDolar()};
     const pagas=l.filter(a=>['ativa','cancelada','paga'].includes(a.status)&&a.pago_ate),ate=Math.max(0,...pagas.map(a=>Date.parse(a.pago_ate)));
     const cartao=l.find(a=>a.forma==='cartao'&&['ativa','pendente'].includes(a.status));
-    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor}:null}};
+    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,...moeda(cartao),pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor,...moeda(desistivel(l))}:null}};
   }
-  async function nova(u,e,forma){
+  async function nova(u,e,forma,mais){
     if(e.l.filter(a=>Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
-    const r=await rest('assinaturas',{method:'POST',headers:{Prefer:'return=representation'},body:corpo({user_id:u.id,forma,valor:e.ver.valor})});
+    const r=await rest('assinaturas',{method:'POST',headers:{Prefer:'return=representation'},body:corpo({user_id:u.id,forma,valor:e.ver.valor,...mais})});
     if(r.status===409)throw new Erro('ja_assina');return(await r.json())[0];
   }
-  const ligar=(a,externo)=>rest('assinaturas?id=eq.'+a.id,{method:'PATCH',body:corpo({externo})});
   const email=(u,forma)=>segredo(forma==='cartao'&&env.MP_EMAIL_TESTE_CARTAO||env.MP_EMAIL_TESTE)||u.email;
   const verPix=(a,o)=>{const m=o.transactions?.payments?.[0]?.payment_method;if(!m?.qr_code)throw new Error('pix sem código '+a.id);return{id:a.id,valor:+a.valor,codigo:m.qr_code,vence:new Date(Date.parse(a.criada_em)+36e5).toISOString()}};
 
@@ -142,8 +147,8 @@ export function assinaturas(env,{rest,chave}){
       if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
       try{
         let d;try{d=JSON.parse(await req.text())}catch{}if(!d||typeof d!=='object')throw new Erro('pedido_invalido');
-        if(d.acao==='preco')return json(await preco());
-        if(!env.MP_TOKEN)throw new Erro('desligado',503);
+        if(d.acao==='preco')return json({...await preco(),...await precoDolar()});
+        if(!(d.acao==='dolar'?env.STRIPE_CHAVE:['estado','cancelar','desistir'].includes(d.acao)?env.MP_TOKEN||env.STRIPE_CHAVE:env.MP_TOKEN))throw new Erro('desligado',503);
         const u=await usuario(req);let e=await estado(u);
         if(d.acao==='estado'){
           // o aviso pode atrasar: quem está com a tela aberta confere na hora
@@ -183,7 +188,7 @@ export function assinaturas(env,{rest,chave}){
         if(d.acao==='pagina'){
           const ir=p=>{if(!PAGINA.test(p.init_point||''))throw new Error('sem página');return json({ir:p.init_point})};
           if(e.cartao){
-            if(!e.ver.cartao.pagina)throw new Erro('ja_assina');
+            if(!e.ver.cartao.pagina||daStripe(e.cartao))throw new Erro('ja_assina');
             const p=await mp('GET','/preapproval/'+encodeURIComponent(e.cartao.externo));if(p.status==='pending')return ir(p);
             await conferirCartao(e.cartao);return json((await estado(u)).ver);
           }
@@ -193,8 +198,20 @@ export function assinaturas(env,{rest,chave}){
           catch(x){await registrar(a,'recusada');throw x} // sem a página aberta, ninguém paga: pode tentar de novo
           await ligar(a,p.id);return ir(p);
         }
+        // em dólar, na página da Stripe. STRIPE_SO: o mesmo que MP_SO, para a compra real de conferência
+        if(d.acao==='dolar'){
+          if(env.STRIPE_SO&&!await escolhida(u,env.STRIPE_SO))throw new Erro('desligado',503);
+          if(e.cartao){
+            const url=daStripe(e.cartao)&&e.cartao.externo&&await us.continuar(e.cartao);if(url)return json({ir:url});
+            throw new Erro('ja_assina');
+          }
+          if(e.ate>Date.now()+3*DIA)throw new Erro('ja_pago');
+          const a=await nova(u,e,'cartao',{provedor:'stripe',valor:e.ver.dolar});
+          try{return json({ir:await us.abrir(a,u.email)})}catch(x){await registrar(a,'recusada');throw x} // sem a página aberta, ninguém paga
+        }
         if(d.acao==='cancelar'){
           const a=e.cartao;if(!a)throw new Erro('nao_assina');if(!a.externo)throw new Erro('confirmando');
+          if(daStripe(a)){await us.cancelar(a);return json((await estado(u)).ver)}
           const p=await mp('GET','/preapproval/'+encodeURIComponent(a.externo));
           if(!/^cancel/.test(p.status))await cancelarNoMP(a.externo);
           await conferirCartao(a);const f=await estado(u);if(f.cartao)throw new Error('não cancelou '+a.id);
@@ -235,9 +252,20 @@ export function assinaturas(env,{rest,chave}){
       }catch(e){if(e.mp===404)return json({ok:true});console.error(e.message,e);return json({erro:'falha'},500)} // com erro, o Mercado Pago manda de novo
     },
 
+    // aviso da Stripe: também só diz "olhe esta assinatura"
+    async avisoStripe(req){
+      if(!env.STRIPE_CHAVE||!env.STRIPE_WEBHOOK)return json({erro:'desligado'},503);
+      try{
+        const id=await us.aviso(req);if(id===null)return json({erro:'assinatura'},401);
+        const a=UUID.test(id)&&(await linhas('id=eq.'+id))[0];
+        if(a&&a.externo&&daStripe(a))await conferir(a);
+        return json({ok:true});
+      }catch(e){console.error(e.message,e);return json({erro:'falha'},500)} // com erro, a Stripe manda de novo
+    },
+
     // de tempos em tempos: avisos perdidos, cartões vencendo e cartões de contas apagadas
     async rotina(){
-      if(!env.MP_TOKEN)return;
+      if(!env.MP_TOKEN&&!env.STRIPE_CHAVE)return;
       const h=t=>new Date(Date.now()+t).toISOString();
       const l=await linhas('or=(and(status.eq.pendente,criada_em.lt.'+h(-10*6e4)+'),and(status.eq.ativa,pago_ate.lt.'+h(TOLERANCIA)+'),and(status.eq.ativa,pago_ate.is.null),and(forma.eq.cartao,user_id.is.null,status.in.(pendente,ativa)))&order=conferida_em&limit=6');
       for(const a of l)try{
