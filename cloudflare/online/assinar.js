@@ -134,7 +134,8 @@ export function assinaturas(env,{rest,chave}){
     return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,...moeda(cartao),pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor,...moeda(desistivel(l))}:null}};
   }
   async function nova(u,e,forma,mais){
-    if(e.l.filter(a=>Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
+    const onde=mais?.provedor||'mercadopago'; // o limite por dia é de cada provedor: recusas no Mercado Pago não fecham a Stripe
+    if(e.l.filter(a=>a.provedor===onde&&Date.now()-Date.parse(a.criada_em)<DIA).length>=TENTATIVAS)throw new Erro('muitas_tentativas',429);
     const r=await rest('assinaturas',{method:'POST',headers:{Prefer:'return=representation'},body:corpo({user_id:u.id,forma,valor:e.ver.valor,...mais})});
     if(r.status===409)throw new Erro('ja_assina');return(await r.json())[0];
   }
