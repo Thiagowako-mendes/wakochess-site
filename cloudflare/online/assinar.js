@@ -147,8 +147,11 @@ export function assinaturas(env,{rest,chave}){
           if(typeof d.token!=='string'||!/^[\w-]{20,80}$/.test(d.token))throw new Erro('pedido_invalido');
           if(e.cartao)throw new Erro('ja_assina');
           if(e.ate>Date.now()+3*DIA)throw new Erro('ja_pago');
+          // o número do aparelho, criado pelo próprio Mercado Pago, e o e-mail digitado no formulário ajudam a não recusar cartão bom
+          const ap=typeof d.aparelho==='string'&&/^[!-~]{8,600}$/.test(d.aparelho)?{'X-Meli-Session-Id':d.aparelho,'X-Device-Session-Id':d.aparelho}:{};
+          const pagador=!env.MP_EMAIL_TESTE_CARTAO&&typeof d.email==='string'&&d.email.length<=120&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)?d.email:email(u,'cartao');
           const a=await nova(u,e,'cartao');let p;
-          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:email(u,'cartao'),card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id)}
+          try{p=await mp('POST','/preapproval',{reason:'Assinatura Wako Chess',external_reference:a.id,payer_email:pagador,card_token_id:d.token,auto_recurring:{frequency:1,frequency_type:'months',transaction_amount:+a.valor,currency_id:'BRL'},back_url:'https://wakochess.com.br/assinar/',status:'authorized'},a.id,ap)}
           catch(x){
             if(x.barrado){console.error(x.message);await registrar(a,'recusada');throw new Erro('ocupado',503)} // nada foi feito lá: pode tentar de novo
             if(x.mp>=400&&x.mp<500&&x.mp!==408&&x.mp!==429){console.error(x.message);await registrar(a,'recusada');throw new Erro('cartao_recusado')}

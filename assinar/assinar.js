@@ -68,7 +68,7 @@ if(CFG.assinar&&C&&C.ativo){
     await carregar();
     const lugar=el('div',{id:'asCartao'});limpa(el('h2',{textContent:'Assinar por '+real(e.valor)+' por mês'}),el('p',{textContent:'O cartão é cobrado hoje e depois todo mês, até você cancelar.'}),termos(),lugar,el('div',{className:'as-botoes'},botao('Voltar',abrir,'claro')));
     brick=await new MercadoPago(CFG.mp,{locale:'pt-BR'}).bricks().create('cardPayment','asCartao',{initialization:{amount:e.valor},customization:{paymentMethods:{minInstallments:1,maxInstallments:1,types:{included:['credit_card']}}},
-      callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
+      callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token,email:f.payer&&f.payer.email,aparelho:window.MP_DEVICE_SESSION_ID}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
   }
   addEventListener('wako-conta',()=>{if(cx.dataset.dono!==String(C.logado)){cx.dataset.dono=String(C.logado);abrir()}});
   cx.dataset.dono=String(C.logado);abrir();
