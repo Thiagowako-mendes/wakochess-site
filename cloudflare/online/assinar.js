@@ -101,8 +101,10 @@ export function assinaturas(env,{rest,chave}){
   }
 
   // só durante a compra real de conferência (MP_SO): escreve no registro o código exato de cada recusa, sem dado do cartão
-  async function motivos(l){
-    for(const a of l.filter(x=>x.forma==='cartao'&&x.status==='recusada').slice(0,6)){
+  async function motivos(){
+    const eu=await mp('GET','/users/me');
+    console.log('vendedor',JSON.stringify({desde:eu.registration_date,tipo:eu.user_type,tags:eu.tags,status:{...eu.status,confirmed_email:undefined},nivel:eu.seller_reputation?.level_id}));
+    for(const a of await linhas('forma=eq.cartao&status=eq.recusada&order=criada_em.desc&limit=2')){
       const r=(await mp('GET','/v1/payments/search?external_reference='+a.id)).results||[];
       console.log('motivo',a.criada_em,JSON.stringify(r.map(p=>({id:p.id,st:p.status,det:p.status_detail,meio:p.payment_method_id,banco:p.issuer_id,op:p.operation_type,real:p.live_mode,modo:p.processing_mode,nome:p.statement_descriptor,ponto:p.point_of_interaction?.type,dados:p.point_of_interaction?.transaction_data?.subscription_sequence}))));
     }
@@ -145,7 +147,7 @@ export function assinaturas(env,{rest,chave}){
         const u=await usuario(req);let e=await estado(u);
         if(d.acao==='estado'){
           // o aviso pode atrasar: quem está com a tela aberta confere na hora
-          if(env.MP_SO&&await escolhida(u))await motivos(e.l).catch(x=>console.error('motivos',x.message));
+          if(env.MP_SO)await motivos().catch(x=>console.error('motivos',x.message));
           const a=e.l.filter(x=>x.externo&&x.status==='pendente').slice(0,2);
           if(a.length){for(const x of a)await conferir(x).catch(x=>console.error(x));e=await estado(u)}
           return json(e.ver);
