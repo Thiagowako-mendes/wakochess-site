@@ -27,7 +27,8 @@ async function conferir(){
 // troca o fetch só para os vídeos dos cenários protegidos; o resto segue igual
 async function pega(src){
   const m=RE.exec(src);if(!URLB||!m||!LISTA.includes(m[1]))return fetch(src);
-  const nome=m[1]+'/'+m[2],chave='/premio/'+nome;let c=null;
+  // as lutas mais nítidas ficam em pasta separada, para valer primeiro só no site de testes (config: nitidas)
+  const nome=m[1]+'/'+(CFG.nitidas?m[2].replace(/^tabuleiro\//,'tabuleiro-nitido/'):m[2]),chave='/premio/'+nome;let c=null;
   if(!tem(m[1])&&acabou!==m[1])return new Response(null,{status:403});
   try{c=await caches.open(GUARDA);const g=await c.match(chave);if(g)return g}catch(e){}
   if(!tem(m[1]))return new Response(null,{status:403});
