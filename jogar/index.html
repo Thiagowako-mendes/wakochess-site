@@ -258,6 +258,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <label class="tog" id="cinL">Câmera de cinema nas lutas (teste) <input type="checkbox" id="cinT" checked></label>
     <label class="tog">Mostrar lances possíveis <input type="checkbox" id="lanT" checked></label>
     <div class="tog">Som <input type="checkbox" id="sndT" checked></div>
+    <label class="tog" id="ambL">Som do ambiente (teste) <input type="checkbox" id="ambT" checked></label>
   </div>
   <a class="aprende" href="../aprender/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span><b>Não sabe jogar?</b>Aprenda do zero, de graça</span></a>
   <a class="aprende" id="diaIr" href="?puzzle=dia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8 3v4M16 3v4M8.5 14.5l2.4 2.4 4.6-4.6"/></svg><span><b>Puzzle do dia</b>O mesmo para todo mundo</span></a>
@@ -275,6 +276,8 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 <script src="../liberados.js"></script>
 <script src="online/config.js"></script>
 <script src="premio.js"></script>
+<script src="sons/mapa.js"></script>
+<script src="sons.js"></script>
 <script src="../plano.js"></script>
 <script defer src="conquistas.js"></script>
 <script>
@@ -419,10 +422,13 @@ const imgTag=p=>'<img src="chars/'+(isW(p)?'w':'b')+p.toUpperCase()+'.webp" alt=
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- sound ---------- */
 let ac=null;
+// sons.js não chegou: o jogo segue com os sons simples
+const SOM=window.SOM||new Proxy({},{get:()=>()=>false});
+SOM.liga(S,()=>ac=ac||new(window.AudioContext||window.webkitAudioContext)());
 function tone(freq,dur,type,vol){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.6,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function noise(dur,vol,freq){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*dur,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=freq||1800;g.gain.value=vol||.4;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}}
-const sMove=()=>{tone(220,.08,'triangle',.12);setTimeout(()=>tone(160,.1,'triangle',.1),60)},sChk=()=>{tone(660,.12);setTimeout(()=>tone(880,.16),110)},sSel=()=>tone(520,.05,'sine',.08);
-const sWhoosh=()=>noise(.35,.25,900),sHit=()=>{noise(.5,.6,2600);tone(110,.45,'sawtooth',.2)},sMorph=()=>{noise(.45,.3,600);tone(520,.4,'sine',.12)};
+const sMove=()=>{if(SOM.mover())return;tone(220,.08,'triangle',.12);setTimeout(()=>tone(160,.1,'triangle',.1),60)},sChk=()=>{if(SOM.xeque())return;tone(660,.12);setTimeout(()=>tone(880,.16),110)},sSel=()=>tone(520,.05,'sine',.08);
+const sWhoosh=()=>SOM.passo()||noise(.35,.25,900),sHit=(p,f=1)=>{if(SOM.golpe(p,f))return;noise(.5,.6,2600);tone(110,.45,'sawtooth',.2)},sMorph=()=>{if(SOM.vira())return;noise(.45,.3,600);tone(520,.4,'sine',.12)};
 
 /* ---------- assets ---------- */
 const stage=$('stage'),cv=$('cv'),cxT=cv.getContext('2d');let cx=cxT; // cx aponta para o chão (#incG) enquanto ele é desenhado inclinado
@@ -574,7 +580,7 @@ const dustCol=new Proxy({},{get:(o,k)=>({floresta:'190,230,150',selva:'170,210,1
 /* ---------- draw ---------- */
 /* ---------- living scenery (per board) ---------- */
 const AMB={};let AM=null;
-function setAmb(){paraCena();AM=AMB[S.board]||null;if(AM&&AM.init&&!AM.ready){AM.init();AM.ready=1}}
+function setAmb(){paraCena();SOM.ambiente();AM=AMB[S.board]||null;if(AM&&AM.init&&!AM.ready){AM.init();AM.ready=1}}
 function rnd(a,b){return a+Math.random()*(b-a)}
 AMB.selva=(()=>{
   // fundo: loop do Kling (boards/selva/loop.mp4) com gorila (brancas) e tigre (pretas)
@@ -583,7 +589,7 @@ AMB.selva=(()=>{
   function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/selva/batalha-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;porVid(v,src).then(()=>v.load());return CLIP[k]=v}
   function battle(o){const win=o.t==='mate'?o.w:null,v=win&&clip(win);if(!v||v.error||v.readyState<2)return Promise.resolve();
     return new Promise(res=>{VB={v,res,win,a:0,ph:'wait',last:1e9,t:0}})}
-  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;SOM.cena('final-'+VB.win);v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
   // no celular em pé o enquadramento vai atrás da luta, como na Água [tempo, centro x, centro y, tamanho em relação ao tabuleiro]
   const SEGUE={w:[[0,.5,.5,1],[.42,.3,.58,.85],[.83,.3,.62,.8],[1.25,.32,.55,.78],[1.67,.55,.47,.66],[2.1,.56,.46,.62],[2.5,.6,.45,.62],[2.95,.62,.45,.66],[3.4,.62,.46,.66],[4,.55,.42,.6],[5.05,.55,.42,.58]],
     b:[[0,.5,.5,1],[.42,.7,.34,.85],[.83,.66,.36,.85],[1.25,.6,.4,.85],[1.67,.55,.42,.85],[2.1,.45,.5,.76],[2.5,.42,.5,.74],[2.95,.42,.5,.7],[3.4,.36,.58,.68],[4.1,.42,.54,.66],[5.05,.42,.54,.62]]};
@@ -645,7 +651,7 @@ AMB.egito=(()=>{
   function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/egito/batalha-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;porVid(v,src).then(()=>v.load());return CLIP[k]=v}
   function battle(o){const win=o.t==='mate'?o.w:null,v=win&&clip(win);if(!v||v.error||v.readyState<2)return Promise.resolve();
     return new Promise(res=>{VB={v,res,win,a:0,ph:'wait',last:1e9,t:0}})}
-  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;SOM.cena('final-'+VB.win);v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
   // no celular em pé o enquadramento vai atrás da luta, como na Água [tempo, centro x, centro y, tamanho em relação ao tabuleiro]
   const SEGUE={w:[[0,.5,.5,1],[.42,.24,.62,.8],[.83,.36,.55,.75],[1.25,.6,.36,.72],[1.67,.7,.28,.6],[2.1,.67,.34,.6],[2.5,.6,.31,.6],[2.95,.68,.34,.6],[3.4,.7,.34,.62],[5.05,.68,.34,.6]],
     b:[[0,.5,.5,1],[.42,.7,.32,.8],[.83,.55,.45,.92],[1.25,.4,.5,.82],[1.67,.41,.53,.74],[2.5,.41,.53,.72],[3.3,.41,.55,.84],[4.1,.41,.52,.95],[5.05,.41,.52,.95]]};
@@ -696,7 +702,7 @@ AMB.agua=(()=>{
   function clip(k){if(CLIP[k]||RM)return CLIP[k];const v=document.createElement('video');let src='boards/agua/batalha-'+k+'.mp4';if(!v.canPlayType('video/mp4; codecs="avc1.640028"'))src=src.replace(/\.mp4$/,'.webm');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=true;porVid(v,src).then(()=>v.load());return CLIP[k]=v}
   function battle(o){const win=o.t==='mate'?o.w:null,v=win&&clip(win);if(!v||v.error||v.readyState<2)return Promise.resolve();
     return new Promise(res=>{VB={v,res,win,a:0,ph:'wait',last:1e9,t:0}})}
-  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  function vbStart(fade){const v=VB.v;VB.ph='play';VB.fade=fade;VB.a=fade?0:1;v.currentTime=0;v.muted=!S.snd;v.volume=.9;SOM.cena('final-'+VB.win);v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
   // no celular em pé o tabuleiro ocupa a tela e os cantos ficam de fora: o enquadramento vai atrás da luta [tempo, centro x, centro y, tamanho em relação ao tabuleiro]
   const SEGUE={w:[[0,.505,.5,1],[.5,.28,.62,.8],[1,.31,.56,.72],[1.5,.52,.42,.68],[2,.73,.26,.62],[2.4,.8,.2,.56],[3.1,.79,.3,.72],[4,.78,.25,.62],[5.04,.78,.2,.56]],
     b:[[0,.505,.5,1],[.5,.76,.25,.76],[1,.73,.28,.78],[1.5,.45,.47,.82],[2,.23,.66,.6],[2.6,.2,.68,.52],[3.5,.2,.72,.58],[5.04,.2,.74,.54]]};
@@ -769,7 +775,7 @@ const BEAST=(()=>{
   function A(){if(!S.snd)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
   function osc(type,f,t0,dur,vol,lp,f2){const c=A();if(!c)return;const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter(),t=c.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.type='lowpass';fl.frequency.value=lp||2000;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.08,dur*.2));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl).connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}
   function growl(f){osc('sawtooth',f,0,.9,.12,260,f*.7);osc('sawtooth',f*1.5,0,.7,.05,300,f)}
-  return{capture:brancas=>growl(brancas?90:62)};
+  return{capture:brancas=>SOM.tem()||growl(brancas?90:62)};
 })();
 /* ---------- empate: os dois reis do cenário frente a frente (arte de conta/guerra) ---------- */
 let EMP=null;
@@ -789,7 +795,7 @@ function empDesenha(dt){
   cx.fillStyle='rgb(235,242,246)';txt('Os dois reis saem de pé',(y+h+H)/2,'600 '+Math.round(Math.max(u*.028,12*Math.min(devicePixelRatio||1,2)))+'px Figtree, sans-serif');
   cx.restore();if(t>4.2)paraCena();
 }
-function paraCena(){if(AM&&AM.stop)AM.stop();if(EMP){const r=EMP.res;EMP=null;r()}}
+function paraCena(){SOM.para();if(AM&&AM.stop)AM.stop();if(EMP){const r=EMP.res;EMP=null;r()}}
 
 /* ---------- luz e impacto feitos em código (TESTE, só no Egito) ----------
    Penumbra com a luz dos braseiros, sombra e contorno quente em cada peça, e o golpe das lutas com clarão, faíscas, poeira e câmera.
@@ -868,7 +874,7 @@ const FX=(()=>{
     get borda(){const c=C();return c?MAT[c.derrota].borda:[1,1,1]},
     passo(x,y,w,h,d){if(!o.on())return;for(let k=0;k<5;k++)po.push({x:x+d*w*rnd(.02,.24),y:y+h*rnd(.22,.32),vx:d*rnd(10,90),vy:rnd(-34,2),r:rnd(5,11),t:0,d:rnd(.3,.6),a:.26})},
     /* DERROTA de cada mundo: o vencido se desfaz no material do cenário (MAT). Com "im", cada pedacinho sai do próprio desenho dele, na cor e no lugar certos */
-    derrota(b,im){const c=C();if(!c||!o.on()||!im.width)return;window.SOM&&SOM.derrota(o.DERROTA);const m=MAT[c.derrota],sg=b.d>0?-1:1,U=b.U,V=U*.5625,pts=[];
+    derrota(b,im){const c=C();if(!c||!o.on()||!im.width)return;SOM.derrota(o.DERROTA);const m=MAT[c.derrota],sg=b.d>0?-1:1,U=b.U,V=U*.5625,pts=[];
       {const w=200,h=113,k=tela(w,h),x=k.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,im.width,im.height/2,0,0,w,h);const D=x.getImageData(0,0,w,h).data;for(let i=Math.round(b.corte*w);i<w;i++)for(let j=0;j<h;j++){const q=(j*w+i)*4;if(D[q+3]>90)pts.push([i/w,j/h,D[q],D[q+1],D[q+2],(i/w-b.corte)/(1-b.corte)*.55])}}
       if(!pts.length)return;const n=Math.min(m.n,pts.length*(m.t==='areia'?2.2:1));for(let i=0;i<n;i++){const[u,v,R,G,B,at]=pts[Math.random()*pts.length|0],q=m.mix*rnd(.5,1),g=Math.random()**m.fino;
         pd.push({x:b.vx+(u-TBX)*U*sg+rnd(-3,3),y:b.fy+(v-TBY)*V+rnd(-3,3),vx:sg*m.vento*rnd(.1,1.2)+rnd(-40,40),vy:-m.sobe*rnd(.1,1.3),t:-(at+rnd(0,.45))*o.DERROTA*.66,d:rnd(...m.d),z:m.z[0]+(m.z[1]-m.z[0])*g,g:rnd(0,6.3),w:rnd(-6,6),m,b:Math.random()<m.brilho,
@@ -1003,7 +1009,7 @@ function syncChars(){let ok=true;for(let i=0;i<64;i++){const o=P[i],p=pos.b[i];i
 function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 
 /* ---------- duel ---------- */
-function clash(ap,vp){if(RM)return Promise.resolve();const c=$('clash');$('clA').src='chars/'+ck(ap)+'.webp';$('clV').src='chars/'+ck(vp)+'.webp';c.classList.remove('out');c.hidden=false;sHit();
+function clash(ap,vp){if(RM)return Promise.resolve();const c=$('clash');$('clA').src='chars/'+ck(ap)+'.webp';$('clV').src='chars/'+ck(vp)+'.webp';c.classList.remove('out');c.hidden=false;sHit(ap,.8);
   return wait(900).then(()=>{c.classList.add('out');return wait(220)}).then(()=>{c.hidden=true})}
 function duelTitle(ap,vp){const a=ap.toLowerCase(),v=vp.toLowerCase(),aw=isW(ap);const adj=(k,w)=>(w?(FEM[k]?'branca':'branco'):(FEM[k]?'preta':'preto'));return PT[a]+' '+adj(a,aw)+' derrota '+PT[v]+' '+adj(v,!aw)}
 function videoFor(ap,vp){const a=EN[ap.toLowerCase()],v=EN[vp.toLowerCase()],side=isW(ap)?'white':'black';return videos[side+'_'+a+'_kills_'+v]||videos[a+'_kills_'+v]||boardClip(ap,vp)}
@@ -1015,7 +1021,7 @@ function clipSrc(path){const v=document.createElement('video');return v.canPlayT
 function boardClip(ap,vp){const c=ARENA_CLIPS[S.board];if(RM||TB[S.board]||!c||!c.duel[isW(ap)?'w':'b'])return null;return clipSrc('boards/'+S.board+'/duelos'+(isW(ap)?'':'-pretas')+'/'+PTF[ap.toLowerCase()]+'_x_'+PTF[vp.toLowerCase()])}
 function mateClip(){const c=ARENA_CLIPS[S.board];if(RM||!c||!over||over.t!=='mate'||!c.mate[over.w]||!hist.length)return null;const pc=pos.b[hist[hist.length-1].m.t];const t=pc&&pc.toLowerCase();if(!t||t==='k')return null;return clipSrc('boards/'+S.board+'/mate'+(over.w==='w'?'':'-pretas')+'/'+PTF[t])}
 let pv={};function preVid(url){const dv=$('dv');if(url&&(pv.url!==url||dv.error)){if(pv.blob)URL.revokeObjectURL(pv.blob);const p=pv={url};dv.removeAttribute('src');dv.preload='auto';const o={};p.pronto=porVid(o,url).then(()=>{if(o.src!==url)p.blob=o.src;if(pv!==p){if(p.blob)URL.revokeObjectURL(p.blob);return}dv.src=o.src;dv.load()})}return pv.pronto}
-function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=falhou=>{if(done)return;done=true;dv.pause();box.hidden=true;document.body.classList.remove('vidon');res(falhou!==true)},erro=()=>fin(true);$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');const p=preVid(url);$('skip').onclick=fin;setTimeout(fin,15000);p.then(()=>{if(done)return;dv.onerror=erro;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;dv.play().catch(()=>{if(done)return;dv.muted=true;dv.play().catch(erro)})})})}
+function playVideo(url){return new Promise(res=>{const box=$('vid'),dv=$('dv');let done=false;const fin=falhou=>{if(done)return;done=true;if(falhou!==false)SOM.para();dv.pause();box.hidden=true;document.body.classList.remove('vidon');res(falhou!==true)},erro=()=>fin(true);$('flash').style.background=S.board==='agua'?'#a8ecff':'';flash();box.hidden=false;document.body.classList.add('vidon');const p=preVid(url);$('skip').onclick=fin;setTimeout(fin,15000);p.then(()=>{if(done)return;dv.onerror=erro;dv.currentTime=0;dv.muted=!S.snd;dv.onended=fin;if(url.includes('/mate'))SOM.cena('mate');dv.play().catch(()=>{if(done)return;dv.muted=true;dv.play().catch(erro)})})})}
 async function morph(o,toChar,dur){const h=sizeAt(o.x,o.y)[1];burst(o.x,o.y-h*.4,dustCol[S.board],46,340,9);sMorph();
   await tween(dur,k=>{if(toChar){o.a=Math.max(0,1-k*1.7);o.cs=eout(Math.max(0,k*1.3-.3));o.ca=1}else{o.cs=Math.max(0,1-k*1.6);o.a=eout(Math.max(0,k*1.3-.3))}})}
 async function duel(before,m){
@@ -1041,7 +1047,7 @@ async function duel(before,m){
     sWhoosh();
     await tween(.3,k=>{A.rot=-.12*k*(-dirx);A.lift=h*.08*k},eout);
     await tween(.13,k=>{A.dx=-dirx*w*.55*k;A.rot=.14*dirx*k},ein);
-    sHit();flash();shake=.012;burst(vx,vy-h*1.2,'255,210,110',60,520,7);burst(vx,vy-h*.6,dustCol[S.board],30,300,9);
+    sHit(ap);SOM.derrota();flash();shake=.012;burst(vx,vy-h*1.2,'255,210,110',60,520,7);burst(vx,vy-h*.6,dustCol[S.board],30,300,9);
     tween(.9,k=>{V.dx=-dirx*w*2.4*k;V.lift=Math.sin(k*Math.PI)*h*1.4;V.rot=-dirx*k*2.4;V.ca=1-k*k},eout);
     await tween(.3,k=>{A.dx=-dirx*w*.55*(1-k*.5);A.rot=.14*dirx*(1-k);A.lift=h*.08*(1-k)});
     await wait(600);
@@ -1095,7 +1101,7 @@ let BD=null; // batalha em andamento
 const ondas=[]; // ondas de choque que correm pelas casas
 function tbPara(){$('cine').classList.remove('tab');if(!BD)return;BD.v.pause();const f=BD.fim;BD=null;if(f)f()}
 // o golpe mexe com o cenário: onda na água, bolhas, casas acendendo e peças balançando
-function tbGolpe(x,y,forca,wt){sHit();const fx=FX.on();shake=TBPULA[S.board]||fx?0:.007*forca;if(fx&&BD){const v=BD.v;FX.golpe(x,y,forca,BD.h,-BD.d);const L=forca>=1&&!BD.forte;if(L){BD.forte=true;FX.impacto(BD.tp,x,y,BD.h,-BD.d);}const C=L&&FX.final();v.playbackRate=C?.2:.3;setTimeout(()=>{v.playbackRate=C?1.35:1.22},C?380:130*forca)}if(!fx&&!(AM&&AM.semOnda))ondas.push({x,y,t:0,f:forca,c:wt?'150,240,255':'190,130,255'});if(AM&&AM.choque)AM.choque(x,y,forca);
+function tbGolpe(x,y,forca,wt){sHit(BD&&BD.A.p,forca);const fx=FX.on();shake=TBPULA[S.board]||fx?0:.007*forca;if(fx&&BD){const v=BD.v;FX.golpe(x,y,forca,BD.h,-BD.d);const L=forca>=1&&!BD.forte;if(L){BD.forte=true;FX.impacto(BD.tp,x,y,BD.h,-BD.d);}const C=L&&FX.final();v.playbackRate=C?.2:.3;setTimeout(()=>{v.playbackRate=C?1.35:1.22},C?380:130*forca)}if(!fx&&!(AM&&AM.semOnda))ondas.push({x,y,t:0,f:forca,c:wt?'150,240,255':'190,130,255'});if(AM&&AM.choque)AM.choque(x,y,forca);
   if(!fx&&!(AM&&AM.semFaisca))burst(x,y-110,wt?(AM&&AM.faisca)||'190,245,255':'205,150,255',Math.round(22*forca),300,3);
   for(const i in P){const o=P[i];if(BD&&(o===BD.A||o===BD.V))continue;const d=Math.hypot(o.x-x,(o.y-y)*1.2);if(d>620)continue;const h=sqH(+i)*.32*forca*(1-d/620),dir=Math.sign(o.x-x)||1;
     setTimeout(()=>{if(BD)tween(.5,k=>{o.lift=Math.sin(k*Math.PI)*h;o.rot=Math.sin(k*Math.PI*2)*.07*dir*(1-k)*forca}).then(()=>{o.lift=0;o.rot=0})},d*.75)}}
@@ -1143,7 +1149,7 @@ async function duelTab(before,m){
   const PL=TBPULA[S.board],sal=async(x,y)=>{const a=A.x,c=A.y,ds=Math.hypot(x-a,y-c);if(ds<4)return;sWhoosh();await tween(Math.min(.7,.3+ds/1100),k=>{A.x=a+(x-a)*k;A.y=c+(y-c)*k;A.lift=Math.sin(k*Math.PI)*h*.55},eio);A.lift=0};
   /* a peça caminha até o combate: passos de um lado para o outro, com peso e poeira; o cavalo vai a galope */
   const anda=async(x,y)=>{const a=A.x,c=A.y,ds=Math.hypot(x-a,y-c),cv=b.tp==='n';if(ds<4)return;const n=Math.max(2,Math.min(cv?4:7,Math.round(ds/w*(cv?1:1.7)))),dir=Math.sign(x-a)||1;let pe=0;
-    await tween(Math.min(1.1,.34+n*.115),k=>{const u=k*n,f=u%1,z=Math.sin(Math.PI*Math.min(1,k*5,(1-k)*5+.15)/2);A.x=a+(x-a)*k;A.y=c+(y-c)*k;A.lift=Math.sin(Math.PI*f)*h*(cv?.34:.12)*z;A.rot=(cv?-Math.cos(Math.PI*f)*.13*dir:(Math.floor(u)%2?-1:1)*Math.sin(Math.PI*f)*.12+.035*dir)*z;if(Math.floor(u)>pe||k>=1){pe=Math.floor(u);FX.passo(A.x,A.y,w,h,pe%2?1:-1);window.SOM&&SOM.pisa&&SOM.pisa()}},k=>k<.5?2*k*k*.5+k*.5:1-((1-k)*(1-k)+(1-k)*.5));A.lift=0;A.rot=0;A.x=x;A.y=y};
+    await tween(Math.min(1.1,.34+n*.115),k=>{const u=k*n,f=u%1,z=Math.sin(Math.PI*Math.min(1,k*5,(1-k)*5+.15)/2);A.x=a+(x-a)*k;A.y=c+(y-c)*k;A.lift=Math.sin(Math.PI*f)*h*(cv?.34:.12)*z;A.rot=(cv?-Math.cos(Math.PI*f)*.13*dir:(Math.floor(u)%2?-1:1)*Math.sin(Math.PI*f)*.12+.035*dir)*z;if(Math.floor(u)>pe||k>=1){pe=Math.floor(u);FX.passo(A.x,A.y,w,h,pe%2?1:-1);SOM.pisa()}},k=>k<.5?2*k*k*.5+k*.5:1-((1-k)*(1-k)+(1-k)*.5));A.lift=0;A.rot=0;A.x=x;A.y=y};
   const AN=FX.on()&&!pulou;if(AN){await Promise.all([anda(ax,fy-h*.24),PL?cam:0]);b.adx=0;b.ady=0;if(g!==gid)return false}
   else if(PL&&!pulou){await cam;await sal(ax,fy-h*.24);b.adx=0;b.ady=0;if(g!==gid)return false}
   const vira=(o,i,set,dl)=>wait(dl).then(()=>{burst(o.x,o.y-h*.5,dustCol[S.board],30,300,3.5);sMorph();FX.vira(o.x,o.y,sqW(i),sqH(i));if(AM&&AM.brota)AM.brota(o.x,o.y,sqW(i),sqH(i));return tween(.6,k=>{o.a=Math.max(0,1-k*1.8);o.lift=h*.25*k;set(eout(Math.max(0,k*1.5-.5)))})});
@@ -1159,7 +1165,7 @@ async function duelTab(before,m){
   if(g!==gid)return false;
   b.toca=false;delete P[capSq];
   // o que sobrou do vencido (corpo, areia, entulho) some onde caiu: "r" separa o resto do vencedor no último quadro e só ele desliza
-  if(!pulou&&info.r){b.corte=info.r;b.resto=1;if(FX.on()){FX.derrota(b,L.c);tween(FX.DERROTA*.72,k=>{b.some=k},x=>x).then(()=>{b.resto=0});await wait(320)}else{window.SOM&&SOM.derrota(.3);await tween(.3,k=>{b.resto=1-k})}}
+  if(!pulou&&info.r){b.corte=info.r;b.resto=1;if(FX.on()){FX.derrota(b,L.c);tween(FX.DERROTA*.72,k=>{b.some=k},x=>x).then(()=>{b.resto=0});await wait(320)}else{SOM.derrota(.3);await tween(.3,k=>{b.resto=1-k})}}
   if(g!==gid)return false;
   // o vencedor ocupa a casa conquistada e volta a ser peça
   if(PL&&!pulou){A.x=vx+(info.x-TBX)*U*(d>0?-1:1);A.y=vy;burst(A.x,vy-h*.5,dustCol[S.board],30,280,3.5);sMorph();await tween(.45,k=>{b.a=1-k;A.a=k;A.lift=h*.2*(1-k)});A.lift=0;await sal(vx,vy);b.a=0}
@@ -1186,7 +1192,7 @@ async function play(m){
   busy=true;sel=-1;hint=null;update();
   let dueled=false;
   if(m.cap&&S.duel&&!(X.ctl&&X.ctl.quick)){await INC.reto();if(g!==gid)return;dueled=await(tbVale(before.b[m.f],m.cap)?duelTab:duel)(before,m);if(g!==gid)return;INC.solta()}
-  else if(m.cap)sHit();else sMove();
+  else if(m.cap){sHit(before.b[m.f]);SOM.derrota()}else sMove();
   await animateMove(before,m,dueled);if(g!==gid)return;
   pos=make(before,m);hist.push({before,m,s});keys.push(key(pos));
   if(X.ctl){if(inCheck(pos))sChk();busy=false;syncChars();update();X.ctl.after(m);return}
@@ -1284,7 +1290,7 @@ function update(){
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy||S.mode==='online';$('hintB').disabled=!human()||S.mode==='online';
   for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
-  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;$('lanT').checked=S.lances!==false;$('grfT').checked=S.graf!==false;$('cinT').checked=S.cinema!==false;$('grfL').hidden=$('cinL').hidden=!FX.tem()||!S.duel;$('cinL').hidden=$('cinL').hidden||S.graf===false;
+  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;$('ambT').checked=S.amb!==false;$('ambL').hidden=!SOM.tem()||!S.snd;$('lanT').checked=S.lances!==false;$('grfT').checked=S.graf!==false;$('cinT').checked=S.cinema!==false;$('grfL').hidden=$('cinL').hidden=!FX.tem()||!S.duel;$('cinL').hidden=$('cinL').hidden||S.graf===false;
   if(X.ctl){const[a,b]=X.ctl.status();st.textContent=a;sub.textContent=b}
   if(ON)ON.pintar();
 }
@@ -1352,7 +1358,8 @@ $('giroT').onchange=e=>{S.giro=e.target.checked;save();if(human())girar(0)};
 $('grfT').onchange=e=>{S.graf=e.target.checked;FX.limpa();save();update()};
 $('cinT').onchange=e=>{S.cinema=e.target.checked;save()};
 $('lanT').onchange=e=>{S.lances=e.target.checked;save()};
-$('sndT').onchange=e=>{S.snd=e.target.checked;save()};
+$('sndT').onchange=e=>{S.snd=e.target.checked;save();if(!S.snd)SOM.para();SOM.ambiente();update()};
+$('ambT').onchange=e=>{S.amb=e.target.checked;save();SOM.ambiente()};
 $('vidIn').onchange=e=>{
   for(const f of e.target.files){const k=f.name.toLowerCase().replace(/\.(mp4|webm|mov)$/,'');if(/_kills_/.test(k)){if(videos[k])URL.revokeObjectURL(videos[k]);videos[k]=URL.createObjectURL(f)}}
   const all=Object.keys(videos);
