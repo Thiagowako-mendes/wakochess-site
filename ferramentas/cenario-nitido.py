@@ -1,7 +1,8 @@
 """Camada nítida do cenário: a pintura original, em alta resolução, alinhada ao vídeo de fundo (loop.mp4).
 Fica opaca onde o vídeo está parado (casas, moldura, colunas, piso) e transparente onde ele se mexe (fogo, bichos).
-Uso: python3 ferramentas/cenario-nitido.py <pintura original> jogar/boards/<cenario> [loop=<video>] [cor=10] [furo=0]     (precisa de opencv-python e numpy)
-loop: vídeo guardado fora da pasta (Selva, que é protegida). cor: quanto a cor da pintura pode mudar para igualar a do vídeo."""
+Uso: python3 ferramentas/cenario-nitido.py <pintura original> jogar/boards/<cenario> [loop=<video>] [cor=10] [furo=0] [bichos=<mascara>]     (precisa de opencv-python e numpy)
+loop: vídeo guardado fora da pasta (Selva, que é protegida). cor: quanto a cor da pintura pode mudar para igualar a do vídeo.
+bichos: máscara (branco = bicho) de tudo o que os bichos ocupam durante o vídeo, quando a pintura original não os tem nesse lugar."""
 import sys, cv2, numpy as np
 orig, pasta = sys.argv[1:3]; S = 1.5; op = dict(x.split('=', 1) for x in sys.argv[3:]); LIM = float(op.get('cor', 10))
 o = cv2.imread(orig); b = cv2.imread(pasta + '/bg.jpg'); H, W = b.shape[:2]; k = o.shape[1] / W
@@ -25,6 +26,7 @@ mov = (muda > 26).astype(np.uint8); mov = cv2.morphologyEx(mov, cv2.MORPH_OPEN, 
 n_, r_, st, _ = cv2.connectedComponentsWithStats(mov)
 for i in range(1, n_): # furo: ilhas menores que isso (reflexo passando nas casas) ficam com a pintura
     if st[i, 4] < float(op.get('furo', 0)): mov[r_ == i] = 0
+if 'bichos' in op: mov |= (cv2.resize(cv2.imread(op['bichos'], 0), (W, H)) > 40).astype(np.uint8)
 a = cv2.GaussianBlur(255 - mov * 255, (0, 0), 5); a = np.clip((a.astype(np.float32) - 128) * 2, 0, 255) # a borda macia fica toda do lado parado
 a = np.minimum(cv2.resize(a, (w, h)), cv2.GaussianBlur(cv2.erode(dentro, np.ones((25, 25), np.uint8)), (0, 0), 6))
 med = cv2.resize(med, (w, h), interpolation=cv2.INTER_CUBIC); dif = cv2.GaussianBlur(med, (0, 0), 22) - cv2.GaussianBlur(hi, (0, 0), 22)
