@@ -150,6 +150,8 @@ export function assinaturas(env,{rest,chave}){
       if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
       try{
         let d;try{d=JSON.parse(await req.text())}catch{}if(!d||typeof d!=='object')throw new Erro('pedido_invalido');
+        // só durante a conferência no site de testes (MP_SO): diz se o cadastro da empresa ainda tem pendência, sem nenhum dado dela
+        if(d.acao==='cadastro'&&env.MP_SO){const s=(await mp('GET','/users/me')).status||{};return json({pendencias:[...new Set(Object.values(s).flatMap(x=>x&&x.codes||[]))]})}
         if(d.acao==='preco')return json({...await preco(),...await precoDolar()});
         if(!(d.acao==='dolar'?env.STRIPE_CHAVE:['estado','cancelar','desistir'].includes(d.acao)?env.MP_TOKEN||env.STRIPE_CHAVE:env.MP_TOKEN))throw new Erro('desligado',503);
         const u=await usuario(req);let e=await estado(u);
