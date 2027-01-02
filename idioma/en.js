@@ -152,6 +152,8 @@ textos: {
 'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.': 'Just chess: no attack videos and no final battle. The board stays alive.',
 'Novo jogo': 'New game', 'Desfazer': 'Undo', 'Virar': 'Flip', 'Dica': 'Hint',
 'Mostrar lances possíveis': 'Show legal moves',
+'Luz e efeitos (teste)': 'Light and effects (test)',
+'Câmera de cinema nas lutas (teste)': 'Movie camera in battles (test)',
 'Segure uma casa vazia e arraste para inclinar o tabuleiro.': 'Hold an empty square and drag to tilt the board.', 'Ver de cima': 'View from above', 'Arraste uma casa vazia para inclinar o tabuleiro': 'Drag an empty square to tilt the board', 'Ângulo normal': 'Normal angle',
 'Som': 'Sound',
 'Lances': 'Moves',
