@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://wakochess.com.br/">
 <meta property="og:title" content="Wako Chess | Xadrez animado e grátis no navegador">
 <meta property="og:description" content="Jogue xadrez grátis em tabuleiros vivos: cada captura vira uma luta entre personagens. Contra o computador ou a dois, no celular ou no computador, sem cadastro.">
-<meta property="og:image" content="https://wakochess.com.br/img/capa.jpg">
+<meta property="og:image" content="https://wakochess.com.br/img/capa.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -67,7 +67,7 @@ nav .logo img{flex:none}
 .hero p.lead{font-size:19px;color:var(--mute);margin:20px 0 28px;max-width:30em}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px}
 .shot{position:relative}
-.shot>img{border-radius:20px;box-shadow:0 40px 80px #000a,0 0 0 1px #ffffff14;width:100%;aspect-ratio:16/9;object-fit:cover}
+.shot>img{height:auto;border-radius:20px;box-shadow:0 40px 80px #000a,0 0 0 1px #ffffff14;width:100%;aspect-ratio:16/9;object-fit:cover}
 .shot .inset{position:absolute;right:-14px;bottom:-34px;width:42%;border-radius:14px;box-shadow:0 20px 40px #000c,0 0 0 3px var(--bg);aspect-ratio:16/9;object-fit:cover}
 @media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.shot .inset{right:8px}}
 
@@ -95,7 +95,7 @@ section{padding:88px 0}
 .arrows button:hover{background:var(--line)}
 .rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:34px 20px 16px;margin:0 auto;max-width:1240px;scrollbar-width:thin}
 .rail article{flex:0 0 min(78vw,440px);scroll-snap-align:start;background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
-.rail img{aspect-ratio:16/9;object-fit:cover;width:100%}
+.rail img{height:auto;aspect-ratio:16/9;object-fit:cover;width:100%}
 .rail .t{padding:16px 18px 20px}
 .rail p{color:var(--mute);font-size:16px;margin-top:6px}
 .rail article{position:relative}
@@ -156,7 +156,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <p class="lead" style="font-size:16px;margin:-14px 0 26px">Jogue com confrontos animados ou no modo xadrez puro, sem os vídeos de ataque.</p>
     <div class="cta" id="heroCta"><a class="btn" href="jogar/index.html">Jogar agora</a><a class="btn ghost" href="#cenarios">Ver os cenários</a></div>
   </div>
-  <div class="shot"><img src="img/board-coliseu.webp" alt="Partida no tabuleiro do Coliseu, com as peças romanas em mármore"><img class="inset" src="img/clash.webp" alt="Tela de confronto: peão branco contra peão preto"></div>
+  <div class="shot"><img src="img/capa-agua.webp" srcset="img/capa-agua-p.webp 1080w, img/capa-agua.webp 1600w" sizes="(max-width:900px) calc(100vw - 40px), 680px" width="1600" height="900" fetchpriority="high" alt="Tubarão de boca aberta atacando um polvo gigante de olhos roxos em cima do tabuleiro da Água"><img class="inset" src="img/capa-luta-agua.webp" width="800" height="450" alt="Luta do jogo: o peão acerta a dama das profundezas com a lança"></div>
 </div></header>
 
 <section class="rk-sec" id="ranking" hidden><div class="wrap">
@@ -175,10 +175,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <h2>Cada captura vira um confronto.</h2>
   <p class="intro">Quando uma peça toma outra, a câmera aproxima e as duas viram personagens que lutam ali mesmo, no tabuleiro. Cada cenário tem os seus: cavalos-marinhos na Água, sacerdotes de íbis no Egito, rainhas de fogo na Fortaleza e unicórnios de cristal no Gelo.</p>
   <div class="grid">
-    <figure><img src="img/luta-agua-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Cavalo-marinho de armadura atacando a dama das profundezas no tabuleiro da Água"><figcaption><span class="mundo">Água</span>O cavalo-marinho avança contra a dama das profundezas.</figcaption></figure>
-    <figure><img src="img/luta-egito-dama-bispo.webp" width="1200" height="675" loading="lazy" alt="Rainha dourada atacando um sacerdote com cabeça de íbis no tabuleiro do Egito"><figcaption><span class="mundo">Egito</span>A rainha dourada desafia o sacerdote de íbis.</figcaption></figure>
-    <figure><img src="img/luta-fortaleza-cavalo-dama.webp" width="1200" height="675" loading="lazy" alt="Cavaleiro mecânico de lança contra a rainha de fogo com espada flamejante no tabuleiro da Fortaleza"><figcaption><span class="mundo">Fortaleza</span><span class="mundo breve">Em breve</span>O cavaleiro mecânico encara a espada da rainha de fogo.</figcaption></figure>
-    <figure><img src="img/luta-gelo-cavalo-torre.webp" width="1200" height="675" loading="lazy" alt="Unicórnio guerreiro de gelo contra um gigante de pedra com martelo de cristal no tabuleiro do Gelo"><figcaption><span class="mundo">Gelo</span><span class="mundo breve">Em breve</span>O unicórnio de gelo enfrenta o martelo do gigante de pedra.</figcaption></figure>
+    <figure><img src="img/luta-agua-cavalo-dama.webp" srcset="img/luta-agua-cavalo-dama-p.webp 880w, img/luta-agua-cavalo-dama.webp 1600w" sizes="(max-width:760px) calc(100vw - 40px), 590px" width="1600" height="900" loading="lazy" alt="Cavalo-marinho de armadura atacando a dama das profundezas no tabuleiro da Água"><figcaption><span class="mundo">Água</span>O cavalo-marinho avança contra a dama das profundezas.</figcaption></figure>
+    <figure><img src="img/luta-egito-dama-bispo.webp" srcset="img/luta-egito-dama-bispo-p.webp 880w, img/luta-egito-dama-bispo.webp 1600w" sizes="(max-width:760px) calc(100vw - 40px), 590px" width="1600" height="900" loading="lazy" alt="Rainha dourada atacando um sacerdote com cabeça de íbis no tabuleiro do Egito"><figcaption><span class="mundo">Egito</span>A rainha dourada desafia o sacerdote de íbis.</figcaption></figure>
+    <figure><img src="img/luta-fortaleza-cavalo-dama.webp" srcset="img/luta-fortaleza-cavalo-dama-p.webp 880w, img/luta-fortaleza-cavalo-dama.webp 1600w" sizes="(max-width:760px) calc(100vw - 40px), 590px" width="1600" height="900" loading="lazy" alt="Cavaleiro mecânico de lança contra a rainha de fogo com espada flamejante no tabuleiro da Fortaleza"><figcaption><span class="mundo">Fortaleza</span><span class="mundo breve">Em breve</span>O cavaleiro mecânico encara a espada da rainha de fogo.</figcaption></figure>
+    <figure><img src="img/luta-gelo-cavalo-torre.webp" srcset="img/luta-gelo-cavalo-torre-p.webp 880w, img/luta-gelo-cavalo-torre.webp 1600w" sizes="(max-width:760px) calc(100vw - 40px), 590px" width="1600" height="900" loading="lazy" alt="Unicórnio guerreiro de gelo contra um gigante de pedra com martelo de cristal no tabuleiro do Gelo"><figcaption><span class="mundo">Gelo</span><span class="mundo breve">Em breve</span>O unicórnio de gelo enfrenta o martelo do gigante de pedra.</figcaption></figure>
   </div>
   <div class="steps">
     <div><h3>Escolha o cenário</h3><p>Cada tabuleiro tem peças próprias, feitas do material daquele mundo.</p></div>
@@ -197,7 +197,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 
 <section class="votar" id="votar" hidden><div class="wrap">
   <div><h2>Aqui, quem assina escolhe o próximo mundo.</h2><p>Gelo, Templo do Dragão, Pântano das Almas: qual deve ganhar vida primeiro?</p><a class="btn" href="votar/index.html">Ver a votação</a> <a class="btn ghost" id="vaOficina" href="oficina/index.html" hidden>Inventar um mundo</a></div>
-  <img src="img/board-gelo.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-japao.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-pantano.webp" width="1280" height="720" loading="lazy" alt="">
+  <img src="img/board-gelo-p.webp" width="880" height="495" loading="lazy" alt=""><img src="img/board-japao-p.webp" width="880" height="495" loading="lazy" alt=""><img src="img/board-pantano-p.webp" width="880" height="495" loading="lazy" alt="">
 </div></section>
 
 <section class="modes" id="modos"><div class="wrap">
@@ -270,7 +270,7 @@ const boards=[
 const lib=Array.isArray(window.WAKO_LIBERADOS)?window.WAKO_LIBERADOS:['agua'];
 const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Em breve</span>';
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
-$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
+$('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'-p.webp" width="880" height="495" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 $('votar').hidden=!(window.WAKO_ONLINE||{}).votacao;$('vaOficina').hidden=!(window.WAKO_ONLINE||{}).oficina;
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
