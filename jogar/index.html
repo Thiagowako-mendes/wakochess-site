@@ -492,15 +492,17 @@ function toImg(e,cru){const r=cv.getBoundingClientRect();const sx=(e.clientX-r.l
    centro do tabuleiro sai a mesma cena de outro ângulo. W leva um ponto da imagem original para a imagem inclinada.
    p: graus para mais de cima (+) ou mais de lado (-); y: giro para os lados. Nas lutas (preso) volta sozinho ao ângulo normal. */
 const INC=(()=>{
-  const MAX={p:-14,y:28},G=$('incG'),gx=G.getContext('2d',{alpha:false}),FU=$('incF'),CAM={};
+  const BAIXO=24,MAX={y:28},G=$('incG'),gx=G.getContext('2d',{alpha:false}),FU=$('incF'),CAM={};
   // de cada pintura: a distância da câmera (f), tirada da perspectiva da grade, e a cor média, usada onde a pintura acaba
   function camera(b){if(CAM[b])return CAM[b];const B=IMG[b].bg,g=META[b].grid,h=mul(mul([[1,0,-B.width/2],[0,1,-B.height/2],[0,0,1]],noQuad([g[0][0],g[0][8],g[8][8],g[8][0]])),[[1,0,.5],[0,1,.5],[0,0,1]]);
-    const f=Math.max(1.1,Math.min(1.7,Math.sqrt((h[0][1]**2+h[1][1]**2-h[0][0]**2-h[1][0]**2)/(h[2][0]**2-h[2][1]**2))/B.width||1.2))*B.width,c=document.createElement('canvas');c.width=c.height=1;let m=[20,60,70];try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(B,0,0,1,1);m=[...x.getImageData(0,0,1,1).data]}catch(e){}
+    const f=Math.max(1.1,Math.min(1.7,Math.sqrt((h[0][1]**2+h[1][1]**2-h[0][0]**2-h[1][0]**2)/(h[2][0]**2-h[2][1]**2))/B.width||1.2))*B.width,c=document.createElement('canvas');c.width=c.height=1;let m=[20,60,70],longe='';try{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(B,0,0,1,1);m=[...x.getImageData(0,0,1,1).data];
+      // ao longe, a faixa de cima da própria pintura, tão pequena que vira névoa ao ser esticada
+      c.width=10;c.height=5;x.imageSmoothingQuality='high';x.drawImage(B,0,0,B.width,B.height*.3,0,0,10,5);longe=',url('+c.toDataURL()+') 50% 0/100% 62% no-repeat'}catch(e){}if(b==='agua')m=[14,84,108];
     // topo: quantos graus faltam para a câmera ficar exatamente em cima do tabuleiro; muda de pintura para pintura
-    const topo=Math.max(0,Math.atan2(-h[2][1]*f,h[1][1])*180/Math.PI),t=k=>'rgb('+m.slice(0,3).map(v=>Math.round(v*k))+')';
+    const topo=Math.max(0,Math.atan2(-h[2][1]*f,h[1][1])*180/Math.PI),t=(k,a=1)=>'rgba('+m.slice(0,3).map(v=>Math.round(v*k))+','+a+')';
     // pintura um pouco torta: a correção que deixa as casas quadradas e as fileiras retas na vista de cima
     const k=topo*Math.PI/180,y=i=>Math.cos(k)*h[1][i]/f-Math.sin(k)*h[2][i],[ma,mb,mc,md]=[h[0][0]/f,h[0][1]/f,y(0),y(1)],L=Math.sqrt(ma*md-mb*mc),acerto=[[md/L,-mb/L],[-mc/L,ma/L]];
-    return CAM[b]={f,topo,acerto,fundo:'radial-gradient(circle at 50% 30%,'+(b==='agua'?'#0f5468,#07303f 55%,#041a24':t(.85)+','+t(.5)+' 55%,'+t(.3))+')'}}
+    return CAM[b]={f,topo,acerto,fundo:'linear-gradient('+t(.35,.55)+','+t(.6,.1)+' 30%,'+t(.5,.5)+' 48%,'+t(.45)+' 62%,'+t(.25)+')'+longe}}
   const mul=(a,b)=>a.map(l=>[0,1,2].map(j=>l[0]*b[0][j]+l[1]*b[1][j]+l[2]*b[2][j]));
   const inv=m=>{const[[a,b,c],[d,e,f],[g,h,i]]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C;return[[A/D,(c*h-b*i)/D,(b*f-c*e)/D],[B/D,(a*i-c*g)/D,(c*d-a*f)/D],[C/D,(b*g-a*h)/D,(a*e-b*d)/D]]};
   const ap=(m,x,y)=>{const w=m[2][0]*x+m[2][1]*y+m[2][2];return[(m[0][0]*x+m[0][1]*y+m[0][2])/w,(m[1][0]*x+m[1][1]*y+m[1][2])/w]};
@@ -510,24 +512,28 @@ const INC=(()=>{
     // quanto uma casa cresceu ou encolheu naquele ponto: [largura, altura]
     esc(x,y){const a=ap(o.W,x-20,y),b=ap(o.W,x+20,y),c=ap(o.W,x,y-20),d=ap(o.W,x,y+20);return[Math.hypot(b[0]-a[0],b[1]-a[1])/40,Math.hypot(d[0]-c[0],d[1]-c[1])/40]},
     topo:()=>IMG[S.board]?camera(S.board).topo:0,
-    poe(p,y){const c=o.topo();o.p=p>c-2?c:Math.max(MAX.p,p);o.y=Math.max(-MAX.y,Math.min(MAX.y,y));if(Math.abs(o.p)<1.5&&Math.abs(o.y)<1.5)o.p=o.y=0;o.bar()},
+    // BAIXO: o mais de lado que se chega, em graus acima do chão; quase na altura das peças, mas ainda dá para ver as casas
+    base:()=>-Math.max(14,90-o.topo()-BAIXO),
+    poe(p,y){const c=o.topo();o.p=p>c-2?c:Math.max(o.base(),p);o.y=Math.max(-MAX.y,Math.min(MAX.y,y));if(Math.abs(o.p)<1.5&&Math.abs(o.y)<1.5)o.p=o.y=0;o.bar()},
     botao(){if(o.p||o.y)o.poe(0,0);else o.poe(99,0)},
     bar(){$('incBar').hidden=!o.on();const t=!!(o.p||o.y),b=$('incB');b.setAttribute('aria-pressed',String(t));b.lastChild.textContent=t?'Ângulo normal':'Ver de cima'},
     async reto(){o.preso=true;const g=gid;while(o.W&&o.preso&&g===gid)await new Promise(r=>setTimeout(r,30))},
     solta(){o.preso=false},
     passo(dt){const v=o.preso||!o.on(),d=o.demo&&o.demo(),tp=v?0:d?d[0]:Math.min(o.p,o.topo()),ty=v?0:d?d[1]:o.y,f=RM?1:1-Math.exp(-dt*(v?16:11));o.ap+=(tp-o.ap)*f;o.ay+=(ty-o.ay)*f;if(Math.abs(o.ap-tp)+Math.abs(o.ay-ty)<.05){o.ap=tp;o.ay=ty}
       // de cima a peça pintada em pé cobriria a casa de trás: na segunda metade da subida ela encolhe até caber na própria casa
-      const z=o.ap>0?Math.max(0,Math.min(1,o.ap/o.topo()*2-1)):0,e0=z*z*(3-2*z);PK=PK0*(1-.28*e0);BASE=BASE0+.17*e0;
+      const z=o.ap>0?Math.max(0,Math.min(1,o.ap/o.topo()*2-1)):0,e0=z*z*(3-2*z);PK=PK0*(1-.28*e0);const z1=o.ap<0?Math.min(1,o.ap/o.base()):0,e1=z1*z1*(3-2*z1),ec=Math.max(e0,e1);BASE=BASE0+.17*e0;
       if(!o.ap&&!o.ay){if(o.W){o.W=o.Wi=null;G.hidden=FU.hidden=true}return}
       const B=IMG[S.board].bg,{f:F,fundo,acerto:z2}=camera(S.board),c=[B.width/2,B.height/2],q=[Gd[0][0],Gd[0][8],Gd[8][8],Gd[8][0]];
       const h0=mul(mul([[1/F,0,-c[0]/F],[0,1/F,-c[1]/F],[0,0,1]],noQuad(q)),[[1,0,.5],[0,1,.5],[0,0,1]]); // colunas: eixo u, eixo v e centro do tabuleiro
-      const r=Math.PI/180,cp=Math.cos(o.ap*r),sp=Math.sin(o.ap*r),cy=Math.cos(o.ay*r),sy=Math.sin(o.ay*r);
-      const plano=mul([[1,0,0],[0,cp,-sp],[0,sp,cp]],mul(h0,mul([[1+(z2[0][0]-1)*e0,z2[0][1]*e0,0],[z2[1][0]*e0,1+(z2[1][1]-1)*e0,0],[0,0,1]],[[cy,sy,0],[-sy,cy,0],[0,0,1]]))).map((l,i)=>[l[0],l[1],h0[i][2]]);
+      const r=Math.PI/180,cy=Math.cos(o.ay*r),sy=Math.sin(o.ay*r);
+      // nas pontas a pintura torta é corrigida: casas quadradas (acerto) e plano sem caimento para o lado (terceira linha zerada, vista de cima)
+      const gx3=a=>[[1,0,0],[0,Math.cos(a),-Math.sin(a)],[0,Math.sin(a),Math.cos(a)]],tp3=o.topo()*r,D=mul(gx3(tp3),mul(h0,[[1+(z2[0][0]-1)*ec,z2[0][1]*ec,0],[z2[1][0]*ec,1+(z2[1][1]-1)*ec,0],[0,0,1]]));D[2][0]*=1-ec;D[2][1]*=1-ec;
+      const plano=mul(gx3(o.ap*r-tp3),mul(D,[[cy,sy,0],[-sy,cy,0],[0,0,1]])).map((l,i)=>[l[0],l[1],h0[i][2]]);
       let W=mul(mul([[F,0,c[0]],[0,F,c[1]],[0,0,1]],plano),inv(h0));W=mul(W,[[1/F,0,-c[0]/F],[0,1/F,-c[1]/F],[0,0,1]]);
       // enquadra: o tabuleiro inclinado (com a altura das peças da última fileira) cabe no mesmo lugar da tela
       const cx4=(m,t)=>{const l=q.map(a=>m?ap(m,a[0],a[1]):a),xs=l.map(a=>a[0]),ys=l.map(a=>a[1]),y0=Math.min(...ys)-t;return[Math.min(...xs),y0,Math.max(...xs),Math.max(...ys)]};
-      const t=Gd[1][0][1]-Gd[0][0][1],a=cx4(null,t),b=cx4(W,t*(1-.75*e0)),fw=Math.max(a[2]-a[0],home.w*.94),fh=Math.max(a[3]-a[1],home.h*.94),e=Math.min(1,fw/(b[2]-b[0]),fh/(b[3]-b[1]));
-      const n=Math.min(1,Math.hypot(o.ap,o.ay)/8),ax=(a[0]+a[2])/2,ay=(a[1]+a[3])/2+(home.y+home.h/2-(a[1]+a[3])/2)*n;
+      const t=Gd[1][0][1]-Gd[0][0][1],a=cx4(null,t),b=cx4(W,t*(1-.75*e0)),fw=Math.max(a[2]-a[0],home.w*(.94+.03*e1)),fh=Math.max(a[3]-a[1],home.h*.94),e=Math.min(1+.5*e1,fw/(b[2]-b[0]),fh/(b[3]-b[1]));
+      const n=Math.min(1,Math.hypot(o.ap,o.ay)/8),ax=(a[0]+a[2])/2,ay=(a[1]+a[3])/2+(home.y+home.h/2-(a[1]+a[3])/2)*n+e1*.3*Math.max(0,home.h-e*(b[3]-b[1]))/2; // embaixo sobra menos vazio
       o.W=W=mul([[e,0,ax-e*(b[0]+b[2])/2],[0,e,ay-e*(b[1]+b[3])/2],[0,0,1]],W);o.Wi=inv(W);
       G.style.setProperty('--pe',(9*n).toFixed(2)+'%');
       if(FU.dataset.b!==S.board){FU.dataset.b=S.board;FU.style.background=fundo}G.hidden=FU.hidden=false},
@@ -1333,8 +1339,9 @@ function sqAt(e){
   if(alvo&&!pos.b[ps])return ps;
   // a tall piece standing in front can cover the square above: test sprites front to back
   const no=o=>INC.W?INC.vai(o.x,o.y):[o.x,o.y],[tx,ty]=toImg(e,true),list=Object.entries(P).sort((a,b)=>no(b[1])[1]-no(a[1])[1]);
-  for(const[k,o]of list){const[w,h]=tamanho(o),[ox,oy]=no(o);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(tx-ox)<w*.36&&ty<oy+h*(BASE+.05)&&ty>oy+h*BASE-ph*.95)return alvo&&!alvos.includes(+k)?ps:+k} // captura encoberta por outra peça: vale a casa tocada
-  return ps}
+  let perto=-1,dist=1e9;const baixo=INC.W&&INC.ap<-8; // visto de lado as peças se sobrepõem: vale a que tem o meio mais perto do dedo
+  for(const[k,o]of list){const[w,h]=tamanho(o),[ox,oy]=no(o);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(tx-ox)<w*.36&&ty<oy+h*(BASE+.05)&&ty>oy+h*BASE-ph*.95){if(baixo){const d=Math.hypot(tx-ox,ty-(oy+h*BASE-ph*.5));if(alvo?+k===ps:d<dist){dist=d;perto=+k}continue}return alvo&&!alvos.includes(+k)?ps:+k}} // captura encoberta por outra peça: vale a casa tocada
+  return perto>=0?perto:ps}
 const own=i=>pos.b[i]&&sideOf(pos.b[i])===pos.turn;
 async function tryMove(f,t){
   const cands=legal(pos).filter(m=>m.f===f&&m.t===t);if(!cands.length)return false;
