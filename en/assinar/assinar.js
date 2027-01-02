@@ -56,6 +56,6 @@ if(CFG.assinar&&CFG.dolar&&C&&C.ativo){
       botoes(botao('Cancel subscription',tenta(async()=>tela(await pedir('cancelar'))),'perigo'),botao('Back',()=>tela(e),'claro')));
   }
   addEventListener('wako-conta',()=>{if(cx.dataset.dono!==String(C.logado)){cx.dataset.dono=String(C.logado);abrir()}});
-  cx.dataset.dono=String(C.logado);abrir();
+  limpa(p(voltou?'Confirming your payment with Stripe…':'Loading…'));cx.dataset.dono=String(C.logado);abrir();
 }
 }

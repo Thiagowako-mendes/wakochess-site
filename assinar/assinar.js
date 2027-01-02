@@ -79,6 +79,6 @@ if(CFG.assinar&&C&&C.ativo){
       callbacks:{onReady(){},onError(x){console.error(x)},onSubmit:async f=>{mostra();try{tela(await pedir('cartao',{token:f.token,email:f.payer&&f.payer.email,aparelho:window.MP_DEVICE_SESSION_ID}))}catch(x){mostra(typeof x==='string'?x:'falha');throw x}}}});
   }
   addEventListener('wako-conta',()=>{if(cx.dataset.dono!==String(C.logado)){cx.dataset.dono=String(C.logado);abrir()}});
-  cx.dataset.dono=String(C.logado);abrir();
+  limpa(el('p',{textContent:'Carregando…'}));cx.dataset.dono=String(C.logado);abrir();
 }
 }
