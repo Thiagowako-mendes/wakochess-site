@@ -104,3 +104,9 @@ header .brand,header .brand img{flex:none}
 .wk-ver{width:min(400px,calc(100vw - 24px));padding:0 24px 28px;background:#090e1a;color:#dfe6e2;text-align:center}
 .wk-ver img{display:block;width:calc(100% + 48px);max-width:none;height:auto;margin:0 -24px}.wk-ver h2{margin:6px 0 10px;color:#f2c14e!important}.wk-ver p+p{margin-top:8px}.wk-ver b{color:#fff;overflow-wrap:anywhere}
 .wk-guardiao{display:flex;align-items:center;margin-top:8px!important}.wk-guardiao .wk-brasao{width:36px;height:36px;margin-right:10px}
+
+/* aviso de que o mês pago por Pix está acabando */
+.wk-faixa{display:flex;align-items:center;justify-content:center;gap:10px 18px;padding:8px 14px;background:#14211c;color:#fbf8f2;font:16px/1.35 Figtree,system-ui,sans-serif;text-align:left}
+.wk-faixa p{display:block!important;margin:0;color:inherit;font-size:15px}.wk-faixa .wk-b{flex:none;min-height:44px;padding:8px 16px}.wk-faixa .wk-x{position:static;flex:none;background:transparent!important;color:#fbf8f2!important}
+@media(max-width:560px){.wk-faixa{justify-content:space-between;gap:8px;padding:6px 6px 6px 14px}.wk-faixa span{display:none}.wk-faixa .wk-b{font-size:15px;padding:8px 12px}}
+body:has(>.wk-faixa){padding-top:0!important}

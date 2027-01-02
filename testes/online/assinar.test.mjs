@@ -55,6 +55,14 @@ test('pix: pagar antes de vencer soma os dias',async()=>{
   const p=pessoa();await p('pix');pagarPix(p.linha().externo);await p('estado');B.sql(`update public.assinaturas set pago_ate=now()+interval '5 days' where user_id='${p.id}'`);
   await p('pix');pagarPix(p.linha().externo);const e=await p('estado');perto(Date.parse(e.ate),maisUmMes(Date.now()+5*DIA),DIA);
 });
+test('renovar: só para quem pagou por Pix, perto do fim ou até 7 dias depois',async()=>{
+  const p=pessoa(),poe=d=>B.sql(`update public.assinaturas set pago_ate=now()+interval '${d} days' where user_id='${p.id}'`);
+  assert.equal((await p('estado')).renovar,null);await p('pix');pagarPix(p.linha().externo);assert.equal((await p('estado')).renovar,null,'acabou de pagar');
+  poe(4);let r=(await p('estado')).renovar;perto(Date.parse(r.ate),Date.now()+4*DIA);assert.equal(r.valor,9.9);perto(Date.parse(r.garante),Date.now()+11*DIA);
+  poe(-3);const e=await p('estado');assert.equal(e.ate,null);perto(Date.parse(e.renovar.garante),Date.now()+4*DIA);assert.ok((await p('pix')).pix);
+  poe(-8);assert.equal((await p('estado')).renovar,null,'passou da folga');
+  const c=pessoa();B.sql(`insert into public.assinaturas(user_id,forma,valor,status,pago_ate) values('${c.id}','cartao',9.90,'ativa',now()+interval '3 days')`);assert.equal((await c('estado')).renovar,null,'cartão renova sozinho');
+});
 test('aviso falso é recusado sem falar com o Mercado Pago',async()=>{
   const n=MP.idas;assert.equal(await aviso('order','ORD1',{chave:'outra'}),401);assert.equal((await juiz.fetch(new Request('https://o/mercadopago?data.id=1',{method:'POST',body:'{}'}),env)).status,401);assert.equal(MP.idas,n);
 });

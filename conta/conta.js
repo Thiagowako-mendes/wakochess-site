@@ -228,6 +228,34 @@ async function verAcessos(){
   if(!ses)por('wako-acessos',null);else try{const l=await meusCenarios();por('wako-acessos',l.length?JSON.stringify(l):null)}catch(e){}
   if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
 }
-if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
+// o Pix não renova sozinho: nos 5 últimos dias, e até 7 dias depois, uma faixa no alto oferece pagar o próximo mês
+const RK='wako-renovar',DIA=864e5;let faixa=null,vendo=false;
+const tirarFaixa=()=>{if(faixa)faixa.remove();faixa=null};
+async function verRenovar(){
+  if(!ses)return tirarFaixa();
+  if(vendo||/\/assinar\//.test(location.pathname))return;
+  const d=dono(),hoje=new Date().toDateString(),a=lerAcessos().find(x=>x.cenario==='*');let g=null;
+  try{g=JSON.parse(ler(RK))}catch(e){}
+  if(!g||g.dono!==d)g={dono:d};
+  // acesso sem data, ou que sumiu antes da hora (devolução): nada a renovar
+  if(a)g.ate=a.ate;else if(Date.parse(g.ate)>Date.now())g.ate=null;
+  por(RK,g.ate?JSON.stringify(g):null);
+  const falta=Date.parse(g.ate)-Date.now();
+  if(!(falta<5*DIA&&falta>-7*DIA)||g.visto===hoje)return tirarFaixa();
+  vendo=true;
+  try{
+    // quem paga no cartão ou ganhou acesso de cortesia não recebe o aviso: só o servidor sabe
+    const r=await fetch(CFG.assinar,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:'{"acao":"estado"}'}),e=r.ok?(await r.json()).renovar:null;
+    tirarFaixa();if(!e||dono()!==d)return;
+    const t=Date.parse(e.ate)-Date.now();if(t>=5*DIA)return;
+    const dias=ms=>Math.round((new Date(Date.now()+ms).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/DIA),quando=n=>n<1?'hoje':n===1?'amanhã':'em '+n+' dias';
+    const txt=t>0?'Sua assinatura termina '+quando(dias(t))+'.':'Sua assinatura terminou.',g2=e.garante?dias(Date.parse(e.garante)-Date.now()):0;
+    faixa=el('aside',{className:'wk-faixa','aria-label':T('Renovar assinatura')},el('p',{},el('b',{textContent:txt}),' ',el('span',{textContent:t>0?'Os dias que sobraram são somados.':e.garante?'Renove '+(g2<1?'hoje':g2===1?'até amanhã':'em até '+g2+' dias')+' para manter seu preço.':'Renove para voltar a ter os extras.'})),
+      el('a',{className:'wk-b',href:RAIZ+'assinar/?renovar=pix&lang=pt',textContent:'Renovar com Pix'}),
+      el('button',{type:'button',className:'wk-x','aria-label':T('Fechar'),textContent:'✕',onclick:()=>{g.visto=hoje;por(RK,JSON.stringify(g));tirarFaixa()}}));
+    document.body.prepend(faixa);
+  }catch(e){}finally{vendo=false}
+}
+if(ativo&&CFG.assinar){const ver=()=>verAcessos().then(verRenovar);addEventListener('wako-conta',ver);addEventListener('wako-assinatura',ver)}
 window.WakoConta={token,meusCenarios,provar,historico,votacao,ideias,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,brasao,botaoBrasao,guardiao,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
 }
