@@ -24,6 +24,8 @@ if(CFG.assinar&&C&&C.ativo){
     const o=await r.json().catch(()=>({erro:'falha'}));if(!r.ok)throw o.erro||'falha';return o;
   }
   let espera=0,brick=null,vez=0;
+  // quem veio do aviso de vencimento (conta/conta.js) já cai no código do Pix, uma vez só
+  let direto=new URLSearchParams(location.search).get('renovar')==='pix';
   const limpa=(...f)=>{clearTimeout(espera);if(brick){try{brick.unmount()}catch(e){}brick=null}mostra();cx.replaceChildren(...f.filter(Boolean),erro)};
   const tenta=f=>async e=>{const b=e&&e.currentTarget;mostra();if(b)b.disabled=true;try{await f()}catch(x){mostra(typeof x==='string'?x:'falha')}finally{if(b)b.disabled=false}};
   const preco=p=>[p.fundador?el('p',{className:'as-selo',textContent:'Preço de Primeiro Guardião'}):null,el('p',{className:'as-preco'},real(p.valor),el('small',{textContent:' por mês'})),p.fundador?el('p',{textContent:'Para os 200 primeiros assinantes, que também ganham o brasão do jogo ao lado do apelido. Você fica com este preço enquanto continuar assinando. O normal é '+real(p.normal)+'.'}):null];
@@ -32,7 +34,9 @@ if(CFG.assinar&&C&&C.ativo){
     const n=++vez;
     try{
       if(!C.logado){const p=await pedir('preco');if(n!==vez)return;oferta(p.fundador);return limpa(...preco(p),el('p',{textContent:'A assinatura fica ligada à sua conta do Wako Chess, para valer no celular e no computador.'}),botao('Entrar para assinar',()=>C.abrir(abrir)))}
-      const e=await pedir('estado');if(n===vez)tela(e);
+      const e=await pedir('estado');if(n!==vez)return;
+      tela(e);
+      if(direto){direto=false;history.replaceState(null,'',location.pathname);if(e.renovar){await tenta(pagarPix)();cx.scrollIntoView({block:'start'})}}
     }catch(x){if(n===vez){limpa(botao('Tentar de novo',abrir,'claro'));mostra(x)}}
   }
   function tela(e){
@@ -47,7 +51,7 @@ if(CFG.assinar&&C&&C.ativo){
       el('div',{className:'as-botoes'},el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),botao('Cancelar assinatura',()=>cancelar(e),'claro')),desiste(e));
     const falta=e.ate?Math.ceil((Date.parse(e.ate)-Date.now())/864e5):0,topo=e.ate?[el('h2',{textContent:'Sua assinatura está ativa'}),el('p',{textContent:'Está paga até '+data(e.ate)+' e não renova sozinha.'})]:[];
     if(falta>10)return limpa(...topo,el('p',{textContent:'Quando faltarem 10 dias, você já pode pagar o próximo mês por aqui.'}),el('a',{className:'wk-b',href:'../jogar/index.html',textContent:'Jogar'}),desiste(e));
-    limpa(...topo,...preco(e),el('div',{className:'as-botoes'},CFG.mp&&falta<=3?botao('Assinar com cartão',tenta(()=>cartao(e))):null,botao('Pagar um mês com Pix',tenta(async()=>{const r=await pedir('pix');r.pix?pix(r.pix):tela(r)}),CFG.mp&&falta<=3?'claro':'')),termos(),desiste(e));
+    limpa(...topo,...preco(e),el('div',{className:'as-botoes'},CFG.mp&&falta<=3?botao('Assinar com cartão',tenta(()=>cartao(e))):null,botao('Pagar um mês com Pix',tenta(pagarPix),CFG.mp&&falta<=3?'claro':'')),termos(),desiste(e));
   }
   const termos=()=>el('p',{className:'as-termos'},el('span',{textContent:'Ao pagar, você aceita os '}),el('a',{href:'../termos/index.html',target:'_blank',textContent:'termos de uso'}),el('span',{textContent:'.'}));
   // direito de desistir: aparece só nos 7 dias depois de assinar
@@ -58,10 +62,11 @@ if(CFG.assinar&&C&&C.ativo){
     limpa(el('h2',{textContent:'Cancelar a assinatura?'}),el('p',{textContent:'O cartão não será mais cobrado. O que já foi pago continua valendo até o fim do mês.'}),
       el('div',{className:'as-botoes'},botao('Cancelar assinatura',tenta(async()=>tela(await pedir('cancelar'))),'perigo'),botao('Voltar',()=>tela(e),'claro')));
   }
+  async function pagarPix(){const n=vez,r=await pedir('pix');if(n===vez)r.pix?pix(r.pix):tela(r)}
   function pix(p){
     const qr=el('div',{className:'as-qr',role:'img','aria-label':'QR Code do Pix'}),t=el('textarea',{className:'as-codigo',readOnly:true,'aria-label':'Código Pix copia e cola',value:p.codigo});
     const cop=botao('Copiar código Pix',async()=>{try{await navigator.clipboard.writeText(p.codigo);cop.textContent='Código copiado'}catch(e){t.focus();t.select()}});
-    limpa(el('h2',{textContent:'Pague '+real(p.valor)+' com Pix'}),el('p',{textContent:'Aponte a câmera do app do seu banco ou copie o código. Ele vale por 1 hora, e esta página avisa quando o pagamento cair.'}),qr,el('div',{className:'as-botoes'},cop,botao('Voltar',abrir,'claro')),t);
+    limpa(el('h2',{textContent:'Pague '+real(p.valor)+' com Pix'}),el('p',{textContent:'Aponte a câmera do app do seu banco ou copie o código. Ele vale por 1 hora, e esta página avisa quando o pagamento cair.'}),qr,el('div',{className:'as-botoes'},cop,botao('Voltar',abrir,'claro')),t,termos());
     const s=el('script',{src:'../apoio/qrcode.js',onload:()=>{const q=window.qrcode(0,'M');q.addData(p.codigo);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})},onerror:()=>{qr.hidden=true}});document.head.append(s);
     const olha=async()=>{
       if(Date.now()>Date.parse(p.vence)){limpa(el('p',{textContent:'Este código venceu. Se você já pagou, espere alguns minutos e abra esta página de novo.'}),botao('Voltar',abrir,'claro'));return}

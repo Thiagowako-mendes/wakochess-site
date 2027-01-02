@@ -27,8 +27,8 @@ textos: {
 'Aprenda do zero, de graça': 'Learn from scratch, for free',
 'Jogue com confrontos animados ou no modo xadrez puro, sem os vídeos de ataque.': 'Play with animated battles, or switch to pure chess with no attack videos.',
 'Ver os cenários': 'See the boards',
-'Partida no tabuleiro do Coliseu, com as peças romanas em mármore': 'A game on the Colosseum board, with Roman pieces carved in marble',
-'Tela de confronto: peão branco contra peão preto': 'Battle screen: white pawn versus black pawn',
+'Tubarão de boca aberta atacando um polvo gigante de olhos roxos em cima do tabuleiro da Água': 'Shark with its jaws wide open attacking a giant purple-eyed octopus on top of the Ocean board',
+'Luta do jogo: o peão acerta a dama das profundezas com a lança': 'In-game battle: the pawn strikes the queen of the deep with his spear',
 'O que torna o Wako Chess diferente': 'What makes Wako Chess different',
 'Cada captura vira um confronto.': 'Every capture becomes a battle.',
 'Quando uma peça toma outra, a câmera aproxima e as duas viram personagens que lutam ali mesmo, no tabuleiro. Cada cenário tem os seus: cavalos-marinhos na Água, sacerdotes de íbis no Egito, rainhas de fogo na Fortaleza e unicórnios de cristal no Gelo.': 'When one piece takes another, the camera moves in and both turn into characters that fight right there on the board. Every world has its own: seahorses in the Ocean, ibis priests in Egypt, fire queens in the Fortress and crystal unicorns on the Ice.',
@@ -75,6 +75,11 @@ textos: {
 '1 partida grátis': "1 free game",
 'Assinantes': "Subscribers",
 'Agora não': "Not now",
+'Renovar assinatura': "Renew subscription",
+'Renovar com Pix': "Renew with Pix",
+'Os dias que sobraram são somados.': "Your remaining days are added.",
+'Sua assinatura terminou.': "Your subscription has ended.",
+'Renove para voltar a ter os extras.': "Renew to get your extras back.",
 'Entrar ou criar conta grátis': "Sign in or create a free account",
 'Começar minha partida': "Start my game",
 'Não deu para começar agora. Confira a internet e tente de novo.': "Couldn't start right now. Check your connection and try again.",
@@ -1095,6 +1100,8 @@ modelos: [
 [/^Seu voto: (.+)$/, (m, t) => 'Your vote: ' + t(m[1])],
 [/^(\d+)\/(\d+), às (\d+:\d+), no seu horário$/, m => m[2] + '/' + m[1] + ' at ' + m[3] + ', your local time'],
 [/^Os assinantes escolheram\. [OA] (.+) é o próximo a ganhar animação, e os outros mundos voltam na próxima rodada\.$/, (m, t) => 'Subscribers have chosen. ' + t(m[1]) + ' is the next world to be animated, and the others return in the next round.'],
+[/^Sua assinatura termina (hoje|amanhã|em (\d+) dias)\.$/, m => 'Your subscription ends ' + (m[2] ? 'in ' + m[2] + ' days' : m[1] === 'hoje' ? 'today' : 'tomorrow') + '.'],
+[/^Renove (hoje|até amanhã|em até (\d+) dias) para manter seu preço\.$/, m => 'Renew ' + (m[2] ? 'within ' + m[2] + ' days' : m[1] === 'hoje' ? 'today' : 'by tomorrow') + ' to keep your price.'],
 // nomes de medalhas separados por vírgula
 [/^[^.:]+(, [^.:]+)+$/, (m, t) => m[0].split(', ').map(t).join(', ')]
 ]

@@ -45,7 +45,7 @@ const pt = (await p.locator('#moves').innerText()).replace(/\s+/g, ' ');
 confere(/Cf3 Cc6/.test(pt) && await p.locator('#newG').innerText() === 'Novo jogo', 'trocar para PT no meio da partida mantém o jogo (' + pt + ')');
 await p.click('.idioma [data-l=en]'); await p.waitForTimeout(200);
 confere(/Nf3 Nc6/.test(await p.locator('#moves').innerText().then(s => s.replace(/\s+/g, ' '))), 'e volta para EN');
-await p.click('#newG'); await joga('f2f3 e7e5 g2g4 d8h4');
+await p.click('#newG'); await p.click('#novoS'); await joga('f2f3 e7e5 g2g4 d8h4');
 await p.waitForFunction(() => !document.getElementById('endOv').hidden, null, { timeout: 40000 }); confere(await p.locator('#endT').innerText() === 'Checkmate!', 'xeque-mate em inglês'); await foto(p, 'mate-en');
 await p.click('#look'); await p.click('#medB'); await foto(p, 'medalhas-en'); await p.click('#medD [data-x]');
 await p.click('#tabSeg [data-v=historico]'); await p.click('#hxBox [data-g]'); await foto(p, 'historico-en');

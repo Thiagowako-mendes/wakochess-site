@@ -24,7 +24,8 @@ function pagina(origem, destino, ajustes = h => h) {
     return p.replace(/>([^<]+)</g, (a, s) => '>' + t(s) + '<').replace(/\b(alt|aria-label|title)="([^"]+)"/g, (a, k, s) => k + '="' + t(s) + '"')
       .replace(/(<meta (?:name="(?:description|claude:search)"|property="og:(?:title|description)") content=")([^"]+)"/g, (a, k, s) => k + t(s) + '"');
   }).join('');
-  h = h.replace(/\b(src|href)="(?!https?:|#|mailto:|data:|")([^"]+)"/g, (a, k, u) => k + '="../' + u + '"');
+  h = h.replace(/\b(src|href)="(?!https?:|#|mailto:|data:|")([^"]+)"/g, (a, k, u) => k + '="../' + u + '"')
+    .replace(/\bsrcset="([^"]+)"/g, (a, l) => 'srcset="' + l.split(/,\s*/).map(u => '../' + u).join(', ') + '"');
   // quem vem da página em inglês continua em inglês no jogo
   h = h.replace(/href="((?:\.\.\/)+(?:jogar|aprender|votar|oficina)\/index\.html)(\?[^"]*)?"/g, (a, u, q) => 'href="' + u + (q ? q + '&amp;' : '?') + 'lang=en"');
   h = h.replace('<html lang="pt-BR"', '<html lang="en"').replace(' data-en="en/"', '').replace('content="pt_BR"', 'content="en_US"');
@@ -36,7 +37,7 @@ const endereco = (h, de, para) => h.replace('rel="canonical" href="' + SITE + de
 pagina('index.html', 'en/index.html', h => endereco(h, '', 'en/')
   .replace(/<script src="idioma\/idioma\.js"><\/script>\n?/, '')
   .replace('href="privacidade/index.html"', 'href="en/privacidade/index.html"') // escrita à mão em inglês
-  .replace('img/capa.jpg', 'img/capa-en.jpg').replace('img/clash.webp', 'img/clash-en.webp') // fotos sem a legenda em português
+  .replace('img/capa.jpg', 'img/capa-en.jpg') // fotos sem a legenda em português
   // Pix só funciona com banco brasileiro: fica fora da página em inglês
   .replace(/<dialog class="pix"[\s\S]*?<\/dialog>\n*/, '').replace(/ *<button[^>]*id="apoiarPix"[\s\S]*?<\/button>\n/, '')
   .replace('<script src="apoio/apoio.js">', '<script src="en/assinar/botao.js">')
