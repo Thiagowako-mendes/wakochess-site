@@ -133,7 +133,10 @@ export function assinaturas(env,{rest,chave}){
     const l=await linhas('user_id=eq.'+u.id+'&order=criada_em.desc&limit=30'),p={...await preco(u.id),...await precoDolar()};
     const pagas=l.filter(a=>['ativa','cancelada','paga'].includes(a.status)&&a.pago_ate),ate=Math.max(0,...pagas.map(a=>Date.parse(a.pago_ate)));
     const cartao=l.find(a=>a.forma==='cartao'&&['ativa','pendente'].includes(a.status));
-    return{l,cartao,ate,ver:{...p,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,...moeda(cartao),pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor,...moeda(desistivel(l))}:null}};
+    // mês pago por Pix acabando, ou acabado há menos de 7 dias: o site oferece renovar. "garante": até quando renovar mantém o preço de Primeiro Guardião
+    const u1=pagas.find(a=>Date.parse(a.pago_ate)===ate),renovar=!cartao&&u1?.forma==='pix'&&ate<Date.now()+10*DIA&&ate>Date.now()-7*DIA
+      ?{ate:new Date(ate).toISOString(),valor:p.valor,garante:p.fundador&&+u1.valor===p.valor?new Date(ate+7*DIA).toISOString():null}:null;
+    return{l,cartao,ate,ver:{...p,renovar,ate:ate>Date.now()?new Date(ate).toISOString():null,cartao:cartao?{status:cartao.status,proxima:cartao.proxima,valor:+cartao.valor,...moeda(cartao),pagina:cartao.status==='pendente'&&!!cartao.externo}:null,desistir:desistivel(l)?{valor:+desistivel(l).valor,...moeda(desistivel(l))}:null}};
   }
   async function nova(u,e,forma,mais){
     const onde=mais?.provedor||'mercadopago'; // o limite por dia é de cada provedor: recusas no Mercado Pago não fecham a Stripe

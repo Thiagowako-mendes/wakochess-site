@@ -75,6 +75,11 @@ textos: {
 '1 partida grátis': "1 free game",
 'Assinantes': "Subscribers",
 'Agora não': "Not now",
+'Renovar assinatura': "Renew subscription",
+'Renovar com Pix': "Renew with Pix",
+'Os dias que sobraram são somados.': "Your remaining days are added.",
+'Sua assinatura terminou.': "Your subscription has ended.",
+'Renove para voltar a ter os extras.': "Renew to get your extras back.",
 'Entrar ou criar conta grátis': "Sign in or create a free account",
 'Começar minha partida': "Start my game",
 'Não deu para começar agora. Confira a internet e tente de novo.': "Couldn't start right now. Check your connection and try again.",
@@ -1095,6 +1100,8 @@ modelos: [
 [/^Seu voto: (.+)$/, (m, t) => 'Your vote: ' + t(m[1])],
 [/^(\d+)\/(\d+), às (\d+:\d+), no seu horário$/, m => m[2] + '/' + m[1] + ' at ' + m[3] + ', your local time'],
 [/^Os assinantes escolheram\. [OA] (.+) é o próximo a ganhar animação, e os outros mundos voltam na próxima rodada\.$/, (m, t) => 'Subscribers have chosen. ' + t(m[1]) + ' is the next world to be animated, and the others return in the next round.'],
+[/^Sua assinatura termina (hoje|amanhã|em (\d+) dias)\.$/, m => 'Your subscription ends ' + (m[2] ? 'in ' + m[2] + ' days' : m[1] === 'hoje' ? 'today' : 'tomorrow') + '.'],
+[/^Renove (hoje|até amanhã|em até (\d+) dias) para manter seu preço\.$/, m => 'Renew ' + (m[2] ? 'within ' + m[2] + ' days' : m[1] === 'hoje' ? 'today' : 'by tomorrow') + ' to keep your price.'],
 // nomes de medalhas separados por vírgula
 [/^[^.:]+(, [^.:]+)+$/, (m, t) => m[0].split(', ').map(t).join(', ')]
 ]
