@@ -282,6 +282,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
 <script src="online/config.js"></script>
 <script src="premio.js"></script>
 <script src="sons/mapa.js"></script>
+<script src="sons/choques.js"></script>
 <script src="sons.js"></script>
 <script src="../plano.js"></script>
 <script defer src="conquistas.js"></script>
@@ -1171,8 +1172,8 @@ async function duelTab(before,m){
   if(dist>4){sWhoosh();await tween(Math.min(.75,.28+dist/1100),k=>{b.adx=x0*(1-k);b.ady=y0*(1-k);b.pulo=Math.sin(k*Math.PI)*h*.35},eio);if(AM&&AM.brota)AM.brota(ax,fy,w,h)}
   if(g!==gid)return false;
   b.junto=true;b.pulo=0;
-  if(!pulou)await new Promise(res=>{const v=L.v;let fez=0,ac=false;b.fim=()=>{if(!ac){ac=true;b.fim=null;clearInterval(iv);v.pause();res()}};b.toca=true;v.playbackRate=FX.on()?1.12:1;v.onended=b.fim;v.onerror=b.fim;
-    const iv=setInterval(()=>{if(FX.on()&&info.r&&fez>=info.g.length&&v.currentTime>Math.max(info.g[fez-1][0]+.9,v.duration-.5))return b.fim&&b.fim();while(fez<info.g.length&&v.currentTime>=info.g[fez][0]){const[t,x,f]=info.g[fez++];if(v.currentTime-t<.4)tbGolpe(vx+(x-TBX)*U*(d>0?-1:1),fy,f,wt);if(fez===info.g.length&&!info.r&&FX.on())setTimeout(()=>{if(BD===b){b.corte=.55;FX.derrota(b,L.c)}},260)}},30);
+  if(!pulou)await new Promise(res=>{const v=L.v;let fez=0,ac=false;b.fim=()=>{if(!ac){ac=true;b.fim=null;clearInterval(iv);SOM.fimDuelo();v.pause();res()}};b.toca=true;SOM.duelo(tbNome(ap,vp),ap,info.g);v.playbackRate=FX.on()?1.12:1;v.onended=b.fim;v.onerror=b.fim;
+    const iv=setInterval(()=>{SOM.luta(v.currentTime,v.playbackRate);if(FX.on()&&info.r&&fez>=info.g.length&&v.currentTime>Math.max(info.g[fez-1][0]+.9,v.duration-.5))return b.fim&&b.fim();while(fez<info.g.length&&v.currentTime>=info.g[fez][0]){const[t,x,f]=info.g[fez++];if(v.currentTime-t<.4)tbGolpe(vx+(x-TBX)*U*(d>0?-1:1),fy,f,wt);if(fez===info.g.length&&!info.r&&FX.on())setTimeout(()=>{if(BD===b){b.corte=.55;FX.derrota(b,L.c)}},260)}},30);
     v.play().catch(()=>b.fim&&b.fim());setTimeout(()=>b.fim&&b.fim(),9000)});
   if(g!==gid)return false;
   b.toca=false;delete P[capSq];

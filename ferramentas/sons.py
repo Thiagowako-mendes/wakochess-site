@@ -78,6 +78,35 @@ def junta(*cam, sala=0, cauda=.5, lp=None, pico=.9, dur=None):
     if dur: m = m[:int(dur * SR)]
     m = np.tanh(m / max(1e-6, abs(m).max()) * 1.5); return env(m * pico / abs(m).max(), 0, .04)
 
+def lamina(f, dur=.6, v=1, sem=1, n=16, agudo=9500, brilho=.55):
+    """metal que soa: muitos modos fora de harmonia, os agudos somem antes; f = modo mais grave, dur = quanto canta"""
+    r = np.random.default_rng(sem); t = np.arange(int(dur * SR)) / SR; x = np.zeros(len(t))
+    fs = np.concatenate([f * np.array([1, 1.51, 2.76, 4.07, 5.4]) * r.uniform(.98, 1.02, 5), np.exp(r.uniform(np.log(f * 1.3), np.log(agudo), n))])
+    for q in fs[fs < 15000]:
+        a = (f / q) ** (1 - brilho) * r.uniform(.4, 1); x += a * np.sin(2 * np.pi * q * t + r.uniform(0, 6.3)) * np.exp(-t * (5 / dur) * (q / f) ** .35)
+    b = filtra(r.normal(0, 1, len(t)), 12000, 2200) * np.exp(-t * 130); x = x / abs(x).max() + b / abs(b).max() * .7
+    return env(x / abs(x).max(), 0, .08) * v
+
+def armas(**k):
+    """choques de arma do meio da luta, iguais em todo cenário; k = eco e filtro do lugar"""
+    j = lambda *c, **o: junta(*c, **{'sala': .18, 'cauda': .4, **k, **o}); P = I + 'impact'
+    return {
+      # lâmina contra lâmina: bate, canta e raspa
+      'metal': j((0, lamina(1180, .7, 1, 3)), (.004, lamina(1530, .55, .6, 8)), (0, som(P + 'Metal_medium_003', .7)), (.03, som(R + 'drawKnife2', .3, 1.25, de=.06)), (0, grave(150, .12, .35))),
+      'metal2': j((0, lamina(1390, .6, 1, 21)), (.006, lamina(1010, .75, .6, 5)), (0, som(P + 'Metal_medium_000', .7, 1.1)), (.05, som(R + 'drawKnife1', .3, 1.1, de=.05)), (0, grave(160, .12, .35))),
+      # ponta de lança: toque do cabo e um tinido curto
+      'lanca': j((0, som(P + 'Wood_medium_003', .8, 1.1)), (.006, lamina(1750, .38, .8, 11, 10)), (0, som(P + 'Metal_medium_001', .6)), (0, grave(140, .12, .35))),
+      'lanca2': j((0, som(P + 'Plank_medium_003', .5, 1.15)), (.006, lamina(2050, .36, 1, 14, 12)), (0, som(P + 'Metal_medium_002', .6, 1.1)), (0, grave(150, .12, .25))),
+      # golpe no escudo: chapa larga, mais grave e cheia
+      'escudo': j((0, lamina(470, .6, 1, 6, 20, 6000, .55)), (0, som(P + 'Plate_medium_001', .8)), (0, som(P + 'Wood_heavy_000', .6, .9)), (0, grave(115, .25, .7))),
+      'escudo2': j((0, lamina(560, .5, 1, 17, 20, 6000, .55)), (0, som(P + 'Plate_medium_002', .8, 1.05)), (0, som(P + 'Wood_heavy_003', .6, .95)), (0, grave(125, .25, .7))),
+      # martelo: pancada pesada com metal por cima
+      'martelo': j((0, lamina(560, .7, 1, 9, 20, 6000, .6)), (0, som(P + 'Mining_001', .7, .8)), (0, som(P + 'Metal_heavy_001', .8, .8)), (0, som(P + 'Punch_heavy_002', .5, .9)), (0, grave(90, .3, .6))),
+      # cajado: madeira seca, com um fio de metal
+      'cajado': j((0, som(P + 'Wood_heavy_001', .9, 1.15)), (0, som(O + 'wood_chop-4', .6, 1.05)), (.005, lamina(1500, .3, .3, 12, 8)), (0, grave(130, .18, .5))),
+      'corte': junta((0, som('whooshes/whoosh-fast-medium', .8, 1.25, dur=.3, some=.12)), pico=.5),
+    }
+
 def volta(x, dur, cruz=1.5):
     """ambiente sem emenda: o fim se mistura com o começo"""
     n, c = int(dur * SR), int(cruz * SR)
@@ -112,6 +141,7 @@ def egito():
       'final-b': junta((.45, graos(.9, .4)), *[(.5 + .09 * k, som(I + 'impactWood_light_00%d' % (k % 4), .28, 1.3)) for k in range(9)], (.95, som(O + 'roar-4', .6, .85)), (1.35, som(I + 'impactPlate_heavy_001', .8, .8)), (1.35, grave(90, .5, .8)), (1.95, som(R + 'knifeSlice2', .8, .8)), (1.97, som(O + 'squish-2', .5, .8)), (1.97, som(O + 'hiss-2', .45, .9)), (1.97, grave(80, .6, .8)), (2.7, som(C + 'metal-big', .6, 1.1, dur=1.2, some=.6)), (2.72, som(R + 'knifeSlice', .9, .7)), (2.72, grave(65, .9, 1)), (3.2, som(I + 'impactSoft_heavy_002', 1, .6)), (3.22, graos(1.3, .5)), (4.15, som('whooshes/whoosh-slow-hard', .6, .7)), (4.2, som(O + 'hiss-1', .5, .6)), (4.25, grave(70, .9, .5)), sala=.3, cauda=1, dur=5.4),
     }
     v = filtra(le(O + 'wind-4'), 1400, 120); f = filtra(le(O + 'campfire-2'), 7000, 900)
+    g.update(armas(sala=.28, cauda=.6))
     return g, junta((0, volta(v / abs(v).max(), 14)), (0, volta(f / abs(f).max(), 14) * .9), pico=.8)
 
 def agua():
@@ -141,6 +171,8 @@ def agua():
     }
     a = filtra(le(O + 'water_flow-2'), 700, 60); b = filtra(le(O + 'bubbles-1'), 1800, 150); z = np.zeros(int(16 * SR))
     for t in (1, 7.5): i = int(t * SR); z[i:i + len(b)] += env(b.copy(), .3, .6) / abs(b).max()
+    # debaixo d'água: o agudo diminui, mas o tinido continua claro
+    g.update({n: junta((0, x), (.05, bl(.35, .22, 6)), lp=4200, pico=.55) for n, x in armas(sala=.4, cauda=.7).items()}); g['corte'] = agua_((0, som('whooshes/whoosh-fast-medium', .9, .9, dur=.35, some=.15)), lp=2000, sala=.2, pico=.5)
     return g, junta((0, volta(a / abs(a).max(), 14)), (0, z[:14 * SR] * .22), pico=.8)
 
 def selva():
@@ -168,6 +200,7 @@ def selva():
       'final-b': junta((.5, fo(.3, 4)), (.9, som(O + 'roar-5', .45, 1.15)), (1.35, som(O + 'ground_slam-3', .5, .8)), (1.7, som('freesound/monkey-1', .5, 1.05, dur=.7, some=.3)), (2.4, som('whooshes/whoosh-medium-hard', .8, .9)), (2.5, som(O + 'roar-4', .7, 1.1)), (2.95, som(C + 'slam-big', 1, .9, dur=1.8, some=.9)), (2.95, som(R + 'knifeSlice2', .6, .8)), (2.95, grave(55, 1.2, 1.1)), (3.05, som(I + 'impactMining_003', .6, .7)), (3.05, graos(1.3, .35, lp=5000, hp=700)), (3.9, som(O + 'roar-3', 1, 1.05, dur=1.5, some=.35)), sala=.25, cauda=.8, dur=5.4),
     }
     a = filtra(le(O + 'forest-3'), 7000, 300); b = filtra(le(O + 'forest-5'), 8000, 300)
+    g.update(armas())
     return g, junta((0, volta(a / abs(a).max(), 14)), (0, volta(b / abs(b).max(), 14) * .7), pico=.8)
 
 MUNDOS = {'egito': egito, 'agua': agua, 'selva': selva}
