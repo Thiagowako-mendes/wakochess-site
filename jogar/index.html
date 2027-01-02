@@ -261,6 +261,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button><button data-v="pantano"><img src="thumbs/pantano.webp" alt="" loading="lazy"><span>Pântano das Almas</span></button><button data-v="japao"><img src="thumbs/japao.webp" alt="" loading="lazy"><span>Templo do Dragão</span></button><button data-v="esgoto"><img src="thumbs/esgoto.webp" alt="" loading="lazy"><span>Reino do Esgoto</span></button></div>
     <div class="tools"><button class="ghost" id="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button><button class="ghost" id="flipB"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg><span>Virar</span></button><button class="ghost" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Dica</span></button></div>
+    <label class="tog" id="lutL">Lutas e cenário animados <input type="checkbox" id="lutT" checked></label>
     <label class="tog" id="grfL">Luz e efeitos <input type="checkbox" id="grfT" checked></label>
     <label class="tog" id="cinL">Câmera de cinema nas lutas <input type="checkbox" id="cinT" checked></label>
     <label class="tog">Mostrar lances possíveis <input type="checkbox" id="lanT" checked></label>
@@ -981,11 +982,11 @@ function frame(now){
   let ox=0,oy=0;if(shake>0){ox=(Math.random()-.5)*shake*W;oy=(Math.random()-.5)*shake*W;shake*=.86;if(shake<.0005)shake=0}
   cx.setTransform(1,0,0,1,ox,oy);
   const fx=FX.on(),fc=fx&&FX.camera(dt);FX.mede(dt);if(fc)cx.setTransform(fc[0],0,0,fc[0],fc[1],fc[2]);const fk=FX.cinema(dt);if(fk)cx.transform(fk[0],0,0,fk[0],fk[1],fk[2]);
-  INC.passo(dt);const s=W/view.w,vd=B.vid;if(vd&&vd.paused&&!document.hidden)vd.play().catch(()=>{});
+  INC.passo(dt);const s=W/view.w,vd=B.vid;const vivo=S.duel||!!(AM&&AM.busy);if(vd){if(!vivo)vd.paused||vd.pause();else if(vd.paused&&!document.hidden)vd.play().catch(()=>{})} // sem animação, o cenário fica parado
   const chao=s=>{cx.drawImage(vd&&vd.readyState>=2?vd:B.bg,-view.x*s,-view.y*s,B.bg.width*s,B.bg.height*s);
   if(view.y<0){cx.save();cx.translate(-view.x*s,-view.y*s);cx.scale(1,-1);cx.drawImage(B.bg,0,0,B.bg.width,TOPO+30,0,-1,B.bg.width*s,(TOPO+30)*s);cx.restore();const g=cx.createLinearGradient(0,-view.y*s,0,-(view.y+TOPO)*s);g.addColorStop(0,'rgba(4,3,8,0)');g.addColorStop(1,'rgba(4,3,8,.55)');cx.fillStyle=g;cx.fillRect(0,-(view.y+TOPO+30)*s,cv.width,(TOPO+30)*s)}
   if(fx)FX.nitido(s);
-  if(AM)AM.under(s,dt);
+  if(AM&&vivo)AM.under(s,dt);
   tbCasas(s,dt);
   // highlights
   const ms=S.lances!==false&&human()&&sel>=0?legal(pos).filter(m=>m.f===sel):[];const last=hist.length?hist[hist.length-1].m:null;
@@ -1008,12 +1009,12 @@ function frame(now){
   }
   if(fx){FX.penumbra(s,dt);FX.desfoque()}
   tbDesenha(s);
-  if(AM)AM.over(s,dt);
+  if(AM&&vivo)AM.over(s,dt);
   if(fx)FX.chispas(s,dt);
   // particles
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt*1.1;if(p.life<=0){parts.splice(i,1);continue}p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const[a,b]=toScr(p.x,p.y);cx.globalAlpha=Math.max(0,p.life);cx.fillStyle='rgb('+p.col+')';cx.beginPath();cx.arc(a,b,p.sz*s*p.life+.5,0,Math.PI*2);cx.fill()}
   cx.globalAlpha=1;cx.setTransform(1,0,0,1,ox,oy);if(fx)FX.tarja();
-  if(AM&&AM.top)AM.top(dt);
+  if(AM&&AM.top&&vivo)AM.top(dt);
   if(EMP)empDesenha(dt);
   requestAnimationFrame(frame);
 }
@@ -1029,7 +1030,7 @@ async function animateMove(before,m,attackerDone){
   if(!attackerDone)jobs.push(glide(o,m.t,.42,/n/i.test(o.p)?.9:.12));else jobs.push(glide(o,m.t,.2,.05));
   if(m.castle){const rk={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.t];const r=P[rk[0]];if(r){delete P[rk[0]];P[rk[1]]=r;jobs.push(glide(r,rk[1],.5,.3))}}
   await Promise.all(jobs);
-  if(AM&&AM.land)AM.land(m.t,capSq>=0,Wt);
+  if(AM&&AM.land&&S.duel)AM.land(m.t,capSq>=0,Wt);
   if(m.pr)await coroar(o,m.t,Wt?m.pr.toUpperCase():m.pr);
 }
 function syncChars(){let ok=true;for(let i=0;i<64;i++){const o=P[i],p=pos.b[i];if(!!o!==!!p||(o&&o.p!==p)){ok=false;break}}if(!ok)placeAll();else for(const k in P){const c=center(+k);Object.assign(P[k],{x:c[0],y:c[1],lift:0,a:1,cs:0,rot:0,dx:0})}}
@@ -1328,7 +1329,7 @@ function update(){
   const mv=$('moves');mv.innerHTML=h||'<span></span><span class="n" style="grid-column:span 2">Nenhum lance ainda</span>';mv.scrollTop=mv.scrollHeight;
   $('undo').disabled=!hist.length||thinking||busy||S.mode==='online';$('hintB').disabled=!human()||S.mode==='online';
   for(const[id,k]of[['duelSeg','duel'],['modeSeg','mode'],['lvlSeg','lvl'],['meSeg','me'],['thSeg','board']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));
-  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem vídeos de ataque nem batalha final. O cenário continua vivo.';$('sndT').checked=S.snd;$('ambT').checked=S.amb!==false;$('ambL').hidden=!SOM.tem()||!S.snd;$('lanT').checked=S.lances!==false;$('grfT').checked=S.graf!==false;$('cinT').checked=S.cinema!==false;$('grfL').hidden=$('cinL').hidden=!FX.tem()||!S.duel;$('cinL').hidden=$('cinL').hidden||S.graf===false;
+  $('aiOpts').hidden=S.mode!=='ai';$('duelNote').textContent=LOCAL&&'duel'in LOCAL?'No Bullet a partida é sempre sem animação, para os dois: cada segundo conta.':S.duel?'Cada captura vira uma luta entre personagens, e o xeque-mate tem batalha final.':'Só o xadrez: sem lutas, sem batalha final e com o cenário parado. Dá para trocar no meio da partida.';$('lutT').checked=S.duel;$('sndT').checked=S.snd;$('ambT').checked=S.amb!==false;$('ambL').hidden=!SOM.tem()||!S.snd;$('lanT').checked=S.lances!==false;$('grfT').checked=S.graf!==false;$('cinT').checked=S.cinema!==false;$('grfL').hidden=$('cinL').hidden=!FX.tem()||!S.duel;$('cinL').hidden=$('cinL').hidden||S.graf===false;
   if(X.ctl){const[a,b]=X.ctl.status();st.textContent=a;sub.textContent=b}
   if(ON)ON.pintar();
 }
@@ -1361,7 +1362,7 @@ cv.addEventListener('pointerdown',e=>{
   if(drag||inc)return;
   const s=sqAt(e),lance=human()&&s>=0&&(own(s)||sel>=0&&legal(pos).some(m=>m.f===sel&&m.t===s));
   if(INC.on()&&!INC.preso&&!camBusy&&!lance){inc={id:e.pointerId,x:e.clientX,y:e.clientY,p:Math.min(INC.p,INC.topo()),g:INC.y,sel,n:gid,h:hist.length,moved:false};cv.setPointerCapture(e.pointerId)}
-  if(s>=0&&AM&&AM.tap&&!pos.b[s]&&!(sel>=0&&legal(pos).some(m=>m.f===sel&&m.t===s)))AM.tap(s);if(!human())return;if(s<0){sel=-1;update();return}
+  if(s>=0&&S.duel&&AM&&AM.tap&&!pos.b[s]&&!(sel>=0&&legal(pos).some(m=>m.f===sel&&m.t===s)))AM.tap(s);if(!human())return;if(s<0){sel=-1;update();return}
   if(sel>=0&&s!==sel&&legal(pos).some(m=>m.f===sel&&m.t===s)){tryMove(sel,s);return}
   if(own(s)){const re=s===sel;sel=s;hint=null;sSel();update();drag={s,re,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)}
   else{sel=-1;update()}
@@ -1386,7 +1387,10 @@ cv.addEventListener('pointercancel',e=>{if(inc&&inc.id===e.pointerId)inc=null;if
 
 /* ---------- controls ---------- */
 function seg(id,k,conv,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.classList.contains('lock'))return;S[k]=conv(b.dataset.v);save();after?after():update()})}
-seg('duelSeg','duel',v=>v==='true');seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
+// com ou sem animação: vale na hora e só nesta tela, sem recomeçar. Se havia uma luta passando, ela é pulada
+function mudaLutas(){if(!S.duel){if(!$('cine').hidden)$('skip').click();if(EMP||AM&&AM.busy)paraCena()}update();if(ON)ON.animacao()}
+$('lutT').onchange=e=>{S.duel=e.target.checked;save();mudaLutas()};
+seg('duelSeg','duel',v=>v==='true',mudaLutas);seg('modeSeg','mode',String,newGame);seg('lvlSeg','lvl',Number);seg('meSeg','me',String,newGame);
 async function trocarCenario(){document.documentElement.dataset.arena=S.board;$('load').hidden=false;await loadBoard(S.board);Gd=META[S.board].grid;setAmb();$('load').hidden=true;resize();Object.assign(view,home);syncChars();update();if(X.analise)X.analise.cenario();if(X.verDownload)X.verDownload()}
 seg('thSeg','board',String,trocarCenario);
 // com partida em andamento, pergunta antes: um toque sem querer não apaga o jogo
@@ -1441,9 +1445,11 @@ window.WakoJogo={
   liberado:isLib,som:tone,novo:newGame,atualizar:update,lanceTxt,
   lances:()=>hist.map(h=>lanceTxt(h.m)),notacao:()=>hist.map(h=>h.s),
   definirModo(m){S.mode=m;update()},
-  // a sala manda no cenário e no estilo; ao sair, voltam as escolhas do aparelho
-  async usarSala(c){if(!LOCAL)LOCAL={duel:S.duel,board:S.board};S.duel=c.duelo;if(isLib(c.cenario)&&c.cenario!==S.board){S.board=c.cenario;await trocarCenario()}update()},
-  async soltarSala(){if(!LOCAL)return;const l=LOCAL;LOCAL=null;S.duel=l.duel;if(l.board!==S.board){S.board=l.board;await trocarCenario()}},
+  // Bullet: sem animação para os dois; a escolha da pessoa fica guardada em LOCAL.duel e volta na saída
+  get soPuro(){return!!LOCAL&&'duel'in LOCAL},
+  // a sala manda no cenário; ao sair, volta a escolha do aparelho. Com ou sem animação é de cada um
+  async usarSala(c){if(!LOCAL)LOCAL={board:S.board};if(!!c.puro!==('duel'in LOCAL)){if(c.puro){LOCAL.duel=S.duel;S.duel=false}else{S.duel=LOCAL.duel;delete LOCAL.duel}}if(isLib(c.cenario)&&c.cenario!==S.board){S.board=c.cenario;await trocarCenario()}update()},
+  async soltarSala(){if(!LOCAL)return;const l=LOCAL;LOCAL=null;if('duel'in l)S.duel=l.duel;if(l.board!==S.board){S.board=l.board;await trocarCenario()}},
   // monta a posição sem animar (entrar no meio da partida ou voltar depois de cair)
   repor(ls){newGame();for(const t of ls){const ms=legal(pos),m=ms.find(x=>lanceTxt(x)===t);if(!m)return false;hist.push({before:pos,m,s:san(pos,m,ms)});pos=make(pos,m);keys.push(key(pos))}
     placeAll();if(ls.length){checkOver();if(X.onMove)X.onMove()}update();return true},

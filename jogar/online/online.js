@@ -19,6 +19,8 @@ let voando=0,avisada=0; // pedidos meus a caminho e a última versão avisada ne
 let sumiu=0,pediuAusente=0,puxandoTempo=0,confirmar=0,aviso='',avisoAte=0,entrando=false,geracao=0;
 // os tempos do Chess.com e do Lichess; 10 min é o mais jogado no Chess.com
 const TEMPOS=[['1+0','1 min'],['3+0','3 min'],['3+2','3 min + 2 s'],['5+0','5 min'],['10+0','10 min'],['15+10','15 min + 10 s'],['30+0','30 min'],['livre','Sem relógio'],['meu','Personalizar']];
+// os nomes usados no xadrez, pelo tempo de uma partida de 40 lances. Bullet é sempre sem animação (o servidor faz a mesma conta)
+const estilo=r=>{if(r==='livre')return'';const[m,s]=r.split('+').map(Number),t=m*60+s*40;return t<180?'Bullet':t<600?'Blitz':'Rápida'};
 const esc={ritmo:'10+0',cor:'s',min:20,inc:5};
 try{const g=JSON.parse(localStorage.getItem('wako-tempo')||'{}');if(TEMPOS.some(t=>t[0]===g.ritmo))esc.ritmo=g.ritmo;for(const k of['min','inc'])if(Number.isInteger(g[k]))esc[k]=g[k]}catch(e){}
 const entre=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||0));
@@ -46,7 +48,7 @@ function receber(o,g){
   const antes=E;E=o;desvio=o.desvio;
   if(antes&&antes.status==='esperando'&&o.status==='jogando')comecou();
   if(!o.aus[opp(o.cor)])pediuAusente=pediuAusente&&Date.now()-pediuAusente<10000?pediuAusente:0;
-  J.atualizar();acertar();
+  J.atualizar();acertar();contarAnimacao();
   // chegou aviso de algo ainda mais novo enquanto o meu pedido estava a caminho
   if(!voando&&avisada){const v=avisada;avisada=0;if(v>E.versao)puxar()}
 }
@@ -80,7 +82,7 @@ async function acertar(){
   if(rodando)return;rodando=true;
   try{for(;;){
     const e=E;if(!e||e.status==='esperando'||!e.lances)break;
-    if(e.partida!==partida){partida=e.partida;enviando=0;J.identificar(e.codigo+'#'+e.partida,e.cor);await J.usarSala(e);J.repor(e.lances);continue}
+    if(e.partida!==partida){partida=e.partida;enviando=0;J.identificar(e.codigo+'#'+e.partida,e.cor);await J.usarSala({...e,puro:estilo(e.ritmo)==='Bullet'});J.repor(e.lances);continue}
     if(J.ocupado){if(e.status==='fim')J.soltarPromo();await new Promise(r=>setTimeout(r,80));continue}
     const meus=J.lances(),n=meus.length,srv=e.lances;
     const igual=meus.slice(0,srv.length).every((t,i)=>t===srv[i]);
@@ -120,7 +122,14 @@ const criar=()=>{
   try{localStorage.setItem('wako-tempo',JSON.stringify({ritmo:esc.ritmo,min:esc.min,inc:esc.inc}))}catch(e){}
   abrir('criar',{ritmo:esc.ritmo==='meu'?esc.min+'+'+esc.inc:esc.ritmo,cor:esc.cor,duelo:J.duelo,cenario:J.cenario});
 };
-const entrar=c=>abrir('entrar',{codigo:c});
+const entrar=c=>abrir('entrar',{codigo:c,duelo:J.duelo});
+// cada um joga com ou sem animação na própria tela; o servidor só precisa saber para parar o relógio de quem assiste às lutas
+let contando=false;
+async function contarAnimacao(){
+  if(contando||!E||!E.anim||estilo(E.ritmo)==='Bullet'||E.anim[E.cor]===J.duelo)return;
+  contando=true;const g=geracao;let o;try{o=await pedir('animacao',{liga:J.duelo})}catch(e){}finally{contando=false}
+  if(o)receber(o,g); // se a rede falhou, a próxima resposta do servidor tenta de novo
+}
 function comecou(){J.som(660,.12);setTimeout(()=>J.som(990,.2),130)}
 async function sair(){
   geracao++;calar();E=null;partida=0;enviando=avisada=0;entrando=false;sumiu=pediuAusente=0;naBarra(null);
@@ -179,19 +188,23 @@ function pintarRelogio(){
 
 /* ---------- telas ---------- */
 const botao=(t,f,ghost)=>el('button',{type:'button',textContent:t,onclick:f,className:ghost?'ghost':''});
-function segmento(k,itens,mudou){const d=el('div',{className:'seg wrap'});for(const[v,t]of itens){const b=el('button',{type:'button',textContent:t,onclick:()=>{esc[k]=v;for(const x of d.children)x.setAttribute('aria-pressed',String(x===b));if(mudou)mudou()}});b.setAttribute('aria-pressed',String(esc[k]===v));d.append(b)}return d}
+function segmento(k,itens,mudou){const d=el('div',{className:'seg wrap'});for(const[v,t]of itens){const b=el('button',{type:'button',textContent:t,onclick:()=>{esc[k]=v;for(const x of d.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));if(mudou)mudou()}});b.setAttribute('aria-pressed',String(esc[k]===v));d.append(b)}return d}
 { // opções no painel
   const cod=el('input',{id:'onCod',placeholder:'WK-7F3QX',maxLength:12,autocomplete:'off',spellcheck:false});cod.setAttribute('autocapitalize','characters');cod.setAttribute('aria-label','Código da sala');
   const f=el('form',{className:'on-cod'},cod,el('button',{textContent:'Entrar'}));f.onsubmit=e=>{e.preventDefault();if(cod.value.trim())entrar(cod.value)};
-  const numero=(k,id,rotulo,a,b)=>{const i=el('input',{id,type:'number',min:a,max:b,step:1,value:esc[k],inputMode:'numeric'});i.oninput=()=>{esc[k]=i.value};i.onchange=()=>{i.value=esc[k]=entre(i.value,a,b)};return el('label',{htmlFor:id},el('span',{textContent:rotulo}),i)};
+  const numero=(k,id,rotulo,a,b)=>{const i=el('input',{id,type:'number',min:a,max:b,step:1,value:esc[k],inputMode:'numeric'});i.oninput=()=>{esc[k]=i.value;ver()};i.onchange=()=>{i.value=esc[k]=entre(i.value,a,b);ver()};return el('label',{htmlFor:id},el('span',{textContent:rotulo}),i)};
   const meu=el('div',{className:'on-meu'},numero('min','onMin','Minutos para cada um',1,180),numero('inc','onInc','Segundos a mais por lance',0,60)),dica=el('p',{className:'note'});
   const DICAS={livre:'Ninguém perde por tempo. Bom para jogar com calma.',meu:'De 1 a 180 minutos. Os segundos a mais voltam para o relógio a cada lance.'};
-  const ver=()=>{meu.hidden=esc.ritmo!=='meu';dica.textContent=DICAS[esc.ritmo]||(esc.ritmo.endsWith('+0')?'Esse é o tempo de cada um para a partida toda. O relógio para durante as lutas.':'Cada lance devolve alguns segundos ao relógio, que também para durante as lutas.')};
+  const nome=el('b',{}),texto=el('span',{});dica.append(nome,' ',texto);
+  const ver=()=>{meu.hidden=esc.ritmo!=='meu';const n=estilo(esc.ritmo==='meu'?entre(esc.min,1,180)+'+'+entre(esc.inc,0,60):esc.ritmo);
+    nome.textContent=esc.ritmo==='meu'?n:'';nome.hidden=!nome.textContent;
+    texto.textContent=n==='Bullet'?'No Bullet a partida é sempre sem animação, para os dois: cada segundo conta.':DICAS[esc.ritmo]||(esc.ritmo.endsWith('+0')?'Esse é o tempo de cada um para a partida toda. O relógio para enquanto você assiste às lutas.':'Cada lance devolve alguns segundos ao relógio, que também para enquanto você assiste às lutas.')};
   const segRitmo=segmento('ritmo',TEMPOS,ver);segRitmo.classList.add('on-tempos');ver();
+  for(const[i,n]of[[7,''],[4,'Rápida'],[1,'Blitz'],[0,'Bullet']])segRitmo.insertBefore(el('b',{textContent:n}),segRitmo.children[i]);
   $('onOpts').append(el('label',{textContent:'Tempo para cada um'}),segRitmo,meu,dica,
     el('label',{textContent:'Você joga com'}),segmento('cor',[['w','Brancas'],['s','Sorteio'],['b','Pretas']]),
     Object.assign(botao('Criar sala e chamar um amigo',criar),{id:'onCriar',className:'big'}),
-    el('p',{className:'note',textContent:'A sala usa o cenário e o estilo de partida escolhidos aqui. Ninguém precisa de cadastro.'}),
+    el('p',{className:'note',textContent:'A sala usa o cenário escolhido aqui. Cada um joga com ou sem animação na própria tela. Ninguém precisa de cadastro.'}),
     el('label',{className:'on-ou',textContent:'Recebeu um código?',htmlFor:'onCod'}),f);
 }
 const bEmojis=el('div',{className:'on-emojis'},...EMOJIS.map(e=>{const b=botao(e,()=>mandarEmoji(e),true);b.setAttribute('aria-label','Mandar '+e);return b}));
@@ -215,7 +228,8 @@ function agirCancelar(){pedir('desistir').catch(()=>{});sair()}
 function pintar(){
   const on=J.modo==='online',jog=on&&E&&E.status==='jogando',naSala=on&&(!!E||entrando),agora=Date.now();
   $('onOpts').hidden=!on||naSala;$('newG').hidden=on;$('undo').parentElement.hidden=on;
-  for(const id of['modeSeg','thSeg','duelSeg','tabSeg'])$(id).inert=naSala;
+  for(const id of['modeSeg','thSeg','tabSeg'])$(id).inert=naSala;
+  for(const id of['duelSeg','lutL'])$(id).inert=J.soPuro;
   document.body.classList.toggle('on-sala',naSala);
   // cartões sobre o tabuleiro
   if(!on)mostrarCartao('');
@@ -266,7 +280,7 @@ setInterval(()=>{
 addEventListener('online',()=>puxar());addEventListener('offline',()=>pintar());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E)puxar()});
 
-J.ligar({get cor(){return E&&E.status!=='esperando'?E.cor:null},enviar,pintar,textoFim,textoVez,
+J.ligar({get cor(){return E&&E.status!=='esperando'?E.cor:null},enviar,pintar,animacao:contarAnimacao,textoFim,textoVez,
   revanche(){agir('revanche')},
   iniciar(){const c=new URLSearchParams(location.search).get('sala');if(c)entrar(c)}});
 window.__online={get estado(){return E},get ligado(){return ligado},fim:textoFim};

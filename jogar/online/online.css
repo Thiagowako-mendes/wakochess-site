@@ -1,7 +1,7 @@
 /* partida on-line com um amigo */
 #modeSeg{flex-wrap:wrap}#modeSeg #onModo{flex:1 0 100%}
 #onOpts .seg button{flex:1 0 28%}#onOpts .note{margin-bottom:12px}#onOpts .seg button:only-child{flex:1}
-#onOpts .on-tempos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#onOpts .on-tempos button{font-size:13px;line-height:1.2;padding:4px 2px;min-height:40px}
+#onOpts .on-tempos{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));align-items:center}#onOpts .on-tempos button{grid-column:span 2;text-wrap:balance}#onOpts .on-tempos b{grid-column:1;padding:0 6px 0 8px;font-size:13px;color:var(--ink)}#onOpts .on-tempos b:empty{padding:0}#onOpts .on-tempos b:empty~button{grid-column:span 3}#duelSeg[inert],#lutL[inert]{opacity:.55}#onOpts .on-tempos button{font-size:13px;line-height:1.2;padding:4px 2px;min-height:40px}
 .on-meu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.on-meu[hidden]{display:none}
 .on-meu label{display:grid;gap:4px;margin:0;font-size:13px;align-content:end}
 .on-meu input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 16px Figtree,sans-serif}

@@ -2,7 +2,7 @@
 import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs';
 import*as M from'../../supabase/functions/sala/motor.js';
 import{atender,LIMITE_SALAS}from'../../supabase/functions/sala/servico.js';
-import{PAUSA_DUELO,PAUSA_LANCE,repassar}from'../../supabase/functions/sala/partida.js';
+import{PAUSA_DUELO,PAUSA_LANCE,ehBullet,repassar}from'../../supabase/functions/sala/partida.js';
 const raiz=new URL('../../',import.meta.url);
 
 test('motor do servidor igual ao do jogo',()=>{
@@ -48,6 +48,25 @@ test('relógio: começa após 1 lance de cada, para no duelo, incremento e tempo
   o=await m.lances('e4d5',10000);assert.equal(o.rel.w,600000-10000+PAUSA_LANCE+5000);assert.equal(o.em,m.agora()+PAUSA_DUELO);
   o=await m.lances('d8d5',PAUSA_DUELO-1000);assert.equal(o.rel.b,605000,'duelo não gasta tempo');
   m.anda(700000);o=await m.p(m.B,'estado',{codigo:m.c});assert.deepEqual(o.fim,{t:'tempo',w:'b'});assert.equal(o.rel.w,0);
+});
+test('com ou sem animação é de cada um: o relógio só espera quem assiste à luta',async()=>{
+  const m=mesa(),A=m.A,B=m.B;let o=await m.p(A,'criar',{ritmo:'10+0',cor:'w',duelo:true,cenario:'agua'});const c={codigo:m.c=o.codigo};
+  o=await m.p(B,'entrar',{...c,duelo:false});assert.deepEqual(o.anim,{w:true,b:false});assert.ok(!('ve'in o));
+  await m.lances('e2e4 d7d5');o=await m.lances('e4d5');assert.equal(o.em,m.agora()+PAUSA_LANCE,'B não vê a luta: o relógio dele já corre');
+  const fimLuta=m.agora()+PAUSA_DUELO;o=await m.lances('g8f6',2000);assert.equal(o.em,fimLuta+PAUSA_LANCE,'A ainda assiste à luta anterior');
+  o=await m.lances('b1c3',20000);o=await m.lances('f6d5');assert.equal(o.em,m.agora()+PAUSA_DUELO,'A assiste à captura de B');
+  o=await m.p(A,'animacao',{...c,liga:false});assert.deepEqual(o.anim,{w:false,b:false});o=await m.lances('c3d5',20000);assert.equal(o.em,m.agora()+PAUSA_LANCE);
+  o=await m.p(B,'animacao',{...c,liga:true});o=await m.lances('d8d5');assert.equal(o.em,m.agora()+PAUSA_LANCE);
+  assert.equal((await m.p(B,'animacao',{...c,liga:'sim'})).erro,'pedido_invalido');
+  await m.p(A,'desistir',c);await m.p(A,'revanche',c);o=await m.p(B,'revanche',c);assert.deepEqual(o.anim,{w:true,b:false},'a escolha acompanha a pessoa quando as cores trocam');
+});
+test('Bullet é sempre sem animação, para os dois',async()=>{
+  for(const[r,sim]of[['1+0',1],['2+0',1],['2+1',1],['2+2',0],['3+0',0],['1+60',0],['10+0',0],['livre',0]])assert.equal(ehBullet(r),!!sim,r);
+  const m=mesa();let o=await m.abre({ritmo:'1+0'});assert.deepEqual(o.anim,{w:false,b:false});o=await m.p(m.A,'animacao',{codigo:m.c,liga:true});assert.deepEqual(o.anim,{w:false,b:false});
+  o=await m.lances('e2e4 d7d5 e4d5');assert.equal(o.em,m.agora()+PAUSA_LANCE);
+});
+test('sala antiga, sem a escolha de cada um, segue a da sala',async()=>{
+  const m=mesa();await m.abre();delete m.s.get(m.c).estado.anim;const o=await m.lances('e2e4 d7d5 e4d5');assert.equal(o.em,m.agora()+PAUSA_DUELO);
 });
 test('ausência: 60 s, e quem volta cancela',async()=>{
   const m=mesa();await m.abre({ritmo:'livre'});const c={codigo:m.c};

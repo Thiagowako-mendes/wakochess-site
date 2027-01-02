@@ -32,7 +32,7 @@ export async function atender(req,{banco,avisar,segredo,ip,relogio=Date.now}){
     for(let i=0;i<5;i++){
       const s=await banco.ler(codigo);if(!s)throw new Erro('nao_existe');
       const e=structuredClone(s.estado),agora=relogio();let mudou;
-      if(d.acao==='entrar'){const antes=e.status;entrar(e,eu);mudou=e.status!==antes}
+      if(d.acao==='entrar'){const antes=e.status;entrar(e,eu,d.duelo);mudou=e.status!==antes}
       else mudou=false;
       const cor=corDe(e,eu);if(!cor)throw new Erro('nao_participa');
       if(d.acao!=='entrar'||!mudou)mudou=agir(e,cor,d.acao==='entrar'?'estado':d.acao,d,agora)||mudou;
