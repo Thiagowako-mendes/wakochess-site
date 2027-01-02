@@ -1,7 +1,7 @@
 // Wako Chess: dois jogadores no mesmo aparelho. O giro do tabuleiro fica em index.html;
 // aqui fica o botão que guarda o cenário inteiro, com os vídeos, para jogar sem internet (sw.js devolve os arquivos).
 {
-const X=window.WK,cx=document.getElementById('offBox'),OFF='wako-offline-1',MB={agua:100,egito:135};
+const X=window.WK,cx=document.getElementById('offBox'),OFF='wako-offline-1',MB={agua:90,egito:135};
 const P=['peao','cavalo','bispo','torre','dama','rei'];
 let rodando=false,erro=false;
 function lista(b){
