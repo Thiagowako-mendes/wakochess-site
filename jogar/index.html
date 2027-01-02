@@ -422,6 +422,8 @@ const imgTag=p=>'<img src="chars/'+(isW(p)?'w':'b')+p.toUpperCase()+'.webp" alt=
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- sound ---------- */
 let ac=null;
+// sons.js não chegou: o jogo segue com os sons simples
+const SOM=window.SOM||new Proxy({},{get:()=>()=>false});
 SOM.liga(S,()=>ac=ac||new(window.AudioContext||window.webkitAudioContext)());
 function tone(freq,dur,type,vol){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.6,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 function noise(dur,vol,freq){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*dur,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=freq||1800;g.gain.value=vol||.4;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}}

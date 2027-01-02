@@ -1,7 +1,7 @@
 // Wako Chess: sons próprios de cada cenário. Cada um é um arquivo só (sons/<cenário>.mp3) e sons/mapa.js diz onde cada som começa.
 // Feitos por ferramentas/sons.py com gravações CC0 (lista em sons/FONTES.txt). Cenário sem sons próprios continua com os sons simples de index.html:
 // por isso cada função devolve false quando não tocou. index.html passa os ajustes (S) e a saída de som em SOM.liga.
-const SOM=(()=>{
+window.SOM=(()=>{
   // TESTE: fora do site oficial até o Wako aprovar; depois do ok, trocar por true
   const LIBERADO=/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$|^localhost$/.test(location.hostname);
   const MAPA=window.WAKO_SONS||{},PECA={p:'peao',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'},bufs={};

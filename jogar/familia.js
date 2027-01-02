@@ -9,7 +9,7 @@ function lista(b){
   for(const s of'wb')for(const k of'PRNBQK')l.push(d+s+k+'.webp','chars/'+s+k+'.webp');
   for(const s of'wb')for(const k of'QRBN')l.push(d+'coroadas/'+s+k+'.webp');
   for(const i of document.querySelectorAll('#thSeg img'))l.push(i.getAttribute('src'));
-  const so=SOM.arquivo(b);if(so)l.push(so);
+  const so=window.SOM&&SOM.arquivo(b);if(so)l.push(so);
   const cl=X.temClipes(b);
   if(cl||X.noTabuleiro(b)){
     for(const v of['loop','batalha-w','batalha-b'])l.push(d+v+ext);
