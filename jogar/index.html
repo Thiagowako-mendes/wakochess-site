@@ -472,6 +472,8 @@ function clampV(v){const B=IMG[S.board].bg;v.w=Math.min(v.w,B.width);v.h=Math.mi
 function molda(){const B=IMG[S.board];if(!B||!Gd)return;const xs=Gd.flat().map(p=>p[0]);stage.style.setProperty('--ar',Math.max(1,(Math.max(...xs)-Math.min(...xs))*1.08/B.bg.height*1.004).toFixed(4))}
 function resize(){molda();const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);if(!IMG[S.board])return;fitHome();if(!camBusy)Object.assign(view,home)}
 let camBusy=false;
+// luta perto do alto: a câmera pode subir até TOPO pontos acima da pintura; ali o chão repete a borda espelhada (ver chao)
+const TOPO=170,clampL=(v,alto)=>{const y=v.y;clampV(v);v.y=Math.max(-TOPO,Math.min(v.y,alto));return v};
 function viewTo(t,dur){const f={...view};return tween(dur,k=>{for(const p of['x','y','w','h'])view[p]=f[p]+(t[p]-f[p])*k},eio)}
 function toScr(x,y){if(cx!==cxT)return[x*INC.k,y*INC.k];if(INC.W)[x,y]=INC.vai(x,y);const s=cv.width/view.w;return[(x-view.x)*s,(y-view.y)*s]}
 function toImg(e,cru){const r=cv.getBoundingClientRect();const sx=(e.clientX-r.left)/r.width*cv.width,sy=(e.clientY-r.top)/r.height*cv.height;const s=view.w/cv.width,x=view.x+sx*s,y=view.y+sy*s;return INC.W&&!cru?INC.vem(x,y):[x,y]}
@@ -863,13 +865,17 @@ const FX=(()=>{
     /* câmera de cinema nas lutas (ajuste "Câmera de cinema"): aproxima devagar, desfoca o fundo, escurece as bordas e chega perto no golpe final; tudo dentro do tabuleiro */
     cinema(dt){const on=o.on()&&S.cinema!==false&&BD;if(on){ci.p=Math.min(1,ci.p+dt*.22);const x=(BD.ax+BD.vx)/2,y=BD.fy-BD.h*.85;if(ci.k<.02){ci.x=x;ci.y=y}else{const f=1-Math.exp(-dt*4);ci.x+=(x-ci.x)*f;ci.y+=(y-ci.y)*f}}
       ci.k+=((on?1:0)-ci.k)*(1-Math.exp(-dt*(on?2.6:4.5)));if(!on&&ci.k<.004){ci.k=ci.p=ci.g=ci.ga=0;return null}
-      ci.ga*=Math.exp(-dt*1.5);ci.g+=(ci.ga-ci.g)*(1-Math.exp(-dt*12));const z=1+ci.k*(.06+.2*eio(ci.p)+.2*ci.g),[X,Y]=toScr(ci.x,ci.y);return[z,X*(1-z),Y*(1-z)]},
+      ci.ga*=Math.exp(-dt*1.5);ci.g+=(ci.ga-ci.g)*(1-Math.exp(-dt*12));const z=1+ci.k*(.06+.2*eio(ci.p)+.2*ci.g),[X,Y]=toScr(ci.x,ci.y),W=cv.width,H=cv.height;let Z=z,tx=X*(1-z),ty=Y*(1-z);
+      // os dois guerreiros sempre inteiros na tela: limita a aproximação e empurra o quadro se a cabeça ou a arma passar da borda
+      if(BD){const s=W/view.w,U=BD.U*s,m=(BD.ax+BD.vx)/2,[x0,y0]=toScr(m,BD.fy),a=y0-U*.5,b=y0+U*.05,e=x0-U*.4,d=x0+U*.4;Z=Math.max(1,Math.min(z,H*.97/(b-a),W*.99/(d-e)));tx=X*(1-Z);ty=Y*(1-Z);
+        ty=Math.min(0,Math.max(H*(1-Z),ty+Math.max(0,H*.015-(a*Z+ty))-Math.max(0,b*Z+ty-H*.99)));tx=Math.min(0,Math.max(W*(1-Z),tx+Math.max(0,-(e*Z+tx))-Math.max(0,d*Z+tx-W)))}
+      return[Z,tx,ty]},
     desfoque(){if(ci.k<.02)return;const W=cv.width,H=cv.height,w=Math.round(W/7),h=Math.round(H/7);if(des.width!==w||des.height!==h){des.width=w;des.height=h}
       const m=cx.getTransform(),[X,Y]=toScr(ci.x,ci.y),a=(m.a*X+m.e)/7,b=(m.d*(Y+10)+m.f)/7,R=BD?BD.U*cv.width/view.w*m.a/7:w*.4;dx2.globalCompositeOperation='source-over';dx2.clearRect(0,0,w,h);dx2.imageSmoothingQuality='high';dx2.drawImage(cv,0,0,w,h);
       dx2.globalCompositeOperation='destination-out';dx2.save();dx2.translate(a,b);dx2.scale(1,.72);const g=dx2.createRadialGradient(0,0,R*.34,0,0,R*.78);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');dx2.fillStyle=g;dx2.fillRect(-w*2,-h*2,w*4,h*4);dx2.restore();
       cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=Math.min(1,ci.k*1.1);cx.imageSmoothingQuality='high';cx.drawImage(des,0,0,W,H);cx.restore()},
-    // bordas escuras e as faixas de filme: por cima de tudo, sem acompanhar a câmera
-    tarja(){if(ci.k<.02||!C())return;const W=cv.width,H=cv.height,f=H*.065*Math.min(1,ci.k*1.05);cx.save();cx.setTransform(1,0,0,1,0,0);const g=cx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.42,W/2,H*.48,Math.hypot(W,H)*.56);g.addColorStop(0,'rgba('+C().borda+',0)');g.addColorStop(1,'rgba('+C().borda+','+.72*ci.k+')');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.fillStyle='#000';cx.fillRect(0,0,W,f);cx.fillRect(0,H-f,W,f);cx.restore()},
+    // bordas escuras: por cima de tudo, sem acompanhar a câmera
+    tarja(){if(ci.k<.02||!C())return;const W=cv.width,H=cv.height;cx.save();cx.setTransform(1,0,0,1,0,0);const g=cx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.42,W/2,H*.48,Math.hypot(W,H)*.56);g.addColorStop(0,'rgba('+C().borda+',0)');g.addColorStop(1,'rgba('+C().borda+','+.72*ci.k+')');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.restore()},
     DERROTA:1.3, // duração da derrota, em segundos
     get borda(){const c=C();return c?MAT[c.derrota].borda:[1,1,1]},
     passo(x,y,w,h,d){if(!o.on())return;for(let k=0;k<5;k++)po.push({x:x+d*w*rnd(.02,.24),y:y+h*rnd(.22,.32),vx:d*rnd(10,90),vy:rnd(-34,2),r:rnd(5,11),t:0,d:rnd(.3,.6),a:.26})},
@@ -957,6 +963,7 @@ function frame(now){
   const fx=FX.on(),fc=fx&&FX.camera(dt);FX.mede(dt);if(fc)cx.setTransform(fc[0],0,0,fc[0],fc[1],fc[2]);const fk=FX.cinema(dt);if(fk)cx.transform(fk[0],0,0,fk[0],fk[1],fk[2]);
   INC.passo(dt);const s=W/view.w,vd=B.vid;if(vd&&vd.paused&&!document.hidden)vd.play().catch(()=>{});
   const chao=s=>{cx.drawImage(vd&&vd.readyState>=2?vd:B.bg,-view.x*s,-view.y*s,B.bg.width*s,B.bg.height*s);
+  if(view.y<0){cx.save();cx.translate(-view.x*s,-view.y*s);cx.scale(1,-1);cx.drawImage(B.bg,0,0,B.bg.width,TOPO+30,0,-1,B.bg.width*s,(TOPO+30)*s);cx.restore();const g=cx.createLinearGradient(0,-view.y*s,0,-(view.y+TOPO)*s);g.addColorStop(0,'rgba(4,3,8,0)');g.addColorStop(1,'rgba(4,3,8,.55)');cx.fillStyle=g;cx.fillRect(0,-(view.y+TOPO+30)*s,cv.width,(TOPO+30)*s)}
   if(fx)FX.nitido(s);
   if(AM)AM.under(s,dt);
   tbCasas(s,dt);
@@ -1133,7 +1140,7 @@ async function duelTab(before,m){
   $('dt').textContent=duelTitle(ap,vp);$('cine').classList.add('tab');$('cine').hidden=false;let pulou=false;$('skip').onclick=()=>{pulou=true;skipping=true;finishTweens();if(b.fim)b.fim()};
   // aproxima um pouco, sem sair do tabuleiro
   let vw=Math.min(home.w,Math.max(home.w*.6,U*1.12)),vh=vw*cv.height/cv.width;if(vh>home.h){vh=home.h;vw=vh*cv.width/cv.height}
-  const cam=viewTo(clampV({x:(vx+ax)/2-vw/2,y:fy-U*.24-vh/2,w:vw,h:vh}),.8);sWhoosh();
+  const cam=viewTo(clampL({x:(vx+ax)/2-vw/2,y:fy-U*.24-vh/2,w:vw,h:vh},fy-U*.52),.8);sWhoosh();
   // as peças que ficam em cima do lugar da luta quase somem; as outras assistem
   const lo=Math.min(vx,ax)-w*.75,hi=Math.max(vx,ax)+w*.75,some=Object.values(P).filter(o=>o!==A&&o!==V&&o.x>lo&&o.x<hi&&o.y>vy-h*.6&&o.y<vy+h*2.4);
   tween(.6,k=>{b.luz=k;for(const o of some)o.a=1-.86*k});
