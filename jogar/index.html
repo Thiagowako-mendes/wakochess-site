@@ -833,6 +833,8 @@ const FX=(()=>{
     mede(dt){if(o.fixo||document.hidden||!o.on()||dt>=.1)return;soma+=dt;if(++n<120)return;if(soma/n>.036){nivel--;if(!nivel)limpa()}soma=n=0},
     camera(dt){if(!cam)return null;cam.t+=dt;if(cam.t>.7)return cam=null;const{t,f,x,y,d}=cam,W=cv.width,e=Math.exp(-t*8),[X,Y]=toScr(x,y),z=1+.05*f*Math.exp(-t*5)*(1-t/.7),a=.0075*f*W*e;
       return[z,X*(1-z)+a*Math.cos(t*62)*d,Y*(1-z)+a*.7*Math.sin(t*75)]},
+    // pintura original em alta resolução por cima das partes paradas do vídeo (ferramentas/cenario-nitido.py); baixa depois que o jogo abre
+    nitido(s){const c=C();if(!c.nit){c.nit={};setTimeout(()=>load('boards/'+S.board+'/nitido.webp').then(i=>{if(i)c.nit.im=i}),1200)}const i=c.nit.im,B=IMG[S.board].bg;if(i){cx.imageSmoothingQuality='high';cx.drawImage(i,-view.x*s,-view.y*s,B.width*s,B.height*s)}},
     /* câmera de cinema nas lutas (ajuste "Câmera de cinema"): aproxima devagar, desfoca o fundo, escurece as bordas e chega perto no golpe final; tudo dentro do tabuleiro */
     cinema(dt){const on=o.on()&&S.cinema!==false&&BD;if(on){ci.p=Math.min(1,ci.p+dt*.22);const x=(BD.ax+BD.vx)/2,y=BD.fy-BD.h*.85;if(ci.k<.02){ci.x=x;ci.y=y}else{const f=1-Math.exp(-dt*4);ci.x+=(x-ci.x)*f;ci.y+=(y-ci.y)*f}}
       ci.k+=((on?1:0)-ci.k)*(1-Math.exp(-dt*(on?2.6:4.5)));if(!on&&ci.k<.004){ci.k=ci.p=ci.g=ci.ga=0;return null}
@@ -901,6 +903,7 @@ function frame(now){
   const fx=FX.on(),fc=fx&&FX.camera(dt);FX.mede(dt);if(fc)cx.setTransform(fc[0],0,0,fc[0],fc[1],fc[2]);const fk=FX.cinema(dt);if(fk)cx.transform(fk[0],0,0,fk[0],fk[1],fk[2]);
   INC.passo(dt);const s=W/view.w,vd=B.vid;if(vd&&vd.paused&&!document.hidden)vd.play().catch(()=>{});
   const chao=s=>{cx.drawImage(vd&&vd.readyState>=2?vd:B.bg,-view.x*s,-view.y*s,B.bg.width*s,B.bg.height*s);
+  if(fx)FX.nitido(s);
   if(AM)AM.under(s,dt);
   tbCasas(s,dt);
   // highlights
