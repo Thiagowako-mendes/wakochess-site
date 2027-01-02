@@ -45,7 +45,7 @@ if(CFG.assinar&&CFG.dolar&&C&&C.ativo){
     const falta=e.ate?Math.ceil((Date.parse(e.ate)-Date.now())/864e5):0,topo=e.ate?[h2('Your extras are active'),p('They are paid until '+data(e.ate)+' and will not renew.')]:[];
     if(falta>3||!e.dolar)return limpa(...topo,e.ate?el('a',{className:'wk-b',href:jogar,textContent:'Play'}):p('Payments are not available yet. Please try again later.'),desiste(e));
     limpa(...topo,preco(e.dolar),p('Charged today and then every month until you cancel. Cancel anytime on this page.'),botoes(botao('Subscribe with card',tenta(pagina))),
-      el('p',{className:'as-termos'},el('span',{textContent:'By subscribing, you accept the '}),el('a',{href:'../../termos/index.html',target:'_blank',textContent:'terms of use (in Portuguese)'}),el('span',{textContent:'.'})),desiste(e));
+      el('p',{className:'as-termos'},el('span',{textContent:'By subscribing, you accept the '}),el('a',{href:'../termos/index.html',target:'_blank',textContent:'terms of use'}),el('span',{textContent:'.'})),desiste(e));
   }
   // devolução nos 7 dias depois de assinar; a de reais fica na outra página
   const desiste=e=>e.desistir&&e.desistir.moeda==='USD'?el('p',{className:'as-termos'},el('button',{type:'button',className:'as-link',textContent:'Cancel and get '+grana(e.desistir.valor,'USD')+' back',onclick:()=>{

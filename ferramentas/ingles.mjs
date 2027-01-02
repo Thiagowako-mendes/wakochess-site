@@ -35,6 +35,7 @@ const endereco = (h, de, para) => h.replace('rel="canonical" href="' + SITE + de
 
 pagina('index.html', 'en/index.html', h => endereco(h, '', 'en/')
   .replace(/<script src="idioma\/idioma\.js"><\/script>\n?/, '')
+  .replace('href="privacidade/index.html"', 'href="en/privacidade/index.html"') // escrita à mão em inglês
   .replace('img/capa.jpg', 'img/capa-en.jpg').replace('img/clash.webp', 'img/clash-en.webp') // fotos sem a legenda em português
   // Pix só funciona com banco brasileiro: fica fora da página em inglês
   .replace(/<dialog class="pix"[\s\S]*?<\/dialog>\n*/, '').replace(/ *<button[^>]*id="apoiarPix"[\s\S]*?<\/button>\n/, '')
