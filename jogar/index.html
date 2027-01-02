@@ -54,7 +54,7 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 .card{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:20px 22px;text-align:center;box-shadow:0 20px 50px #000c;animation:rise .45s cubic-bezier(.2,1.4,.4,1);max-width:86%}
 @keyframes rise{from{transform:translateY(20px) scale(.9);opacity:0}}
 .card h2{font:900 clamp(22px,4vw,32px)/1.1 Unbounded,system-ui,sans-serif;color:var(--gold);margin:0 0 6px}
-.card p{margin:0 0 14px;color:var(--mute)}
+.card p{margin:0 0 14px;color:var(--mute)}#endP,#endD{max-width:46ch;margin-inline:auto;text-wrap:pretty}#endD{font-size:.92em;color:var(--gold)}@media(max-width:760px),(max-height:560px){#endOv.longo{position:fixed;z-index:60;overflow:auto;padding:12px 0}}
 .promo{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:8px;justify-content:center}
 .promo button{display:grid;gap:4px;justify-items:center;padding:8px 2px 6px;font-size:13px;line-height:1.2;color:#fff;background:radial-gradient(circle at 50% 38%,#5f9a98,#164047 72%)}
 .promo button:is(:hover,:focus-visible){box-shadow:0 0 0 2px #ffcf4a,0 0 20px #ffcf4a88}
@@ -227,7 +227,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
     <div class="ov" id="onOv" hidden><div class="card" id="onCard"></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="anEnd" hidden>Analisar com o treinador</button><p id="provaFim" hidden></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><p id="endD" hidden></p><button id="anEnd" hidden>Analisar com o treinador</button><p id="provaFim" hidden></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
     <div class="ov" id="novoOv" role="dialog" aria-labelledby="novoT" hidden><div class="card"><h2 id="novoT">Começar outro jogo?</h2><p>A partida que está no tabuleiro vai parar aqui.</p><div class="row"><button id="novoS">Novo jogo</button><button class="ghost" id="novoN">Continuar jogando</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
@@ -258,11 +258,11 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <label class="sec">Cenário</label>
     <div class="scn" id="thSeg"><button data-v="agua"><img src="thumbs/agua.webp" alt="" loading="lazy"><span>Água</span></button><button data-v="castelo"><img src="thumbs/castelo.webp" alt="" loading="lazy"><span>Castelo</span></button><button data-v="ceu"><img src="thumbs/ceu.webp" alt="" loading="lazy"><span>Céu</span></button><button data-v="coliseu"><img src="thumbs/coliseu.webp" alt="" loading="lazy"><span>Coliseu</span></button><button data-v="cristal"><img src="thumbs/cristal.webp" alt="" loading="lazy"><span>Cristal</span></button><button data-v="deserto"><img src="thumbs/deserto.webp" alt="" loading="lazy"><span>Deserto</span></button><button data-v="egito"><img src="thumbs/egito.webp" alt="" loading="lazy"><span>Egito</span></button><button data-v="floresta"><img src="thumbs/floresta.webp" alt="" loading="lazy"><span>Floresta</span></button><button data-v="fortaleza"><img src="thumbs/fortaleza.webp" alt="" loading="lazy"><span>Fortaleza</span></button><button data-v="gelo"><img src="thumbs/gelo.webp" alt="" loading="lazy"><span>Gelo</span></button><button data-v="industria"><img src="thumbs/industria.webp" alt="" loading="lazy"><span>Indústria</span></button><button data-v="selva"><img src="thumbs/selva.webp" alt="" loading="lazy"><span>Selva</span></button><button data-v="pantano"><img src="thumbs/pantano.webp" alt="" loading="lazy"><span>Pântano das Almas</span></button><button data-v="japao"><img src="thumbs/japao.webp" alt="" loading="lazy"><span>Templo do Dragão</span></button><button data-v="esgoto"><img src="thumbs/esgoto.webp" alt="" loading="lazy"><span>Reino do Esgoto</span></button></div>
     <div class="tools"><button class="ghost" id="undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4 11h11a5 5 0 0 1 0 10h-3"/></svg><span>Desfazer</span></button><button class="ghost" id="flipB"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg><span>Virar</span></button><button class="ghost" id="hintB"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Dica</span></button></div>
-    <label class="tog" id="grfL">Luz e efeitos (teste) <input type="checkbox" id="grfT" checked></label>
-    <label class="tog" id="cinL">Câmera de cinema nas lutas (teste) <input type="checkbox" id="cinT" checked></label>
+    <label class="tog" id="grfL">Luz e efeitos <input type="checkbox" id="grfT" checked></label>
+    <label class="tog" id="cinL">Câmera de cinema nas lutas <input type="checkbox" id="cinT" checked></label>
     <label class="tog">Mostrar lances possíveis <input type="checkbox" id="lanT" checked></label>
     <div class="tog">Som <input type="checkbox" id="sndT" checked></div>
-    <label class="tog" id="ambL">Som do ambiente (teste) <input type="checkbox" id="ambT" checked></label>
+    <label class="tog" id="ambL">Som do ambiente <input type="checkbox" id="ambT" checked></label>
   </div>
   <a class="aprende" href="../aprender/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg><span><b>Não sabe jogar?</b>Aprenda do zero, de graça</span></a>
   <a class="aprende" id="diaIr" href="?puzzle=dia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8 3v4M16 3v4M8.5 14.5l2.4 2.4 4.6-4.6"/></svg><span><b>Puzzle do dia</b>O mesmo para todo mundo</span></a>
@@ -829,9 +829,7 @@ const FX=(()=>{
   const AL=980,pen=document.createElement('canvas'),px=pen.getContext('2d'),SIL=new WeakMap(),BOR=new WeakMap(),FOLHA=['#6f9a3a','#8fb04a','#4f7a32','#b4a24a'];
   let fa=[],po=[],br=[],esp=[],vento=[],pd=[],imp=[],prox=1,luz=null,cam=null,nivel=2,soma=0,n=0;
   const ci={k:0,p:0,g:0,ga:0,x:0,y:0},des=document.createElement('canvas'),dx2=des.getContext('2d');
-  // só no site de testes até o Wako aprovar; para liberar no oficial, trocar por true
-  const LIBERADO=/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$|^localhost$/.test(location.hostname);
-  const C=()=>LIBERADO&&CEN[S.board],tela=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+  const C=()=>CEN[S.board],tela=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
   const bola=(rgb,m)=>{const c=tela(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(m,'rgba('+rgb+',.45)');g.addColorStop(1,'rgba('+rgb+',0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c};
   // desenhos na cor do cenário, feitos uma vez
   const spr=()=>{const c=C();return c.spr||(c.spr={q:bola(c.quente,.3),b:bola(c.branco,.25),p:bola(c.po,.4),f:feixe(c.feixe),m:c.motas&&bola(c.motas,.2)})};
@@ -1250,12 +1248,23 @@ function checkOver(){
 }
 const NAME={w:'Brancas',b:'Pretas'};
 function who(s){if(X.ctl)return X.ctl.who(s);if(S.mode==='online'&&ON&&ON.cor)return s===ON.cor?'Você':'Adversário';return S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
+/* por que empatou: curto (barra ao lado do tabuleiro) e explicado (fim da partida). Texto novo também em idioma/en.js */
+const EMPATE_CURTO={stale:'Afogamento: o rei não está em xeque, mas não tem para onde ir.','50':'50 lances de cada lado sem captura e sem mover peão.',rep:'A mesma posição apareceu três vezes.',mat:'Ninguém tem peças suficientes para dar xeque-mate.'};
+function porQueEmpatou(){
+  const t=over.t,quem=opp(pos.turn),eu=S.mode==='ai'?quem===S.me:S.mode==='online'&&ON?quem===ON.cor:true; // eu: o último lance foi de uma pessoa deste aparelho
+  if(t==='stale')return['Empate por afogamento',pos.turn==='w'?'O rei branco não está em xeque, mas não tem para onde ir, e nenhuma outra peça branca pode se mover. Pela regra, isso é empate, mesmo com o outro lado ganhando de longe.':'O rei preto não está em xeque, mas não tem para onde ir, e nenhuma outra peça preta pode se mover. Pela regra, isso é empate, mesmo com o outro lado ganhando de longe.',
+    eu?'Dica: quando estiver ganhando, deixe sempre uma casa livre para o rei adversário ou faça um lance que dê xeque.':''];
+  if(t==='rep')return['Empate por repetição','A mesma posição apareceu três vezes no tabuleiro, com o mesmo lado para jogar. Pela regra do xadrez, a partida termina empatada.','Dica: se você estiver ganhando, mude o plano antes da terceira vez.'];
+  if(t==='50')return['Empate pelos 50 lances','Cada lado fez 50 lances seguidos sem capturar nada e sem mover nenhum peão. A regra encerra a partida para ela não durar para sempre.','Dica: capturar uma peça ou mover um peão faz a contagem voltar ao zero.'];
+  if(t==='mat'){const r=pos.b.find(p=>p&&p.toLowerCase()!=='k');return['Empate por falta de peças',!r?'Sobraram só os dois reis, e um rei sozinho não consegue dar xeque-mate.':r.toLowerCase()==='n'?'Além dos reis, sobrou só um cavalo. Com um cavalo e o rei não dá para fazer xeque-mate.':'Além dos reis, sobrou só um bispo. Com um bispo e o rei não dá para fazer xeque-mate.','']}
+  return null;
+}
 function showEnd(){
-  let t,p;
-  if(S.mode==='online'&&ON)[t,p]=ON.textoFim(over);
+  let t,p,d='';const emp=porQueEmpatou();
+  if(emp)[t,p,d]=emp;
+  else if(S.mode==='online'&&ON)[t,p]=ON.textoFim(over);
   else if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
-  else{t='Empate';p={stale:'Afogamento: o lado da vez não tem lance legal.','50':'Regra dos 50 lances sem captura ou movimento de peão.',rep:'A mesma posição se repetiu três vezes.',mat:'Não há material suficiente para dar mate.'}[over.t]}
-  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;if(X.onEnd)X.onEnd();
+  $('endT').textContent=t;$('endP').textContent=p;$('endD').textContent=d;$('endD').hidden=!d;$('endOv').classList.toggle('longo',!!emp);$('endOv').hidden=false;if(X.onEnd)X.onEnd();
 }
 function undo(){
   if(X.ctl||thinking||busy||!hist.length)return;
@@ -1293,7 +1302,7 @@ function update(){
   fillBar($('topBar'),top,cap);fillBar($('botBar'),opp(top),cap);
   const st=$('status'),sub=$('sub');st.classList.remove('think');
   if(S.mode==='online'&&ON)[st.textContent,sub.textContent]=ON.textoVez({over,busy,xeque:chkSq>=0,ultimo:hist.length?hist[hist.length-1].s:''});
-  else if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):'Fim de partida.'}
+  else if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):EMPATE_CURTO[over.t]||'Fim de partida.'}
   else if(thinking){st.textContent='Computador pensando';st.classList.add('think');sub.textContent=''}
   else if(busy){st.textContent='Em movimento';sub.textContent=''}
   else{st.textContent=S.mode==='ai'?(pos.turn===S.me?'Sua vez':'Vez do computador'):'Vez das '+NAME[pos.turn].toLowerCase();sub.textContent=chkSq>=0?'Xeque! Proteja o rei.':(hist.length?'Último lance: '+hist[hist.length-1].s:'Toque numa peça e depois na casa de destino.')}

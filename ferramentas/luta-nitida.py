@@ -62,7 +62,7 @@ for j, x in enumerate(clip):
             N = cv2.warpAffine(N.astype(np.float32), T[:2], (W, H), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
             k = cv2.resize(k0, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; Y = C * (1 - k) + N * k
     # a cor de dentro escorre um pouco para fora: sem franja clara ou azulada na borda do guerreiro
-    w = (a * (a > .5)).astype(np.float32); g = G(w, 4); fora = (G(Y * w[..., None], 4) / np.maximum(g, 1e-3)[..., None]).clip(0, 255) * np.clip(g * 20, 0, 1)[..., None]; b = st(a, .02, .1)[..., None]
+    w = (a * (a > .5)).astype(np.float32); g = G(w, 4); q = np.clip(g * 4, 0, 1)[..., None]; fora = (G(Y * w[..., None], 4) / np.maximum(g, 1e-3)[..., None]).clip(0, 255) * q + Y * (1 - q); b = st(a, .01, .05)[..., None] # brilho solto, longe do corpo, fica com a cor dele
     Y = Y * b + fora * (1 - b); ab = cv2.resize(x[LH:], (W, H), interpolation=cv2.INTER_CUBIC)
     enc.stdin.write(np.vstack([Y.clip(0, 255).astype(np.uint8), ab]).tobytes())
 enc.stdin.close(); enc.wait(); os.replace(tmp, sai)

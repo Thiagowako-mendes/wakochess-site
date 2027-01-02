@@ -152,7 +152,7 @@ function mostrarEmoji(e,meu){const s=el('span',{className:'on-emoji '+(meu?'meu'
 function textoFim(o){
   const eu=E&&E.cor,v=o.w===eu;
   const T={mate:['Xeque-mate!',v?'Você venceu a partida.':'Seu adversário venceu desta vez.'],desistencia:[v?'Você venceu!':'Você desistiu',v?'Seu adversário desistiu.':'A vitória ficou com o adversário.'],tempo:[v?'Você venceu!':'Seu tempo acabou',v?'O tempo do adversário acabou.':'A vitória ficou com o adversário.'],abandono:[v?'Você venceu!':'Partida encerrada',v?'O adversário saiu e não voltou em 60 segundos.':'Você ficou mais de 60 segundos fora da partida.'],
-    tempo_empate:['Empate','O tempo acabou, mas o outro lado só tem o rei e não pode dar mate.'],acordo:['Empate','Vocês dois concordaram com o empate.'],stale:['Empate','Afogamento: o lado da vez não tem lance legal.'],'50':['Empate','Regra dos 50 lances sem captura ou movimento de peão.'],rep:['Empate','A mesma posição se repetiu três vezes.'],mat:['Empate','Não há material suficiente para dar mate.']};
+    tempo_empate:['Empate','O tempo acabou, mas o outro lado só tem o rei, e um rei sozinho não consegue dar xeque-mate. Por isso ninguém vence.'],acordo:['Empate','Vocês dois concordaram com o empate.'],stale:['Empate','Afogamento: o rei não está em xeque, mas não tem para onde ir.'],'50':['Empate','50 lances de cada lado sem captura e sem mover peão.'],rep:['Empate','A mesma posição apareceu três vezes.'],mat:['Empate','Ninguém tem peças suficientes para dar xeque-mate.']};
   return T[o.t]||['Fim de partida',''];
 }
 function textoVez(x){

@@ -2,11 +2,9 @@
 // Feitos por ferramentas/sons.py com gravações CC0 (lista em sons/FONTES.txt). Cenário sem sons próprios continua com os sons simples de index.html:
 // por isso cada função devolve false quando não tocou. index.html passa os ajustes (S) e a saída de som em SOM.liga.
 window.SOM=(()=>{
-  // TESTE: fora do site oficial até o Wako aprovar; depois do ok, trocar por true
-  const LIBERADO=/^teste\.wakochess\.com\.br$|\.wakochess-site\.pages\.dev$|^localhost$/.test(location.hostname);
   const MAPA=window.WAKO_SONS||{},PECA={p:'peao',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'},bufs={};
   let S=null,ac=null,geral=null,pegaAc=null,amb=null,gesto=false,vez=0,longos=[];
-  const tem=()=>LIBERADO&&!!S&&!!MAPA[S.board],url=b=>'sons/'+b+'.mp3?v='+MAPA[b].v;
+  const tem=()=>!!S&&!!MAPA[S.board],url=b=>'sons/'+b+'.mp3?v='+MAPA[b].v;
   function saida(){if(!gesto)return null;try{ac=pegaAc();if(ac.state!=='running')ac.resume().catch(()=>{});
     if(!geral||geral.context!==ac){geral=ac.createDynamicsCompressor();geral.threshold.value=-12;geral.ratio.value=5;const fim=ac.createGain();fim.gain.value=.8;geral.connect(fim).connect(ac.destination);amb=null}return ac}catch(e){return null}}
   function carrega(b){const c=saida();if(!c||bufs[b])return;const r=bufs[b]={};
@@ -51,7 +49,7 @@ window.SOM=(()=>{
       if(k==='fim'){if(toca(PECA[(roteiro.p||'p').toLowerCase()],1,varia(),em))abaixa(1.6)}
       else if(k==='corte')toca('corte',v,varia(),em);
       else{const a=ARMA[k];if(toca(a[vez++%a.length],v,varia(),em))abaixa(.6)}}}
-  return{duelo,luta,fimDuelo(){roteiro=null},liga(s,f){S=s;pegaAc=f},tem,ambiente,para,arquivo:b=>MAPA[b]&&LIBERADO?url(b):null,
+  return{duelo,luta,fimDuelo(){roteiro=null},liga(s,f){S=s;pegaAc=f},tem,ambiente,para,arquivo:b=>MAPA[b]?url(b):null,
     // golpe da luta: o último (força 1) é o da peça que ataca; os de antes são choques leves de arma
     golpe(p,f){if(roteiro)return true;const ok=f>=1?toca(PECA[(p||'p').toLowerCase()],1,varia()):toca(vez++%2?'leve2':'leve',.35+.5*(f||.7),varia());if(ok)abaixa(f>=1?1.6:.5);return ok},
     derrota(seg){return toca('derrota',.9,seg?Math.max(.75,Math.min(1.5,1.7/seg)):1,0,true)},
