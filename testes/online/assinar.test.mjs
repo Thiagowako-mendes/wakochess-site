@@ -5,7 +5,7 @@ import juiz from'../../cloudflare/online/index.js';import{maisUmMes}from'../../c
 const real=globalThis.fetch,DIA=864e5;let B;const tokens=new Map(),J=(o,s=200)=>new Response(JSON.stringify(o),{status:s});
 const MP={orders:new Map(),pre:new Map(),faturas:[],pagos:new Map(),chaves:[],recusa:false,cai:false,idas:0};
 async function mercado(u,o){
-  MP.idas++;const m=o.method,b=o.body&&JSON.parse(o.body),p=u.pathname;assert.equal(o.headers.Authorization,'Bearer '+(env.MP_TOKEN_CARTAO&&!p.startsWith('/v1/orders')?env.MP_TOKEN_CARTAO:'MP-TESTE'));
+  MP.idas++;const m=o.method,b=o.body&&JSON.parse(o.body),p=u.pathname;assert.equal(o.headers.Authorization,'Bearer '+(env.MP_TOKEN_CARTAO&&(env.MP_PIX_REAL||!p.startsWith('/v1/orders'))?env.MP_TOKEN_CARTAO:'MP-TESTE'));
   if(m==='GET'&&MP.pressa>0){MP.pressa--;return J({message:'local_rate_limited'},429)}
   if(m==='POST'&&MP.barra>0){MP.barra--;MP.chaves.push(o.headers['X-Idempotency-Key']);return J({message:'local_rate_limited'},429)}
   if(m==='POST'){MP.chaves.push(o.headers['X-Idempotency-Key']);if(MP.cai)throw new Error('caiu');if(MP.recusa)return J({message:'recusado'},400)}
@@ -79,7 +79,9 @@ test('compra real de conferência (MP_SO): só a conta escolhida paga',async()=>
     assert.equal((await p('estado')).s,200);env.MP_SO=p.id;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');
     const q=pessoa(),r=pessoa();B.sql(`insert into public.contas(user_id,apelido,apelido_chave,avatar) values('${q.id}','Lia','lia','agua-wN'),('${r.id}','Lia 2','lia2','agua-wN')`);
     env.MP_SO='@lia';assert.equal((await r('cartao',{token:T})).erro,'desligado');assert.equal((await pessoa()('pix')).erro,'desligado');assert.equal((await q('cartao',{token:T})).cartao.status,'ativa');
-  }finally{delete env.MP_SO}
+    const v=pessoa();env.MP_SO='@ninguem, '+v.id;env.MP_PIX_REAL='sim';env.MP_TOKEN_CARTAO='MP-CARTAO';
+    const x=await v('pix');assert.ok(x.pix.codigo);pagarPix(v.linha().externo);assert.ok((await v('estado')).ate);assert.ok((await v('desistir')).devolvido);assert.equal(v.linha().status,'estornada');
+  }finally{delete env.MP_SO;delete env.MP_PIX_REAL;delete env.MP_TOKEN_CARTAO}
 });
 test('Mercado Pago pede para esperar (429): a consulta tenta de novo',async()=>{
   const p=pessoa();MP.pressa=2;assert.equal((await p('cartao',{token:T})).cartao.status,'ativa');assert.equal(MP.pressa,0);

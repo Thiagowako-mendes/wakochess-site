@@ -20,7 +20,8 @@ const barrado=d=>!!d&&d.message==='local_rate_limited';
 function mercadoPago(env){
   // Pix e cartão podem ter chaves separadas: o Mercado Pago só testa assinatura com as chaves de um vendedor de teste
   return async(metodo,cam,corpo,chave,extra)=>{
-    const token=segredo(cam.startsWith('/v1/orders')?env.MP_TOKEN:env.MP_TOKEN_CARTAO||env.MP_TOKEN);
+    // MP_PIX_REAL: no site de testes, um Pix de verdade para conferir, com a mesma chave de produção do cartão
+    const token=segredo(cam.startsWith('/v1/orders')&&!env.MP_PIX_REAL?env.MP_TOKEN:env.MP_TOKEN_CARTAO||env.MP_TOKEN);
     let r,d;
     for(let vez=0;;vez++){
       r=await fetch('https://api.mercadopago.com'+cam,{method:metodo,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,...(corpo&&{'Content-Type':'application/json'}),...(chave&&{'X-Idempotency-Key':chave}),...extra},body:corpo&&JSON.stringify(corpo)});
@@ -114,7 +115,8 @@ export function assinaturas(env,{rest,chave}){
       console.log('motivo',a.criada_em,JSON.stringify(r.map(p=>({id:p.id,st:p.status,det:p.status_detail,meio:p.payment_method_id,banco:p.issuer_id,op:p.operation_type,real:p.live_mode,modo:p.processing_mode,nome:p.statement_descriptor,ponto:p.point_of_interaction?.type,dados:p.point_of_interaction?.transaction_data?.subscription_sequence}))));
     }
   }
-  async function escolhida(u,so=env.MP_SO){
+  async function escolhida(u,lista=env.MP_SO){for(const so of lista.split(','))if(await umaEscolhida(u,so.trim()))return true;return false}
+  async function umaEscolhida(u,so){
     if(!so.startsWith('@'))return u.id===so;
     const c=(await (await rest('contas?select=apelido_chave&user_id=eq.'+u.id)).json())[0];
     console.log('conta escolhida',await (await rest('contas?select=criada_em&apelido_chave=eq.'+encodeURIComponent(so.slice(1)))).text());
