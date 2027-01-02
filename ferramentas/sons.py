@@ -203,6 +203,34 @@ def selva():
     g.update(armas())
     return g, junta((0, volta(a / abs(a).max(), 14)), (0, volta(b / abs(b).max(), 14) * .7), pico=.8)
 
+def especiais_agua():
+    # ATAQUES ESPECIAIS DA ÁGUA (prontos, ainda fora do jogo): a peça vira bicho gigante. Partes soltas, para casar com os vídeos quando saírem.
+    D = {'sala': .4, 'cauda': .9}
+    def nado(batidas, passo, forte): # cada batida de cauda empurra a água
+        c = []
+        for k in range(batidas):
+            t, v = k * passo, forte * (.55 + .45 * (k + 1) / batidas)
+            c += [(t, som('whooshes/whoosh-slow-medium', v, .5, lp=1500, sobe=.05)), (t + .12, grave(58, .6, v * .9, 40)), (t + .1, bolhas(.5, v * .3, 9, 240, 700))]
+        return c
+    def quebra(v=1): # o mármore racha
+        return [(0, som(I + 'impactMining_001', .7 * v, .8)), (.16, som(I + 'impactMining_003', .6 * v, .9)), (.34, som(O + 'ice-1', .6 * v, .7)), (.48, som(I + 'impactMining_002', .8 * v, .7)), (.62, som(I + 'impactMining_004', .9 * v, .6)), (.64, graos(.7, .35 * v, 1500, 4500, 600))]
+    return {
+      'tubarao-1-transforma': junta(*quebra(), (0, som('risers-and-fallers/riser-1s-strong', .5, .8, lp=3000, dur=.95)), (.95, som('booms-and-bass/boom-drop-strong', .9, .8, dur=1.3, some=.6)), (.95, grave(46, 1.3, 1)), (.95, bolhas(1.1, .5, 40, 220, 900)), (1.0, som(O + 'roar-2', .8, .55, lp=1800, dur=1.3, some=.6)), lp=5000, **D),
+      'tubarao-2-aproxima': junta(*nado(4, .42, 1), (0, grave(40, 1.9, .5, 46)), lp=2600, **D),
+      'tubarao-3-desvia': junta((0, lamina(620, .6, .9, 9, 20, 6000, .55)), (0, som(I + 'impactWood_heavy_003', .8, .7)), (0, som(I + 'impactPunch_heavy_002', .9, .7)), (0, grave(80, .4, .9)), (.03, som('whooshes/whoosh-fast-hard', .5, .7)), (.05, bolhas(.5, .3, 10)), lp=4500, **D),
+      # bote, boca fechando (.42) e a engolida
+      'tubarao-4-engole': junta((0, som('whooshes/whoosh-medium-hard', .9, .6, lp=2600)), (.05, som(O + 'roar-4', .9, .6, lp=2600, dur=.6, some=.2)), (.42, som(C + 'slam-massive', 1, .8, dur=1.7, some=.9)), (.42, som(I + 'impactWood_heavy_002', 1, .6)), (.42, som(O + 'wood_chop-4', .7, .6)), (.42, som(R + 'chop', 1, .7)), (.43, som(O + 'twig_snap-1', .9, .6)), (.5, som(O + 'twig_snap-2', .8, .65)), (.43, som(I + 'impactPlate_medium_001', .8, .7)), (.43, som(I + 'impactMetal_heavy_001', .6, .7)), (.42, bolhas(.9, .5, 40, 260, 1300)), (.42, grave(52, 1.1, .9)), (.62, som(O + 'squish-2', .6, .5)), (.8, som(O + 'drink-2', .7, .5, dur=.5, some=.15)), (.84, grave(120, .35, .7, 55)), lp=4200, **D),
+      'tubarao-5-bolhas': junta((0, som(O + 'splash-2', .5, .6, lp=3000, dur=1, some=.5)), (0, bolhas(2, 1, 120, 260, 1500)), (0, som(O + 'bubbles-1', .7, .85, dur=2, some=.8)), (.9, som('whooshes/whoosh-slow-soft', .5, .5, lp=1200)), (1.0, som(O + 'roar-2', .5, .5, lp=900, dur=1.2, some=.6)), lp=5200, **D),
+      'polvo-1-transforma': junta(*quebra(.9), (0, som('risers-and-fallers/riser-1s-strong', .5, .65, lp=2600, dur=.95)), (.5, som(O + 'squish-4', .6, .45)), (.95, som('booms-and-bass/boom-drop-strong', .9, .7, dur=1.4, some=.6)), (.95, grave(42, 1.4, 1)), (.95, som(O + 'squish-5', .7, .4)), (1.05, som(O + 'zombie-2', .5, .45, lp=1200, dur=1.3, some=.6)), (.95, bolhas(1.1, .45, 34, 200, 800)), lp=4800, **D),
+      # ventosas grudando e soltando, cada tentáculo no seu tempo
+      'polvo-2-aproxima': junta((0, grave(44, 2, .5, 38)), *[(t, som(O + f'squish-{n}', v, q, lp=3200)) for t, n, v, q in [(0, 1, .7, .5), (.27, 3, .6, .6), (.45, 2, .8, .42), (.78, 4, .7, .55), (1.02, 5, .7, .45), (1.3, 1, .9, .42), (1.55, 3, .7, .5)]], *[(t, som(O + f'pop-{n}', .35, .6, lp=3000)) for t, n in [(.2, 1), (.38, 3), (.7, 2), (.95, 4), (1.22, 1), (1.48, 2)]], (.2, som('whooshes/whoosh-slow-soft', .5, .5, lp=1100)), lp=3600, **D),
+      'polvo-3-desvia': junta((0, som(O + 'whip-1', .8, .7)), (.1, lamina(1500, .45, .8, 11, 12)), (.1, som(I + 'impactWood_medium_003', .8, .85)), (.1, som(O + 'squish-3', .7, .6)), (.1, grave(100, .3, .8)), (.14, bolhas(.5, .3, 10)), lp=4500, **D),
+      'polvo-4-agarra': junta((0, som('whooshes/whoosh-fast-hard', .9, .6)), (.12, som(O + 'whip-1', .6, .5)), (.22, som(I + 'impactPunch_heavy_004', 1, .65)), (.22, som(O + 'slap-1', .8, .55)), (.22, grave(66, .8, 1.1)), (.3, som(O + 'squish-2', .9, .5)), (.5, som(O + 'squish-4', .7, .45)), lp=4000, **D),
+      # aperta cada vez mais: rangido e coração, até estourar em bolhas (1.0)
+      'polvo-5-aperta': junta((0, som(O + 'squish-5', .7, .38)), (.3, som(O + 'squish-2', .8, .42)), (.1, som(I + 'impactPlate_medium_003', .5, .5)), (.45, som(I + 'impactPlate_medium_004', .6, .45)), (.7, som(I + 'impactMetal_heavy_001', .7, .6)), (0, som('risers-and-fallers/riser-1s-strong', .55, .9, lp=3000, dur=1, some=.02)), *[(t, grave(60, .3, .9)) for t in (0, .35, .62, .82)], (1, som(C + 'slam-big', 1, .75, dur=1.6, some=.8)), (1, som(O + 'splash-2', .6, .6, lp=3500, dur=1, some=.5)), (1, grave(50, 1.3, 1.3)), (1, bolhas(2, .9, 120, 260, 1500)), (1.02, som(O + 'bubbles-1', .6, .85, dur=1.9, some=.8)), lp=5200, **D),
+      'polvo-6-fim': junta((0, som(O + 'zombie-2', .8, .4, lp=1000, dur=1.5, some=.7)), (0, grave(44, 1.4, .8)), (.2, som(O + 'squish-1', .4, .4)), (.1, bolhas(1.2, .3, 20, 220, 800)), lp=2600, pico=.7, **D),
+    }
+
 MUNDOS = {'egito': egito, 'agua': agua, 'selva': selva}
 def rms(x): return np.sqrt((x ** 2).mean())
 def main():
@@ -221,4 +249,14 @@ def main():
     open(AQUI + '/FONTES.txt', 'w').write('Gravações usadas nos sons do Wako Chess. Todas CC0 1.0 (domínio público: uso comercial livre, sem crédito obrigatório), conforme os pacotes de origem.\n'
       'impact-sounds, rpg-audio: Kenney (kenney.nl). opengameart: autores do OpenGameArt; freesound: autores do Freesound (FSD50K, só os CC0). Esses quatro vêm do pacote npm game-sound-effects.\n'
       'As outras pastas: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), do pacote npm @fastmotion/sfx.\nAreia, bolhas em notas e graves: feitos em código por ferramentas/sons.py.\n\n' + '\n'.join(sorted(usados)) + '\n')
-main()
+def solta(f, x):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '160k', f], input=x.astype(np.float32).tobytes(), check=True)
+# python3 ferramentas/sons.py <pacotes> especiais <pasta de saída>: um mp3 por parte do ataque especial
+if sys.argv[2:3] == ['especiais']:
+    os.makedirs(sys.argv[3], exist_ok=True)
+    nivel = {'2-aproxima': .5, '6-fim': .5, '3-desvia': .75, '1-transforma': .85, '5-bolhas': .6, '4-agarra': .85}
+    for n, x in especiais_agua().items():
+        # menos grave e mais médio, para o alto-falante do celular também mostrar o peso
+        x = filtra(x, hp=260) * 2.2 + x * .55; x = np.tanh(x / abs(x).max() * 1.8); x *= .92 / abs(x).max() * nivel.get(n.split('-', 1)[1], 1)
+        solta(f'{sys.argv[3]}/{n}.mp3', x); print(n, round(len(x) / SR, 2), 's')
+else: main()
