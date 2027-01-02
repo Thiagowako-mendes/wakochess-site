@@ -39,7 +39,8 @@ pagina('index.html', 'en/index.html', h => endereco(h, '', 'en/')
   .replace('img/capa.jpg', 'img/capa-en.jpg').replace('img/clash.webp', 'img/clash-en.webp') // fotos sem a legenda em português
   // Pix só funciona com banco brasileiro: fica fora da página em inglês
   .replace(/<dialog class="pix"[\s\S]*?<\/dialog>\n*/, '').replace(/ *<button[^>]*id="apoiarPix"[\s\S]*?<\/button>\n/, '')
-  .replace(/<script src="(pix|apoio\/apoio)\.js"><\/script>\n?/g, '')
+  .replace('<script src="apoio/apoio.js">', '<script src="en/assinar/botao.js">')
+  .replace(/<script src="pix\.js"><\/script>\n?/, '')
   // o ranking é montado na hora e precisa da lista de traduções
   .replace('<script src="conta/conta.js">', '<script src="idioma/en.js"></script>\n<script src="conta/conta.js">')
   .replace(/<div class="idioma"[\s\S]*?<\/div>/, '<div class="idioma" role="group" aria-label="Language"><a href="?lang=pt" hreflang="pt-BR" lang="pt-BR" aria-label="Português">PT</a><span aria-current="true">EN</span></div>'));
