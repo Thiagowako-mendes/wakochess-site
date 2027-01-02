@@ -1446,6 +1446,8 @@ window.WakoJogo={
   lances:()=>hist.map(h=>lanceTxt(h.m)),notacao:()=>hist.map(h=>h.s),
   definirModo(m){S.mode=m;update()},
   // Bullet: sem animação para os dois; a escolha da pessoa fica guardada em LOCAL.duel e volta na saída
+  get emLuta(){return!$('cine').hidden},
+  pularLuta(){if(!$('cine').hidden)$('skip').click()},
   get soPuro(){return!!LOCAL&&'duel'in LOCAL},
   // a sala manda no cenário; ao sair, volta a escolha do aparelho. Com ou sem animação é de cada um
   async usarSala(c){if(!LOCAL)LOCAL={board:S.board};if(!!c.puro!==('duel'in LOCAL)){if(c.puro){LOCAL.duel=S.duel;S.duel=false}else{S.duel=LOCAL.duel;delete LOCAL.duel}}if(isLib(c.cenario)&&c.cenario!==S.board){S.board=c.cenario;await trocarCenario()}update()},

@@ -30,14 +30,9 @@ export const vez=e=>e.lances.length%2?'b':'w';
 
 // Com ou sem animação é de cada um (anim). Sala criada antes disso só tem "duelo", igual para os dois.
 const animDe=e=>ehBullet(e.ritmo)?{w:false,b:false}:e.anim||{w:e.duelo,b:e.duelo};
-// Até quando o relógio de `outro` espera depois do lance de `cor`: só para enquanto a tela dele mostra a luta.
-// Se quem jogou está sem animação, pode responder antes de o outro terminar de ver a luta anterior (ve): conta o que falta.
-function soltaRelogio(e,cor,outro,cap,agora){
-  const a=animDe(e),ve=e.ve||{w:0,b:0},base=a[outro]&&!a[cor]?Math.max(agora,ve[outro]):agora;
-  const em=base+(cap&&a[outro]?PAUSA_DUELO:PAUSA_LANCE);
-  if(cap)e.ve={[cor]:a[cor]?agora+PAUSA_DUELO:0,[outro]:a[outro]?em:0};
-  return em;
-}
+// O relógio só para nas lutas quando os dois jogam com animação. Se um está no xadrez puro, ninguém para: quem assiste
+// gasta do próprio tempo (e pode pular), para nunca atrapalhar quem joga rápido.
+const soltaRelogio=(e,cap,agora)=>{const a=animDe(e);return agora+(cap&&a.w&&a.b?PAUSA_DUELO:PAUSA_LANCE)};
 export function entrar(e,eu,duelo){
   const c=corDe(e,eu);if(c)return c;
   if(e.status!=='esperando')throw new Erro(e.fim&&e.fim.t==='cancelada'?'nao_existe':'cheia');
@@ -94,7 +89,7 @@ export function agir(e,cor,acao,d,agora){
       else if(iguais>=2)terminar(e,{t:'rep'});
       else if(insufficient(np.b))terminar(e,{t:'mat'});
       // o relógio só começa depois que os dois fizeram o primeiro lance
-      else e.em=e.rel&&e.lances.length>=2?soltaRelogio(e,cor,outro,!!m.cap,agora):null;
+      else e.em=e.rel&&e.lances.length>=2?soltaRelogio(e,!!m.cap,agora):null;
       return true}
     case'animacao':{
       const a=animDe(e);if(typeof d.liga!=='boolean')throw new Erro('pedido_invalido');if(a[cor]===d.liga||ehBullet(e.ritmo))return mudou;
@@ -119,11 +114,11 @@ export function agir(e,cor,acao,d,agora){
     case'revanche':
       if(e.status!=='fim'||!e.jog.w||!e.jog.b)throw new Erro('nao_esta_em_jogo');
       if(e.revanche!==outro){if(e.revanche===cor)return mudou;e.revanche=cor;return true}
-      Object.assign(e,{status:'jogando',jog:{w:e.jog.b,b:e.jog.w},anim:{w:animDe(e).b,b:animDe(e).w},ve:null,partida:e.partida+1,lances:[],rel:relogioNovo(e.ritmo),em:null,fim:null,empate:null,empateEm:{w:-1,b:-1},revanche:null,aus:{w:null,b:null}});
+      Object.assign(e,{status:'jogando',jog:{w:e.jog.b,b:e.jog.w},anim:{w:animDe(e).b,b:animDe(e).w},partida:e.partida+1,lances:[],rel:relogioNovo(e.ritmo),em:null,fim:null,empate:null,empateEm:{w:-1,b:-1},revanche:null,aus:{w:null,b:null}});
       return true;
   }
   throw new Erro('pedido_invalido');
 }
 export function publico(e,cor,codigo,versao,agora){
-  const{jog,empateEm,ve,...r}=e;return{...r,anim:animDe(e),cor,codigo,versao,agora};
+  const{jog,empateEm,...r}=e;return{...r,anim:animDe(e),cor,codigo,versao,agora};
 }

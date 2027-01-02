@@ -83,7 +83,10 @@ async function acertar(){
   try{for(;;){
     const e=E;if(!e||e.status==='esperando'||!e.lances)break;
     if(e.partida!==partida){partida=e.partida;enviando=0;J.identificar(e.codigo+'#'+e.partida,e.cor);await J.usarSala({...e,puro:estilo(e.ritmo)==='Bullet'});J.repor(e.lances);continue}
-    if(J.ocupado){if(e.status==='fim')J.soltarPromo();await new Promise(r=>setTimeout(r,80));continue}
+    if(J.ocupado){if(e.status==='fim')J.soltarPromo();
+      // o adversário já respondeu: pula o resto da minha luta, para ninguém esperar
+      if(e.lances.length>J.lances().length+1)J.pularLuta();
+      await new Promise(r=>setTimeout(r,80));continue}
     const meus=J.lances(),n=meus.length,srv=e.lances;
     const igual=meus.slice(0,srv.length).every((t,i)=>t===srv[i]);
     if(!igual||(n>srv.length&&(!enviando||e.status==='fim'))){J.repor(srv);continue}
@@ -123,7 +126,7 @@ const criar=()=>{
   abrir('criar',{ritmo:esc.ritmo==='meu'?esc.min+'+'+esc.inc:esc.ritmo,cor:esc.cor,duelo:J.duelo,cenario:J.cenario});
 };
 const entrar=c=>abrir('entrar',{codigo:c,duelo:J.duelo});
-// cada um joga com ou sem animação na própria tela; o servidor só precisa saber para parar o relógio de quem assiste às lutas
+// cada um joga com ou sem animação na própria tela; o servidor só precisa saber para parar o relógio nas lutas quando os dois assistem
 let contando=false;
 async function contarAnimacao(){
   if(contando||!E||!E.anim||estilo(E.ritmo)==='Bullet'||E.anim[E.cor]===J.duelo)return;
@@ -198,7 +201,7 @@ function segmento(k,itens,mudou){const d=el('div',{className:'seg wrap'});for(co
   const nome=el('b',{}),texto=el('span',{});dica.append(nome,' ',texto);
   const ver=()=>{meu.hidden=esc.ritmo!=='meu';const n=estilo(esc.ritmo==='meu'?entre(esc.min,1,180)+'+'+entre(esc.inc,0,60):esc.ritmo);
     nome.textContent=esc.ritmo==='meu'?n:'';nome.hidden=!nome.textContent;
-    texto.textContent=n==='Bullet'?'No Bullet a partida é sempre sem animação, para os dois: cada segundo conta.':DICAS[esc.ritmo]||(esc.ritmo.endsWith('+0')?'Esse é o tempo de cada um para a partida toda. O relógio para enquanto você assiste às lutas.':'Cada lance devolve alguns segundos ao relógio, que também para enquanto você assiste às lutas.')};
+    texto.textContent=n==='Bullet'?'No Bullet a partida é sempre sem animação, para os dois: cada segundo conta.':DICAS[esc.ritmo]||(esc.ritmo.endsWith('+0')?'Esse é o tempo de cada um para a partida toda. O relógio só para nas lutas se os dois jogam com animação.':'Cada lance devolve alguns segundos ao relógio. Ele só para nas lutas se os dois jogam com animação.')};
   const segRitmo=segmento('ritmo',TEMPOS,ver);segRitmo.classList.add('on-tempos');ver();
   for(const[i,n]of[[7,''],[4,'Rápida'],[1,'Blitz'],[0,'Bullet']])segRitmo.insertBefore(el('b',{textContent:n}),segRitmo.children[i]);
   $('onOpts').append(el('label',{textContent:'Tempo para cada um'}),segRitmo,meu,dica,
@@ -246,6 +249,7 @@ function pintar(){
     else if(agora<avisoAte)t=aviso;
     else if(jog&&E.empate===E.cor)t='Você propôs empate. Esperando a resposta.';
     else if(jog&&E.em&&srv()<E.em-600)t='Relógio parado durante o confronto.';
+    else if(jog&&E.rel&&E.anim&&J.emLuta&&!E.anim[opp(E.cor)])t='Seu adversário joga xadrez puro: o relógio não para nas lutas. Para ir direto, toque em Pular.';
     else if(E&&E.status==='fim'&&E.revanche===opp(E.cor))t='Seu adversário quer revanche!';
     else if(E&&E.status==='fim'&&E.revanche===E.cor)t='Esperando o adversário aceitar a revanche.';
   }
