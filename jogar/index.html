@@ -54,7 +54,7 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 .card{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:20px 22px;text-align:center;box-shadow:0 20px 50px #000c;animation:rise .45s cubic-bezier(.2,1.4,.4,1);max-width:86%}
 @keyframes rise{from{transform:translateY(20px) scale(.9);opacity:0}}
 .card h2{font:900 clamp(22px,4vw,32px)/1.1 Unbounded,system-ui,sans-serif;color:var(--gold);margin:0 0 6px}
-.card p{margin:0 0 14px;color:var(--mute)}
+.card p{margin:0 0 14px;color:var(--mute)}#endP,#endD{max-width:46ch;margin-inline:auto;text-wrap:pretty}#endD{font-size:.92em;color:var(--gold)}@media(max-width:760px),(max-height:560px){#endOv.longo{position:fixed;z-index:60;overflow:auto;padding:12px 0}}
 .promo{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:8px;justify-content:center}
 .promo button{display:grid;gap:4px;justify-items:center;padding:8px 2px 6px;font-size:13px;line-height:1.2;color:#fff;background:radial-gradient(circle at 50% 38%,#5f9a98,#164047 72%)}
 .promo button:is(:hover,:focus-visible){box-shadow:0 0 0 2px #ffcf4a,0 0 20px #ffcf4a88}
@@ -227,7 +227,7 @@ main{max-width:none;padding:6px 20px 16px;gap:16px}
     <div id="vid" hidden><video id="dv" playsinline></video></div>
     <div class="ov" id="promoOv" hidden><div class="card"><h2>Promoção</h2><p>Escolha quem o peão vai virar</p><div class="promo" id="promo"></div></div></div>
     <div class="ov" id="onOv" hidden><div class="card" id="onCard"></div></div>
-    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><button id="anEnd" hidden>Analisar com o treinador</button><p id="provaFim" hidden></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
+    <div class="ov" id="endOv" hidden><div class="card"><h2 id="endT"></h2><p id="endP"></p><p id="endD" hidden></p><button id="anEnd" hidden>Analisar com o treinador</button><p id="provaFim" hidden></p><button id="mkVid" hidden>🎬 Criar vídeo da partida</button><div class="row"><button id="again">Jogar de novo</button><button class="ghost" id="shareB" hidden>Compartilhar</button><button class="ghost" id="look">Ver tabuleiro</button></div></div></div>
     <div class="ov" id="novoOv" role="dialog" aria-labelledby="novoT" hidden><div class="card"><h2 id="novoT">Começar outro jogo?</h2><p>A partida que está no tabuleiro vai parar aqui.</p><div class="row"><button id="novoS">Novo jogo</button><button class="ghost" id="novoN">Continuar jogando</button></div></div></div>
   </div>
   <div class="bar" id="botBar"><span class="dot"></span><b></b><span class="caps"></span><span class="adv"></span></div>
@@ -1250,12 +1250,23 @@ function checkOver(){
 }
 const NAME={w:'Brancas',b:'Pretas'};
 function who(s){if(X.ctl)return X.ctl.who(s);if(S.mode==='online'&&ON&&ON.cor)return s===ON.cor?'Você':'Adversário';return S.mode==='ai'?(s===S.me?'Você':'Computador'):NAME[s]}
+/* por que empatou: curto (barra ao lado do tabuleiro) e explicado (fim da partida). Texto novo também em idioma/en.js */
+const EMPATE_CURTO={stale:'Afogamento: o rei não está em xeque, mas não tem para onde ir.','50':'50 lances de cada lado sem captura e sem mover peão.',rep:'A mesma posição apareceu três vezes.',mat:'Ninguém tem peças suficientes para dar xeque-mate.'};
+function porQueEmpatou(){
+  const t=over.t,quem=opp(pos.turn),eu=S.mode==='ai'?quem===S.me:S.mode==='online'&&ON?quem===ON.cor:true; // eu: o último lance foi de uma pessoa deste aparelho
+  if(t==='stale')return['Empate por afogamento',pos.turn==='w'?'O rei branco não está em xeque, mas não tem para onde ir, e nenhuma outra peça branca pode se mover. Pela regra, isso é empate, mesmo com o outro lado ganhando de longe.':'O rei preto não está em xeque, mas não tem para onde ir, e nenhuma outra peça preta pode se mover. Pela regra, isso é empate, mesmo com o outro lado ganhando de longe.',
+    eu?'Dica: quando estiver ganhando, deixe sempre uma casa livre para o rei adversário ou faça um lance que dê xeque.':''];
+  if(t==='rep')return['Empate por repetição','A mesma posição apareceu três vezes no tabuleiro, com o mesmo lado para jogar. Pela regra do xadrez, a partida termina empatada.','Dica: se você estiver ganhando, mude o plano antes da terceira vez.'];
+  if(t==='50')return['Empate pelos 50 lances','Cada lado fez 50 lances seguidos sem capturar nada e sem mover nenhum peão. A regra encerra a partida para ela não durar para sempre.','Dica: capturar uma peça ou mover um peão faz a contagem voltar ao zero.'];
+  if(t==='mat'){const r=pos.b.find(p=>p&&p.toLowerCase()!=='k');return['Empate por falta de peças',!r?'Sobraram só os dois reis, e um rei sozinho não consegue dar xeque-mate.':r.toLowerCase()==='n'?'Além dos reis, sobrou só um cavalo. Com um cavalo e o rei não dá para fazer xeque-mate.':'Além dos reis, sobrou só um bispo. Com um bispo e o rei não dá para fazer xeque-mate.','']}
+  return null;
+}
 function showEnd(){
-  let t,p;
-  if(S.mode==='online'&&ON)[t,p]=ON.textoFim(over);
+  let t,p,d='';const emp=porQueEmpatou();
+  if(emp)[t,p,d]=emp;
+  else if(S.mode==='online'&&ON)[t,p]=ON.textoFim(over);
   else if(over.t==='mate'){t='Xeque-mate!';p=S.mode==='ai'?(over.w===S.me?'Você venceu o computador.':'O computador venceu desta vez.'):NAME[over.w]+' vencem a partida.'}
-  else{t='Empate';p={stale:'Afogamento: o lado da vez não tem lance legal.','50':'Regra dos 50 lances sem captura ou movimento de peão.',rep:'A mesma posição se repetiu três vezes.',mat:'Não há material suficiente para dar mate.'}[over.t]}
-  $('endT').textContent=t;$('endP').textContent=p;$('endOv').hidden=false;if(X.onEnd)X.onEnd();
+  $('endT').textContent=t;$('endP').textContent=p;$('endD').textContent=d;$('endD').hidden=!d;$('endOv').classList.toggle('longo',!!emp);$('endOv').hidden=false;if(X.onEnd)X.onEnd();
 }
 function undo(){
   if(X.ctl||thinking||busy||!hist.length)return;
@@ -1293,7 +1304,7 @@ function update(){
   fillBar($('topBar'),top,cap);fillBar($('botBar'),opp(top),cap);
   const st=$('status'),sub=$('sub');st.classList.remove('think');
   if(S.mode==='online'&&ON)[st.textContent,sub.textContent]=ON.textoVez({over,busy,xeque:chkSq>=0,ultimo:hist.length?hist[hist.length-1].s:''});
-  else if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):'Fim de partida.'}
+  else if(over){st.textContent=over.t==='mate'?'Xeque-mate':'Empate';sub.textContent=over.t==='mate'?(S.mode==='ai'?(over.w===S.me?'Você venceu.':'O computador venceu.'):NAME[over.w]+' vencem.'):EMPATE_CURTO[over.t]||'Fim de partida.'}
   else if(thinking){st.textContent='Computador pensando';st.classList.add('think');sub.textContent=''}
   else if(busy){st.textContent='Em movimento';sub.textContent=''}
   else{st.textContent=S.mode==='ai'?(pos.turn===S.me?'Sua vez':'Vez do computador'):'Vez das '+NAME[pos.turn].toLowerCase();sub.textContent=chkSq>=0?'Xeque! Proteja o rei.':(hist.length?'Último lance: '+hist[hist.length-1].s:'Toque numa peça e depois na casa de destino.')}
