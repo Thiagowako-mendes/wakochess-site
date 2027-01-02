@@ -214,7 +214,7 @@ function cartaoEspera(){
 function agirCancelar(){pedir('desistir').catch(()=>{});sair()}
 function pintar(){
   const on=J.modo==='online',jog=on&&E&&E.status==='jogando',naSala=on&&(!!E||entrando),agora=Date.now();
-  $('onOpts').hidden=!on||naSala;$('newG').hidden=on;$('newG').parentElement.querySelector('.tools').hidden=on;
+  $('onOpts').hidden=!on||naSala;$('newG').hidden=on;$('undo').parentElement.hidden=on;
   for(const id of['modeSeg','thSeg','duelSeg','tabSeg'])$(id).inert=naSala;
   document.body.classList.toggle('on-sala',naSala);
   // cartões sobre o tabuleiro

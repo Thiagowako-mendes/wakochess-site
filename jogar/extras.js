@@ -312,14 +312,14 @@ $('diaIr').addEventListener('click',e=>{e.preventDefault();abre('puzzles','dia')
 pintaConvite();
 
 /* ---------- abas ---------- */
-const jogarBox=$('newG').closest('.box'),vidBox=$('vidIn').closest('.box');
+const jogarBox=$('thSeg').closest('.box');
 function abre(t,m){
   if(t===tab)return;
   if(X.analise)X.analise.fecha();
   if(tab==='jogar')guardado=X.snap();
   tab=t;pz=null;aberto=null;
   for(const b of $('tabSeg').children)b.setAttribute('aria-pressed',String(b.dataset.v===t));
-  jogarBox.hidden=vidBox.hidden=t!=='jogar';$('pzBox').hidden=t!=='puzzles';$('hxBox').hidden=t!=='historico';
+  jogarBox.hidden=$('novoW').hidden=t!=='jogar';$('pzBox').hidden=t!=='puzzles';$('hxBox').hidden=t!=='historico';
   $('diaOv').hidden=true;$('diaIr').hidden=t==='puzzles';
   // abre no puzzle do dia enquanto ele não foi resolvido
   if(t==='puzzles'){modo=m||(feito()?'treino':'dia');return inicia()}
