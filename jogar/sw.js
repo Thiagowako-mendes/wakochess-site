@@ -1,5 +1,5 @@
 // Wako Chess: guarda o jogo para abrir sem internet depois da primeira visita.
-const C='wako-chess-v90';
+const C='wako-chess-v92';
 // OFF: arquivos que a pessoa baixou para jogar sem internet (familia.js usa o mesmo nome)
 const OFF='wako-offline-1';
 // MOTOR: Stockfish da análise (7 MB). Fica num cache próprio para não baixar de novo a cada versão do jogo

@@ -41,7 +41,7 @@ main{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-temp
 /* tabuleiro inclinado: o chão vai numa camada própria, entortada pela placa de vídeo; as peças continuam em pé no #cv */
 #incF,#incG{position:absolute;pointer-events:none}#incF{inset:0;background:#07303f}#incG{left:0;top:0;transform-origin:0 0;will-change:transform;-webkit-mask:linear-gradient(90deg,#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000),linear-gradient(#0000,#000 var(--pe),#000 calc(100% - var(--pe)),#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
 #incA{position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;place-content:center;justify-items:center;gap:10px;animation:fade .35s}
-#incA svg{width:clamp(46px,9vw,64px);fill:#fff;stroke:#04161a;stroke-width:1.1;stroke-linejoin:round;filter:drop-shadow(0 3px 6px #000a);animation:incMao 4.4s ease-in-out both}
+#incA svg{width:clamp(46px,9vw,64px);fill:#fff;stroke:#04161a;stroke-width:1.1;stroke-linejoin:round;filter:drop-shadow(0 3px 6px #000a);animation:incMao 2.6s ease-in-out both}
 #incA p{margin:0;text-wrap:balance;max-width:min(86%,340px);justify-self:center;text-align:center;background:#04161ae0;color:#fff;border:1px solid #ffffff3a;border-radius:12px;padding:9px 14px;font-weight:600;font-size:clamp(14px,2vw,17px);line-height:1.3}
 @keyframes incMao{0%,12%{transform:none}38%{transform:translate(46px,16px)}68%{transform:translate(-46px,16px)}92%,100%{transform:none}}
 @media(prefers-reduced-motion:reduce){#incA,#incA svg{animation:none}}
@@ -544,16 +544,15 @@ const INC=(()=>{
       G.style.width=w+'px';G.style.height=h+'px';
       G.style.transform='matrix3d('+[m[0][0],m[1][0],0,m[2][0],m[0][1],m[1][1],0,m[2][1],0,0,z,0,m[0][2],m[1][2],0,m[2][2]].map(f).join()+')'}};
   $('incB').onclick=()=>{o.calaAviso();o.botao()};
-  /* aviso do começo da partida: a mão arrasta e o tabuleiro acompanha. Aparece no máximo em 3 partidas e nunca mais depois que a pessoa inclina */
-  const CH='wako-inclinar',le=()=>{try{return localStorage.getItem(CH)||'0'}catch(e){return'ok'}},grava=v=>{try{localStorage.setItem(CH,v)}catch(e){}};let t1,t2;
-  o.aprendeu=()=>{if(le()!=='ok')grava('ok')};
+  /* aviso rápido (3 s): a mão arrasta e o tabuleiro acompanha. Aparece uma vez cada vez que o jogo é aberto, na primeira partida, e some no primeiro toque */
+  let t1,t2,visto=false;
   o.calaAviso=()=>{clearTimeout(t1);clearTimeout(t2);o.demo=null;$('incA').hidden=true};
-  o.aviso=()=>{o.calaAviso();if(le()==='ok'||+le()>=3)return;const g=gid,tenta=()=>{
+  o.aviso=()=>{o.calaAviso();if(visto)return;const g=gid,tenta=()=>{
     if(g!==gid||X.ctl||S.mode==='online'||!human()||sel>=0||hist.length>1||o.p||o.y||[...stage.querySelectorAll('.ov,#load')].some(e=>!e.hidden))return;
     const q=stage.getBoundingClientRect();if(document.hidden||q.top<-q.height*.25||q.bottom>innerHeight+q.height*.25){t1=setTimeout(tenta,500);return} // só quando o tabuleiro está à vista
-    grava(String(+le()+1));$('incA').hidden=false;const t0=performance.now();
-    if(!RM)o.demo=()=>{const t=(performance.now()-t0)/4400;if(t>=1)return null;const x=t<.12?0:t<.38?(t-.12)/.26:t<.68?1-(t-.38)/.15:t<.92?-1+(t-.68)/.24:0;return[7*Math.sin(Math.PI*t),15*x]};
-    t2=setTimeout(o.calaAviso,RM?6000:5200)};t1=setTimeout(tenta,1400)};
+    visto=true;$('incA').hidden=false;const t0=performance.now();
+    if(!RM)o.demo=()=>{const t=(performance.now()-t0)/2600;if(t>=1)return null;const x=t<.12?0:t<.38?(t-.12)/.26:t<.68?1-(t-.38)/.15:t<.92?-1+(t-.68)/.24:0;return[7*Math.sin(Math.PI*t),15*x]};
+    t2=setTimeout(o.calaAviso,3000)};t1=setTimeout(tenta,900)};
   return o})();
 
 /* ---------- tweens ---------- */
@@ -1339,9 +1338,9 @@ function sqAt(e){
   if(alvo&&!pos.b[ps])return ps;
   // a tall piece standing in front can cover the square above: test sprites front to back
   const no=o=>INC.W?INC.vai(o.x,o.y):[o.x,o.y],[tx,ty]=toImg(e,true),list=Object.entries(P).sort((a,b)=>no(b[1])[1]-no(a[1])[1]);
-  let perto=-1,dist=1e9;const baixo=INC.W&&INC.ap<-8; // visto de lado as peças se sobrepõem: vale a que tem o meio mais perto do dedo
-  for(const[k,o]of list){const[w,h]=tamanho(o),[ox,oy]=no(o);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(tx-ox)<w*.36&&ty<oy+h*(BASE+.05)&&ty>oy+h*BASE-ph*.95){if(baixo){const d=Math.hypot(tx-ox,ty-(oy+h*BASE-ph*.5));if(alvo?+k===ps:d<dist){dist=d;perto=+k}continue}return alvo&&!alvos.includes(+k)?ps:+k}} // captura encoberta por outra peça: vale a casa tocada
-  return perto>=0?perto:ps}
+  let perto=-1,dist=1e9; // onde duas peças se sobrepõem, vale a que tem o meio mais perto do dedo, com pequena vantagem para a da frente (numa captura, só as que podem ser capturadas)
+  for(const[k,o]of list){const[w,h]=tamanho(o),[ox,oy]=no(o);const im=IMG[S.board][ck(o.p)],ph=im?im.height/440*PK*w:w;if(Math.abs(tx-ox)<w*.36&&ty<oy+h*(BASE+.05)&&ty>oy+h*BASE-ph*.95){const d=Math.hypot(tx-ox,ty-(oy+h*BASE-ph*.5));if((!alvo||alvos.includes(+k))&&d<dist*.8){dist=d;perto=+k}}}
+  return perto>=0?perto:ps} // captura encoberta por outra peça: vale a casa tocada
 const own=i=>pos.b[i]&&sideOf(pos.b[i])===pos.turn;
 async function tryMove(f,t){
   const cands=legal(pos).filter(m=>m.f===f&&m.t===t);if(!cands.length)return false;
@@ -1368,7 +1367,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   if(inc&&inc.id===e.pointerId){const dx=e.clientX-inc.x,dy=e.clientY-inc.y;if(!inc.moved&&Math.hypot(dx,dy)<8)return;
-    if(!inc.moved){inc.moved=true;INC.aprendeu();if(inc.sel>=0&&sel<0&&inc.n===gid&&inc.h===hist.length&&human()){sel=inc.sel;update()}} // arrastar não desmarca a peça escolhida
+    if(!inc.moved){inc.moved=true;if(inc.sel>=0&&sel<0&&inc.n===gid&&inc.h===hist.length&&human()){sel=inc.sel;update()}} // arrastar não desmarca a peça escolhida
     const f=60/Math.max(260,Math.min(620,stage.clientWidth));INC.poe(inc.p+dy*f*1.3,inc.g+dx*f);return}
   if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
   drag.moved=true;const o=P[drag.s];if(!o)return;const[x,y]=toImg(e);const h=sqH(drag.s);o.x=x;o.y=y+h*.25;o.lift=h*.15;
