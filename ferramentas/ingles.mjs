@@ -26,7 +26,7 @@ function pagina(origem, destino, ajustes = h => h) {
   }).join('');
   h = h.replace(/\b(src|href)="(?!https?:|#|mailto:|data:|")([^"]+)"/g, (a, k, u) => k + '="../' + u + '"');
   // quem vem da página em inglês continua em inglês no jogo
-  h = h.replace(/href="((?:\.\.\/)+(?:jogar|aprender)\/index\.html)(\?[^"]*)?"/g, (a, u, q) => 'href="' + u + (q ? q + '&amp;' : '?') + 'lang=en"');
+  h = h.replace(/href="((?:\.\.\/)+(?:jogar|aprender|votar|oficina)\/index\.html)(\?[^"]*)?"/g, (a, u, q) => 'href="' + u + (q ? q + '&amp;' : '?') + 'lang=en"');
   h = h.replace('<html lang="pt-BR"', '<html lang="en"').replace(' data-en="en/"', '').replace('content="pt_BR"', 'content="en_US"');
   mkdirSync(destino.replace(/[^/]*$/, ''), { recursive: true });
   writeFileSync(destino, h.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- Feita por ferramentas/ingles.mjs a partir de ' + origem + '. Não editar aqui. -->'));
@@ -35,10 +35,12 @@ const endereco = (h, de, para) => h.replace('rel="canonical" href="' + SITE + de
 
 pagina('index.html', 'en/index.html', h => endereco(h, '', 'en/')
   .replace(/<script src="idioma\/idioma\.js"><\/script>\n?/, '')
+  .replace('href="privacidade/index.html"', 'href="en/privacidade/index.html"') // escrita à mão em inglês
   .replace('img/capa.jpg', 'img/capa-en.jpg').replace('img/clash.webp', 'img/clash-en.webp') // fotos sem a legenda em português
   // Pix só funciona com banco brasileiro: fica fora da página em inglês
   .replace(/<dialog class="pix"[\s\S]*?<\/dialog>\n*/, '').replace(/ *<button[^>]*id="apoiarPix"[\s\S]*?<\/button>\n/, '')
-  .replace(/<script src="(pix|apoio\/apoio)\.js"><\/script>\n?/g, '')
+  .replace('<script src="apoio/apoio.js">', '<script src="en/assinar/botao.js">')
+  .replace(/<script src="pix\.js"><\/script>\n?/, '')
   // o ranking é montado na hora e precisa da lista de traduções
   .replace('<script src="conta/conta.js">', '<script src="idioma/en.js"></script>\n<script src="conta/conta.js">')
   .replace(/<div class="idioma"[\s\S]*?<\/div>/, '<div class="idioma" role="group" aria-label="Language"><a href="?lang=pt" hreflang="pt-BR" lang="pt-BR" aria-label="Português">PT</a><span aria-current="true">EN</span></div>'));

@@ -5,11 +5,11 @@ const tr=window.tr||(s=>s); // inglês: ver ../idioma/idioma.js
 const PL=Object.assign({puzzlesPorDia:3,partidasNoHistorico:5,aVenda:false},window.WAKO_PLANO);
 const get=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-// Ainda não existe login nem cobrança. Até lá só dá para ver o modo assinante abrindo jogar/?assinante=teste
-// (e ?assinante=nao para voltar). Trocar por uma consulta ao servidor quando a assinatura existir.
+// Quem assina é conhecido pelo servidor (conta/conta.js). Para ver o modo assinante sem assinar: jogar/?assinante=teste
+// (e ?assinante=nao para voltar).
 const q=new URLSearchParams(location.search).get('assinante');
 try{if(q==='teste')localStorage.setItem('wako-assinante-teste','1');else if(q)localStorage.removeItem('wako-assinante-teste')}catch(e){}
-const assinante=()=>{try{return localStorage.getItem('wako-assinante-teste')==='1'}catch(e){return false}};
+const assinante=()=>{if(window.WakoConta&&WakoConta.assinante())return true;try{return localStorage.getItem('wako-assinante-teste')==='1'}catch(e){return false}};
 const plus=(t,d)=>'<div class="plus"><b>'+t+'</b>'+d+(PL.aVenda?'':' O plano pago chega em breve.')+'</div>';
 const nomeSq=i=>'abcdefgh'[i&7]+(8-(i>>3)),sq=n=>'abcdefgh'.indexOf(n[0])+(8-n[1])*8;
 const uci=m=>nomeSq(m.f)+nomeSq(m.t)+(m.pr||'');
@@ -20,19 +20,61 @@ let tab='jogar',guardado=null;
 
 /* ---------- histórico ---------- */
 const HK='wako-historico';
-let jogos=get(HK,{l:[]}).l,atual=null,aberto=null;
+let jogos=get(HK,{l:[]}).l,atual=null,aberto=null,mostrar=100;
 if(!Array.isArray(jogos))jogos=[];
 function gravar(){while(!put(HK,{l:jogos})&&jogos.length>1)jogos.shift()}
-X.onNew=()=>{atual=null};
+X.onNew=()=>{atual=null;enviar()};
 X.onMove=()=>{
   const S=X.S,h=X.hist;
   if(!atual){if(!h.length)return;const o=S.mode==='online'&&X.sala;
     atual=o&&jogos.find(j=>j.sala===o.id)||null;
-    if(!atual){atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:o?o.me:S.me};if(o)atual.sala=o.id;jogos.push(atual)}}
+    if(!atual){atual={id:Date.now(),mode:S.mode,lvl:S.lvl,me:o?o.me:S.me};if(o)atual.sala=o.id;const d=dono();if(d)atual.d=d;jogos.push(atual)}}
   atual.board=S.board;atual.lvl=S.lvl;atual.u=h.map(x=>uci(x.m)).join(' ');atual.res=X.over?{t:X.over.t,w:X.over.w}:null;
   if(!h.length){jogos=jogos.filter(j=>j!==atual);atual=null}
-  gravar();
+  gravar();if(X.over)enviar();
 };
+/* Histórico na conta de quem assina: as partidas daqui sobem, e as de outros aparelhos aparecem na lista.
+   d: conta que jogou a partida (uma partida de outra conta nunca sobe). s: o que já foi guardado na conta. */
+const C=()=>window.WakoConta,dono=()=>C()&&C().logado?C().dono():null,naConta=()=>C()&&C().assinante()?dono():null;
+const marca=g=>g.u.length+(g.res?'f':''),semConta=g=>{const{d,s,...r}=g;return r};
+let nuvem=[],nuvemDe=null,temMais=false,lendo=false,falhou=false,enviando=false,deNovo=false;
+async function enviar(){
+  const eu=naConta();if(!eu)return;if(enviando){deNovo=true;return}
+  enviando=true;
+  try{for(;;){
+    const l=jogos.filter(g=>g.u&&(!g.d||g.d===eu)&&g.s!==marca(g)&&!(g===atual&&!g.res)).slice(0,50);if(!l.length)break;
+    const m=l.map(marca);if(await C().historico('guardar_historico',{jogos:l.map(semConta)})<0||dono()!==eu)break;
+    l.forEach((g,i)=>{g.d=eu;g.s=m[i]});gravar();
+  }}catch(e){}// sem internet: tenta de novo na próxima partida, ao voltar a conexão ou ao abrir o jogo
+  enviando=false;if(deNovo){deNovo=false;enviar()}
+}
+async function baixarNuvem(mais){
+  const eu=naConta();if(!eu||lendo)return;
+  if(eu!==nuvemDe){nuvem=[];nuvemDe=eu;mais=false}
+  lendo=true;falhou=false;
+  try{
+    const l=await C().historico('meu_historico',{antes:mais&&nuvem.length?nuvem.at(-1).id:null});
+    if(dono()===eu){temMais=l.length===100;nuvem=(mais?nuvem:[]).concat(l.map(x=>({...x.jogo,id:+x.id,res:x.jogo.res||null})))}
+  }catch(e){falhou=true}
+  lendo=false;if(dono()!==eu)baixarNuvem();if(tab==='historico')pintaHx();
+}
+// a mesma partida pode estar aqui e na conta: fica a daqui, a não ser que a da conta tenha ido mais longe
+function lista(){
+  if(!naConta()||nuvemDe!==dono())return[...jogos].sort((a,b)=>b.id-a.id);
+  const l=[...jogos],id=new Map(l.map((g,i)=>[g.id,i])),sala=new Map(l.map((g,i)=>[g.sala,i]).filter(x=>x[0]));
+  for(const n of nuvem){
+    const i=id.get(n.id)??(n.sala&&sala.has(n.sala)&&Math.abs(l[sala.get(n.sala)].id-n.id)<6912e5?sala.get(n.sala):undefined);
+    if(i===undefined)l.push(n);else if(l[i]!==atual&&(n.res&&!l[i].res||!!n.res===!!l[i].res&&n.u.length>l[i].u.length))l[i]=n;
+  }
+  l.sort((a,b)=>b.id-a.id);
+  // enquanto há mais para buscar, o que é mais antigo que a última página da conta espera a vez, para a ordem não pular
+  return temMais?l.filter(g=>g.id>=nuvem.at(-1).id):l;
+}
+for(const ev of['wako-assinante','wako-conta','online'])addEventListener(ev,()=>{
+  if(nuvemDe&&nuvemDe!==naConta()){if(aberto&&nuvem.includes(aberto.g))aberto=null;nuvem=[];nuvemDe=null;temMais=false}
+  enviar();if(tab==='historico'){if(naConta()&&!nuvemDe)baixarNuvem();else pintaHx()}
+});
+addEventListener('load',()=>enviar());
 const NIV={1:'fácil',2:'médio',3:'difícil'};
 const titulo=g=>g.mode==='ai'?'Contra o computador ('+NIV[g.lvl]+')':g.mode==='online'?'Com um amigo, on-line':'Dois jogadores';
 function resultado(g){
@@ -65,20 +107,24 @@ function pgn(a){
 function baixar(a){const u=URL.createObjectURL(new Blob([pgn(a)],{type:'application/x-chess-pgn'})),l=document.createElement('a');l.href=u;l.download='wako-chess-'+a.g.id+'.pgn';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const paraVideo=a=>({hist:a.hist,fim:a.fim,over:a.g.res,mode:a.g.mode,lvl:a.g.lvl,me:a.g.mode==='2p'?null:a.g.me,board:a.g.board});
 function pintaHx(){
-  const todos=[...jogos].reverse(),lim=assinante()?todos.length:PL.partidasNoHistorico,vis=todos.slice(0,lim),resto=todos.length-vis.length;
+  const as=assinante(),conta=naConta(),todos=lista(),vis=todos.slice(0,as?mostrar:PL.partidasNoHistorico),resto=todos.length-vis.length;
   let h='<label class="sec">Suas partidas</label>';
   if(!aberto&&vis.length)h+='<p class="note">Toque em uma partida para rever e analisar com o treinador.</p>';
   if(aberto)h+='<div class="nav4"><button class="ghost" data-n="ini" aria-label="Início">⏮</button><button class="ghost" data-n="ant" aria-label="Lance anterior">◀</button><button class="ghost" data-n="prox" aria-label="Próximo lance">▶</button><button class="ghost" data-n="fim" aria-label="Fim">⏭</button></div>'+(X.analise&&X.analise.pode(aberto.g)?'<button class="big" data-n="an">'+(X.analise.pronta(aberto.g)?'Ver análise do treinador':'Analisar com o treinador')+'</button>':'')+'<button class="big ghost" data-n="pgn">Baixar partida (PGN)</button>'+(X.video&&X.video.pode(paraVideo(aberto))?'<button class="big" data-n="vid">🎬 Criar vídeo da partida</button>':'');
-  h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g===g)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
+  h+=vis.length?'<ul class="hx">'+vis.map(g=>'<li><button data-g="'+g.id+'" aria-pressed="'+!!(aberto&&aberto.g.id===g.id)+'">'+resultado(g)+'<small>'+titulo(g)+' · '+plural(Math.ceil(fimDe(g.u)/2))+'<br>'+quando(g)+'</small></button></li>').join('')+'</ul>'
     :'<p class="note">As partidas que você jogar aparecem aqui para rever lance a lance.</p>';
-  if(resto>0)h+=plus(resto===1?'Mais 1 partida guardada':'Mais '+resto+' partidas guardadas','O histórico completo faz parte do plano pago. No grátis ficam as últimas '+PL.partidasNoHistorico+'.');
-  h+='<p class="note">As partidas ficam guardadas neste navegador.</p>';
+  if(as&&(resto>0||conta&&temMais))h+='<button class="big ghost" data-n="mais"'+(lendo?' disabled':'')+'>Ver partidas mais antigas</button>';
+  if(resto>0&&!as)h+=plus(resto===1?'Mais 1 partida guardada':'Mais '+resto+' partidas guardadas','O histórico completo faz parte do plano pago. No grátis ficam as últimas '+PL.partidasNoHistorico+'.');
+  h+='<p class="note">'+(!conta?'As partidas ficam guardadas neste navegador.':falhou?'Não deu para buscar as partidas da sua conta. Confira sua internet.':lendo&&!nuvem.length?'Buscando as partidas da sua conta…':'As partidas ficam guardadas na sua conta e aparecem em qualquer aparelho em que você entrar.')+'</p>'+(conta&&falhou?'<button class="big ghost" data-n="denovo">Tentar de novo</button>':'');
   $('hxBox').innerHTML=h;
 }
 $('hxBox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.g){const g=jogos.find(j=>j.id===+b.dataset.g);if(g)rever(g);return}
-  const n=b.dataset.n,i=aberto.i;
+  if(b.dataset.g){const g=lista().find(j=>j.id===+b.dataset.g);if(g)rever(g);return}
+  const n=b.dataset.n;
+  if(n==='denovo')return baixarNuvem();
+  if(n==='mais'){mostrar+=100;if(temMais&&lista().length<mostrar)baixarNuvem(true);return pintaHx()}
+  const i=aberto.i;
   if(n==='an')return X.analise.abre(aberto);
   if(n==='pgn')return baixar(aberto);
   if(n==='vid')return X.video.abre(paraVideo(aberto));
@@ -279,7 +325,7 @@ function abre(t,m){
   if(t==='puzzles'){modo=m||(feito()?'treino':'dia');return inicia()}
   X.ctl=null;X.set(guardado);
   if(t==='jogar')X.maybeAI();
-  else{X.ctl={human:()=>false,check:()=>false,after(){},who:s=>X.NAME[s],status:()=>['Histórico','Escolha uma partida para rever.']};X.update();pintaHx()}
+  else{X.ctl={human:()=>false,check:()=>false,after(){},who:s=>X.NAME[s],status:()=>['Histórico','Escolha uma partida para rever.']};X.update();mostrar=100;enviar().then(()=>baixarNuvem());pintaHx()}
 }
 $('tabSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)abre(b.dataset.v)});
 // link compartilhado (jogar/?puzzle=dia): espera o tabuleiro carregar e abre direto no puzzle

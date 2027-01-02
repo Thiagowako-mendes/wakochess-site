@@ -9,10 +9,17 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "online-teste.wakochess.com.br", "custom_domain": true }],
-  "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co" },
+  // MP_MODO teste: o Mercado Pago aprova o Pix sozinho. MP_EMAIL_TESTE: comprador de mentira que ele exige nos testes.
+  // As chaves MP_TOKEN e MP_WEBHOOK são segredos do painel (LEIA-ME.md, "Assinatura"). Aqui, só as de TESTE.
+  // TEMPORÁRIO (01/01/2027): compra real de conferência, com chave de produção, no cartão e no Pix (MP_PIX_REAL). Só as contas de MP_SO pagam.
+  // Depois dela, tirar MP_SO e MP_PIX_REAL e voltar: "MP_MODO": "teste", "MP_EMAIL_TESTE": "test_payer@example.com", "MP_EMAIL_TESTE_CARTAO": "test_user_7316817417910394387@testuser.com"
+  "vars": { "SUPABASE_URL": "https://ctletoercabiiebbgclh.supabase.co", "SITE": "https://teste.wakochess.com.br", "MP_SO": "@bartzynho,451423af-a2d3-491a-9b2f-f7c78ca7fa94", "MP_PIX_REAL": "sim" },
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 200, "period": 60 } }],
   // totais de uso, sem dado de ninguém (LEIA-ME.md, "Medição do uso")
   "analytics_engine_datasets": [{ "binding": "USO", "dataset": "uso_jogo_teste" }],
+  // confere as partidas contra o computador (index.js, Conferente). Já publicado, não apagar a classe sem uma migration "deleted_classes"
+  "durable_objects": { "bindings": [{ "name": "CONFERENTE", "class_name": "Conferente" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conferente"] }],
   "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true }
 }

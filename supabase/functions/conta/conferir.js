@@ -34,7 +34,7 @@ export function dificilOk(pos,m,acabou=()=>false){
 export function conferirAI({lances,nivel,cor,semente},{prazo=600,agora=()=>performance.now(),acaso=Math.random}={}){
   const r=repassar(lances);if(!r||!r.fim)return null;
   const res=!r.fim.w?'e':r.fim.w===cor?'v':'d';
-  if(res!=='v')return{res,motivo:null};
+  if(res==='d')return{res,motivo:null}; // derrota não soma nada; empate vale pontos e também é conferido
   if(Math.ceil(lances.length/2)<LANCES_MINIMOS)return{res,motivo:'curta'};
   const dele=r.antes.map((x,n)=>({...x,n})).filter(x=>x.pos.turn!==cor),ultimo=dele.pop();
   for(let i=dele.length-1;i>0;i--){const j=Math.floor(acaso()*(i+1));[dele[i],dele[j]]=[dele[j],dele[i]]}

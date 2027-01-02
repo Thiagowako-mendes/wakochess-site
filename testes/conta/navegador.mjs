@@ -10,6 +10,8 @@ async function entrar(p,email,cen,av,nome){await p.click('.wk-topo-b');await p.f
 const pronto=p=>p.waitForFunction(()=>document.getElementById('load').hidden&&window.__online,null,{timeout:60000});
 const A=await pessoa({viewport:{width:1280,height:800}}),B=await pessoa(devices['Pixel 7']),C=await pessoa({locale:'en-US',viewport:{width:1280,height:900}});
 async function online(){
+  // na página de A os cenários protegidos estão ligados: os pontos aparecem; na de B, não
+  await A.route('**/jogar/online/config.js',async r=>{const x=await r.fetch();r.fulfill({response:x,body:await x.text()+";WAKO_ONLINE.cenarios=location.origin+'/cenarios';"})});
   await A.goto(U+'jogar/');await pronto(A);await foto(A,'jogo-sem-conta-pc');
   await entrar(A,'a@x.com','fortaleza','fortaleza-bK','Torre');
   await A.click('#duelSeg [data-v=false]');await A.click('#onModo');await A.click('#onOpts button:text-is("Brancas")');await A.click('#onCriar');await A.waitForSelector('.on-codigo');
@@ -25,6 +27,8 @@ async function online(){
   await A.waitForFunction(()=>__online.estado.lances.length===30);
   assert.match(await B.textContent('#topBar b'),/Torre · brancas/);assert.equal(await B.getAttribute('#topBar .wk-av','data-a'),'fortaleza-bK');
   await B.click('text=Desistir');await B.click('text=Confirmar desistência');await A.waitForFunction(()=>/1 de 5 vitórias na semana.*Faltam 4 vitórias/.test(document.getElementById('rkFim').textContent),null,{timeout:20000});await foto(A,'online-fim');
+  assert.match(await A.textContent('#rkFim'),/Você ganhou 3 pontos\. 3 de 300 pontos para abrir o cenário Selva/);assert.equal(await B.locator('.wk-pontos').count(),0,'desligado não mostra');
+  await A.locator('#rkFim').scrollIntoViewIfNeeded();await foto(A,'pontos-fim');
   console.log('ok partida on-line contou');
   // abaixo do mínimo ninguém aparece; com mais vitórias, a lista, os níveis e os dois rankings
   await B.goto(U+'ranking/');await B.waitForSelector('.rk-vazio');assert.match(await B.textContent('.rk-vazio'),/Some 5 vitórias/);assert.match(await B.textContent('.rk-eu'),/Faltam 5 vitórias para você entrar nesta lista/);await foto(B,'ranking-vazio');
@@ -34,7 +38,7 @@ async function online(){
   await B.reload();await B.waitForFunction(()=>document.querySelectorAll('.rk-lista li').length===3);await foto(B,'ranking-online-cel');assert.match(await B.textContent('.rk-eu'),/Falta 1 vitória para você entrar/);
   await B.click('.rk-modos [data-p=ai]');await B.waitForFunction(()=>/CervoVerde/.test(document.querySelector('.rk-l1').textContent));assert.match(await B.textContent('.rk-l1'),/Torre/,'nível pelo total');assert.equal(await B.locator('.rk-lista li').count(),0);await foto(B,'ranking-ai-cel');
   await B.click('.wk-topo-b');await B.waitForTimeout(500);await foto(B,'perfil-cel');await B.click('.wk-x');
-  await A.goto(U+'ranking/');await A.waitForFunction(()=>/Torre/.test(document.querySelector('.rk-lista')?.textContent));await foto(A,'ranking-pc');await A.click('.wk-topo-b');await A.waitForTimeout(500);await foto(A,'perfil-pc');await A.click('text=Compartilhar minha posição');await A.waitForSelector('.wk-quadro canvas');assert.match(await A.getAttribute('.wk-quadro canvas','aria-label'),/Estou em 4º no ranking on-line/);await foto(A,'imagem');
+  await A.goto(U+'ranking/');await A.waitForFunction(()=>/Torre/.test(document.querySelector('.rk-lista')?.textContent));await foto(A,'ranking-pc');await A.click('.wk-topo-b');await A.waitForTimeout(500);assert.match(await A.textContent('.wk-conta .wk-pontos'),/3 de 300 pontos/);await foto(A,'perfil-pc');await A.click('text=Compartilhar minha posição');await A.waitForSelector('.wk-quadro canvas');assert.match(await A.getAttribute('.wk-quadro canvas','aria-label'),/Estou em 4º no ranking on-line/);await foto(A,'imagem');
   await A.goto(U);await A.waitForSelector('#ranking .rk-lista');await A.locator('#ranking').scrollIntoViewIfNeeded();await A.evaluate(()=>document.getElementById('ranking').scrollIntoView());await foto(A,'home-pc');
 console.log('ok página do ranking');
 }

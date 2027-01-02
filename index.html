@@ -56,6 +56,9 @@ nav.scrolled .btn{opacity:1;visibility:visible}
 .idioma>*{min-width:40px;min-height:36px;padding:0 10px;border-radius:999px;font:700 14px/36px Figtree,sans-serif;text-align:center;text-decoration:none;color:var(--mute)}
 .idioma>[aria-current]{background:#1f7a55;color:#fff}
 @media(max-width:760px){nav .links{display:none}nav .idioma{margin-left:auto}nav .wrap{gap:12px}nav:not(.scrolled) .btn{display:none}}
+@media(min-width:761px){nav .links a,nav .btn,nav .logo{white-space:nowrap}}
+@media(max-width:1300px){nav .links{gap:18px}nav .links a[href="#confronto"],nav .links a[href="#modos"]{display:none}}
+@media(max-width:1060px){nav .links{display:none}}@media(min-width:761px) and (max-width:1060px){nav .wk-topo-b{margin-left:auto}}
 nav .logo img{flex:none}
 @media(max-width:480px){nav.scrolled .logo{font-size:0!important}}
 
@@ -102,6 +105,9 @@ section{padding:88px 0}
 .rail .cad svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
 .rail .on{position:absolute;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:var(--sea);color:#071f24;font-weight:700;font-size:14px}
 
+.votar{padding:0 0 88px}.votar .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:18px;align-items:center}
+.votar p{color:var(--mute);margin:14px 0 22px}.votar img{width:100%;height:300px;object-fit:cover;border-radius:18px}
+@media(max-width:900px){.votar .wrap{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.votar .wrap>div{grid-column:1/-1}.votar img{height:150px}}
 .modes{background:var(--deep)}
 .modes .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:40px}
 .modes .grid div{border-top:3px solid var(--sea);padding-top:16px}
@@ -138,7 +144,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#topo"><img src="brand/icon-192.png" alt="">Wako <span>Chess</span></a>
-  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#ranking" data-rk-link hidden>Ranking</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
+  <div class="links"><a href="#confronto">Confronto</a><a href="#cenarios">Cenários</a><a href="#modos">Modos</a><a href="#ranking" data-rk-link hidden>Salão dos Campeões</a><a href="aprender/index.html">Aprender</a><a href="jogar/index.html?puzzle=dia">Puzzle do dia</a></div>
   <div class="idioma" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="en/" hreflang="en" lang="en" aria-label="English" data-lang="en">EN</a></div>
   <a class="btn" href="jogar/index.html">Jogar agora</a>
 </div></nav>
@@ -156,7 +162,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <section class="rk-sec" id="ranking" hidden><div class="wrap">
   <div>
     <p class="kicker">Ranking de vitórias</p>
-    <h2>Quem mais vence no Wako Chess.</h2>
+    <h2>Salão dos Campeões</h2>
     <p class="intro">Crie sua conta grátis, escolha um dos 144 personagens e dispute o pódio da semana, do mês e o geral.</p>
     <p class="rk-regras">São dois rankings: on-line e contra o computador. Para aparecer, some 5 vitórias na semana, 10 no mês ou 20 no geral. Valem até 10 por dia em cada um, em partidas com 15 lances ou mais e sem usar Voltar nem Dica.</p>
     <div data-rk-lado></div>
@@ -189,6 +195,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
   <div class="rail" id="rail" tabindex="0" aria-label="Cenários"></div>
 </section>
 
+<section class="votar" id="votar" hidden><div class="wrap">
+  <div><h2>Aqui, quem assina escolhe o próximo mundo.</h2><p>Gelo, Templo do Dragão, Pântano das Almas: qual deve ganhar vida primeiro?</p><a class="btn" href="votar/index.html">Ver a votação</a> <a class="btn ghost" id="vaOficina" href="oficina/index.html" hidden>Inventar um mundo</a></div>
+  <img src="img/board-gelo.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-japao.webp" width="1280" height="720" loading="lazy" alt=""><img src="img/board-pantano.webp" width="1280" height="720" loading="lazy" alt="">
+</div></section>
+
 <section class="modes" id="modos"><div class="wrap">
   <p class="kicker">Modos de jogo</p>
   <h2>Aprenda, jogue sozinho ou a dois.</h2>
@@ -208,7 +219,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <p>O Wako Chess é criado e mantido por um desenvolvedor independente. Servidores, armazenamento e cada novo cenário animado têm custo, e esse custo cresce junto com o número de jogadores. Se o jogo te diverte, considere assinar ou apoiar com qualquer valor. Cada ajuda mantém o site no ar e traz novos mundos.</p>
   </div>
   <div class="acoes">
-    <button class="btn ghost" type="button" disabled>Assinar <span class="breve">em breve</span></button>
+    <button class="btn ghost" type="button" id="assinar" disabled>Assinar <span class="breve">em breve</span></button>
     <button class="btn ghost" type="button" id="apoiarPix" disabled>Apoiar com Pix <span class="breve">em breve</span></button>
   </div>
 </div></div></section>
@@ -262,6 +273,7 @@ const cad='<span class="cad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x
 boards.sort((a,b)=>lib.includes(b[0])-lib.includes(a[0]));
 $('rail').innerHTML=boards.map(b=>{const ok=lib.includes(b[0]);return '<article'+(ok?'':' class="lock"')+'><img loading="lazy" src="img/board-'+b[0]+'.webp" alt="Tabuleiro '+b[1]+(ok?'':', em breve')+'">'+(ok?'<span class="on">Disponível</span>':cad)+'<div class="t"><h3>'+b[1]+'</h3><span class="gd">'+b[3]+'</span><p>'+b[2]+'</p></div></article>'}).join('');
 const step=d=>{const r=$('rail'),w=r.querySelector('article').offsetWidth+18;r.scrollBy({left:d*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+$('votar').hidden=!(window.WAKO_ONLINE||{}).votacao;$('vaOficina').hidden=!(window.WAKO_ONLINE||{}).oficina;
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('rail').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
 }

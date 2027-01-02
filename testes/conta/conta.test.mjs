@@ -107,6 +107,30 @@ test('posição e quantas faltam; desempate; conta escondida',async()=>{
   assert.deepEqual(await de(e),{posicao:null,vitorias:4,minimo:5,faltam:1,alvo:null});assert.deepEqual((await lista('semana','ai')).map(x=>[x.apelido,x.total]),[['Delta',50]]);
   B.sql(`update contas set oculta=true where user_id='${a.id}'`);assert.equal((await lista('mes')).length,2);assert.equal((await de(b)).posicao,1);
 });
+test('pontos: valores, empate, sem limite por dia, regras contra trapaça e cenário aberto aos 300',async()=>{
+  const p=await pessoa('Pontuada'),q=await pessoa('Rival'),pts=async()=>(await pede(p,'eu')).pontos;
+  const joga=async(modo,nivel,res,m=null,adv=null)=>{const id=B.sql(`insert into partidas(user_id,modo,nivel,cor,comecou_em,adversario) values('${p.id}','${modo}',${nivel},'w',now(),${adv?`'${adv}'`:'null'}) returning id`);return B.banco.registrar(id,res,'jogo '+id,m,false)};
+  assert.deepEqual(await pts(),{pontos:0,meta:300,cenario:'selva'});
+  for(const[n,v]of[[1,1],[2,2],[3,3]])assert.equal((await joga('ai',n,'v')).ganhou,v);
+  assert.equal((await joga('ai',3,'e')).ganhou,.5);assert.equal((await joga('ai',3,'d')).ganhou,0);assert.equal((await joga('ai',3,'v','ajuda')).ganhou,0);assert.equal((await joga('ai',3,'e','curta')).ganhou,0);
+  assert.equal((await joga('online',null,'v',null,q.id)).ganhou,3);assert.equal((await joga('online',null,'e',null,q.id)).ganhou,.5);assert.equal((await joga('online',null,'v',null,q.id)).ganhou,0,'terceira do dia contra a mesma pessoa');
+  assert.equal((await pts()).pontos,10);
+  // passa das 10 vitórias do ranking e continua somando
+  let r;for(let i=0;i<12;i++)r=await joga('ai',3,'v');assert.deepEqual([r.motivo,r.conta,r.ganhou],['limite_dia',false,3]);assert.equal((await pts()).pontos,46);
+  B.sql(`update partidas set pontos=99 where id in (select id from partidas where user_id='${p.id}' and pontos=0 limit 2)`);B.sql(`update partidas set pontos=99-37.5+16 where id in (select id from partidas where user_id='${p.id}' and pontos=99 limit 1)`);
+  const antes=(await pts()).pontos;assert.ok(antes<300);B.sql(`update partidas set pontos=pontos+${297.5-antes-0}-0 where id=(select id from partidas where user_id='${p.id}' and pontos=0 limit 1)`);
+  assert.equal((await pts()).pontos,297.5);assert.equal((await joga('ai',2,'v')).abriu,null);r=await joga('ai',1,'v');assert.equal(r.abriu,'selva');
+  assert.equal(B.sql(`select cenario||origem||(ate is null) from acessos where user_id='${p.id}'`),'selvapremiotrue');assert.deepEqual(await pts(),{pontos:.5,meta:300,cenario:null});
+  assert.equal((await joga('ai',1,'v')).abriu,null);
+  assert.ok((await fetch(B.api.anon+'rpc/pontos',{method:'POST',headers:{'Content-Type':'application/json'},body:`{"quem":"${p.id}"}`})).status>=400);
+});
+test('empate de verdade contra o computador vale meio ponto; inventado ou curto, nada',()=>{
+  const v=conferirAI({lances:FACIL.lances,nivel:1,cor:'b',semente:FACIL.semente});assert.deepEqual(v,{res:'d',motivo:null});
+  const curto='g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8'.split(' ');assert.deepEqual(conferirAI({lances:curto,nivel:1,cor:'w',semente:1}),{res:'e',motivo:'curta'});
+  const longo=['a2a3','a7a6','b2b3','b7b6','c2c3','c7c6','d2d3','d7d6','e2e3','e7e6','f2f3','f7f6','g2g3','g7g6','h2h3','h7h6','a3a4','a6a5','b3b4','b6b5','c3c4','c6c5','b1c3','b8c6','c3b1','c6b8','b1c3','b8c6','c3b1','c6b8','b1c3','b8c6'];
+  let r=conferirAI({lances:longo,nivel:1,cor:'w',semente:1});while(!r&&longo.length>30){longo.pop();r=conferirAI({lances:longo,nivel:1,cor:'w',semente:1})}
+  assert.deepEqual(r,{res:'e',motivo:'nao_confere'});
+});
 test('semana começa na segunda e o mês vira à meia-noite de Brasília',()=>{
   const s=t=>B.sql(`select periodo_de('semana','${t}')||' '||periodo_de('mes','${t}')`);
   assert.equal(s('2026-12-28T02:59:00Z'),'S2026-12-21 M2026-12');assert.equal(s('2026-12-28T03:00:00Z'),'S2026-12-28 M2026-12');assert.equal(s('2027-01-01T02:59:00Z'),'S2026-12-28 M2026-12');assert.equal(s('2027-01-01T03:00:00Z'),'S2026-12-28 M2027-01');

@@ -14,6 +14,7 @@ export function bancoRest(rest,apagarUsuario){
     async ligarAparelho(h,id){await(await rest('aparelhos?on_conflict=chave_hash',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({chave_hash:h,user_id:id})})).body?.cancel()},
     async soltarAparelho(h,id){await(await rest(`aparelhos?chave_hash=eq.${h}&user_id=eq.${id}`,{method:'DELETE'})).body?.cancel()},
     posicoes:id=>rpc('posicoes',{quem:id}),
+    pontos:id=>rpc('pontos',{quem:id}),
     // um bilhete em aberto por pessoa: pedir de novo devolve o mesmo, para ninguém escolher o sorteio
     async bilhete(id){
       const b=await um(`partidas?user_id=eq.${id}&modo=eq.ai&comecou_em=is.null&select=id,semente&order=criada_em&limit=1`);if(b)return b;
@@ -31,5 +32,19 @@ export function bancoRest(rest,apagarUsuario){
     registrar:(id,res,txt,motivo,dificil)=>rpc('registrar_partida',{partida:id,res,txt,motivo_previo:motivo,dificil}),
     sala:c=>um(`salas?codigo=eq.${c}&select=estado`),
     apagar:apagarUsuario
+  };
+}
+// Login: o próprio Supabase confere e diz quem é. apagar() remove a conta e tudo o que é dela.
+export function loginRest(url,chave){
+  const H={apikey:chave,'Content-Type':'application/json'};
+  if(chave.startsWith('eyJ'))H.Authorization='Bearer '+chave; // só as chaves antigas são JWT
+  return{
+    async apagar(id){const r=await fetch(url+'/auth/v1/admin/users/'+id,{method:'DELETE',headers:H});if(!r.ok)throw new Error('apagar '+r.status);await r.body?.cancel()},
+    async usuario(req){
+      const a=req.headers.get('authorization')||'';if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(a))return null;
+      const r=await fetch(url+'/auth/v1/user',{headers:{apikey:chave,Authorization:a}});
+      if(!r.ok){await r.body?.cancel();if(r.status>=500||r.status===429)throw new Error('login '+r.status);return null}
+      const u=await r.json();return u.id?{id:u.id}:null;
+    }
   };
 }

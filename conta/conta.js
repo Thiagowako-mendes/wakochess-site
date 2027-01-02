@@ -1,5 +1,5 @@
 // Conta do Wako Chess: entrar (Google ou código por e-mail), perfil com apelido e personagem, e conversa com o servidor.
-// Usado na página inicial, no jogo e em ranking/. O servidor é a função supabase/functions/conta.
+// Usado na página inicial, no jogo e em ranking/. O servidor é o juiz na Cloudflare (cloudflare/online); sem "juiz" em config.js, a função supabase/functions/conta.
 // Fica desligado até jogar/online/config.js ter conta:true. Para testar antes: abrir o site com ?conta=teste (?conta=nao desliga).
 {
 const CFG=window.WAKO_ONLINE||{},RAIZ=new URL('..',document.currentScript.src).href;
@@ -25,18 +25,18 @@ const ERROS={rede:'Sem conexão com o servidor. Confira sua internet e tente de 
 
 /* ---------- sessão ---------- */
 const SK='wako-sessao',PK='wako-perfil';
-let ses=null,perfil=null,posicoes=null;
+let ses=null,perfil=null,posicoes=null,pontos=null;
 try{ses=JSON.parse(ler(SK));perfil=ses&&JSON.parse(ler(PK))}catch(e){}
 const mudou=()=>dispatchEvent(new Event('wako-conta'));
 class Falha extends Error{constructor(c){super(c);this.cod=c}}
 async function buscar(cam,op={},token){
   const corta=new AbortController(),t=setTimeout(()=>corta.abort(),12000);
-  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave,...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
+  try{const r=await fetch(/^https?:/.test(cam)?cam:CFG.url+cam,{...op,signal:corta.signal,headers:{...(/^https?:/.test(cam)?{'Content-Type':'text/plain'}:{'Content-Type':'application/json',apikey:CFG.chave}),...(token&&{Authorization:'Bearer '+token})}});return{ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}}
   catch(e){throw new Falha('rede')}finally{clearTimeout(t)}
 }
 const auth=(cam,b)=>buscar('/auth/v1/'+cam,{method:'POST',body:JSON.stringify(b)});
 function guardar(d){ses={a:d.access_token,r:d.refresh_token,ate:Date.now()+(d.expires_in||3600)*1000};por(SK,JSON.stringify(ses))}
-function esquecer(){ses=perfil=posicoes=null;por(SK,null);por(PK,null);mudou()}
+function esquecer(){ses=perfil=posicoes=pontos=null;por(SK,null);por(PK,null);mudou()}
 let renovando=null;
 // só uma aba renova por vez: o Supabase aceita cada chave de renovação uma vez
 const trava=f=>navigator.locks?navigator.locks.request('wako-sessao',f):f();
@@ -47,12 +47,12 @@ function renovar(velho){return renovando=renovando||trava(async()=>{
 }).finally(()=>renovando=null)}
 async function pedir(acao,d,aberto){
   if(!ses&&!aberto)throw new Falha('sem_login');
-  const vai=()=>buscar(aberto&&CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
+  const vai=()=>buscar(CFG.juiz?CFG.juiz+'/jogadores':'/functions/v1/conta',{method:'POST',body:JSON.stringify({acao,...d})},!aberto&&ses.a);
   if(!aberto&&ses.ate<Date.now()+30000)await renovar(ses.a);
   let r=await vai();
   if(r.status===401&&!aberto){await renovar(ses.a);r=await vai();if(r.status===401){esquecer();throw new Falha('sem_login')}}
-  if(!r.ok)throw new Falha(!r.d.erro||r.d.erro==='falha'?'rede':r.d.erro);
-  if(!aberto){if('perfil'in r.d){perfil=r.d.perfil;por(PK,perfil&&JSON.stringify(perfil))}if(r.d.posicoes)posicoes=r.d.posicoes}
+  if(!r.ok)throw new Falha(!r.d.erro||r.d.erro==='falha'||r.d.erro==='muitos_pedidos'?'rede':r.d.erro);
+  if(!aberto){if('perfil'in r.d){perfil=r.d.perfil;por(PK,perfil&&JSON.stringify(perfil))}if(r.d.posicoes)posicoes=r.d.posicoes;if(r.d.pontos)pontos=r.d.pontos}
   return r.d;
 }
 // a mesma chave secreta que o jogo on-line usa neste aparelho
@@ -60,6 +60,34 @@ function chave(){let c=ler('wako-online');if(!c){c=crypto.randomUUID?crypto.rand
 const atualizar=()=>pedir('eu',{chave:chave()}).then(r=>{mudou();return r});
 async function entrou(d){guardar(d);const r=await atualizar();if(r.perfil&&volta){const v=volta;volta=null;dlg.close();v()}else tela(r.perfil?'perfil':'montar')}
 async function ranking(p,limite=50,m='online'){const r=await buscar('/rest/v1/rpc/ranking?p='+p+'&limite='+limite+'&m='+m);if(!r.ok)throw new Falha('rede');return r.d}
+
+/* ---------- brasão dos Primeiros Guardiões (os 200 primeiros assinantes) ---------- */
+// junta os apelidos da tela em um pedido só; sem resposta do servidor, ninguém ganha brasão
+const GUA=new Map();let fila=null;
+function guardiao(n){
+  if(!ativo||!CFG.assinar||!n)return Promise.resolve(false);
+  if(!GUA.has(n))GUA.set(n,new Promise(ok=>{
+    if(!fila){fila=[];setTimeout(async()=>{const l=fila;fila=null;let sim=null;
+      try{const r=await buscar('/rest/v1/rpc/guardioes',{method:'POST',body:JSON.stringify({nomes:l.map(x=>x[0])})});if(r.ok)sim=r.d}catch(e){}
+      for(const[a,f]of l){GUA.set(a,!!sim&&sim.includes(a));if(!sim)setTimeout(()=>GUA.delete(a),6e4);f(!!sim&&sim.includes(a))}},0)}
+    fila.push([n,ok])}));
+  return Promise.resolve(GUA.get(n));
+}
+const imgBrasao=()=>el('img',{className:'wk-brasao',src:RAIZ+'brand/icon-192.png',alt:T('Primeiro Guardião'),title:T('Primeiro Guardião')});
+// tocar no brasão abre ele grande e diz o que é; "n" é o apelido de quem tem (vazio: explica sem falar de ninguém)
+let dlgB=null;
+function verBrasao(n){
+  if(!dlgB){dlgB=el('dialog',{className:'wk-conta wk-ver','aria-labelledby':'wkB'});document.body.append(dlgB);dlgB.addEventListener('click',e=>{if(e.target===dlgB)dlgB.close()})}
+  const eu=n&&perfil&&perfil.apelido===n;
+  dlgB.replaceChildren(el('button',{type:'button',className:'wk-x','aria-label':T('Fechar'),textContent:'✕',onclick:()=>dlgB.close()}),
+    el('img',{src:RAIZ+'brand/icon-512.png',alt:'',width:512,height:512}),el('h2',{id:'wkB',textContent:'Primeiro Guardião'}),
+    n&&!eu?el('p',{},el('b',{nome:n}),' ','está entre os 200 primeiros assinantes do Wako Chess.'):el('p',{textContent:eu?'Você está entre os 200 primeiros assinantes do Wako Chess.':'Este é o brasão dos 200 primeiros assinantes do Wako Chess.'}),
+    el('p',{textContent:'Só eles têm este brasão. Ele não será oferecido de novo.'}));
+  if(!dlgB.open)dlgB.showModal();
+}
+const botaoBrasao=n=>{const i=imgBrasao();i.alt='';return el('button',{type:'button',className:'wk-brasao-b','aria-label':T('Primeiro Guardião: ver o brasão'),onclick:e=>{e.stopPropagation();verBrasao(n)}},i)};
+// põe o brasão antes do apelido que já está em "no"; soImagem: para dentro de outro botão
+function brasao(no,n,soImagem){const pinta=()=>{if(!no.querySelector('.wk-brasao'))no.prepend(soImagem?imgBrasao():botaoBrasao(n))};if(GUA.get(n)===true)pinta();else if(GUA.get(n)!==false)guardiao(n).then(s=>{if(s)pinta()});return no}
 
 /* ---------- janela ---------- */
 let dlg=null,volta=null;
@@ -107,7 +135,7 @@ function telaEntrar(){
       try{const r=await auth('otp',{email:mail.value.trim(),create_user:true});if(!r.ok)throw new Falha(r.status>=500?'rede':'email');pedeCodigo(form,mail.value.trim(),erro)}catch(x){mostra(erro,x.cod);b.disabled=false}};
   }
   return[el('div',{className:'wk-trio','aria-hidden':'true'},figura('cristal-wK'),figura('agua-wN'),figura('egito-bQ')),
-    el('h2',{id:'wkT',textContent:'Entre para o ranking'}),el('p',{className:'wk-lead',textContent:'Para entrar no ranking, é preciso ter uma conta grátis. Sem conta você pode jogar, mas suas vitórias não contam.'}),
+    el('h2',{id:'wkT',textContent:'Entre para o Salão dos Campeões'}),el('p',{className:'wk-lead',textContent:'Para entrar no ranking, é preciso ter uma conta grátis. Sem conta você pode jogar, mas suas vitórias não contam.'}),
     ...f,erro,el('p',{className:'wk-mini'},'Menor de idade? Peça a um responsável para criar a conta com você.',' ',el('a',{href:RAIZ+'privacidade/',textContent:'Como cuidamos dos seus dados'}))];
 }
 function pedeCodigo(form,email,erro){
@@ -142,14 +170,25 @@ const nivel=n=>{const i=NIVEIS.filter(x=>n>=x[0]).length-1;return{nome:NIVEIS[i]
 const selo=n=>{const v=nivel(n||0);return el('span',{className:'wk-nivel'},el('i',{'aria-hidden':'true',textContent:v.ic+'\uFE0E'}),el('span',{textContent:v.nome}))};
 const quase=v=>v.prox?(v.prox.faltam===1?'Falta 1 vitória':'Faltam '+v.prox.faltam+' vitórias')+' para o nível '+v.prox.nome+'.':'Você está no nível mais alto.';
 function telaPerfil(){
-  const p=posicoes||{};
-  return[el('div',{className:'wk-topo'},el('div',{className:'wk-grande'},figura(perfil.avatar)),el('div',{},el('h2',{id:'wkT',nome:perfil.apelido}),el('p',{className:'wk-leg',textContent:nomeAv(perfil.avatar)}))),
+  const p=posicoes||{},quem=el('div',{},el('h2',{id:'wkT',nome:perfil.apelido}),el('p',{className:'wk-leg',textContent:nomeAv(perfil.avatar)}));
+  guardiao(perfil.apelido).then(s=>{if(s)quem.append(el('p',{className:'wk-guardiao'},botaoBrasao(perfil.apelido),el('b',{textContent:'Primeiro Guardião'})))});
+  return[el('div',{className:'wk-topo'},el('div',{className:'wk-grande'},figura(perfil.avatar)),quem),
     ...MODOS.flatMap(([m,nome])=>{const q=p[m];return q?[el('div',{className:'wk-modo'},el('h3',{textContent:m==='ai'?'Contra o computador':nome}),selo(q.total)),
       el('div',{className:'wk-pos'},...PER.map(([k,n])=>el('div',{},el('small',{textContent:n}),el('b',{textContent:q[k].posicao?q[k].posicao+'º':'–'}),el('span',{textContent:q[k].posicao?vit(q[k].vitorias):q[k].vitorias+' de '+q[k].minimo})))),
       el('p',{className:'wk-mini',textContent:quase(nivel(q.total))})]:[]}),
+    barraPontos(),rumo()?el('p',{className:'wk-mini',textContent:'Vencer o computador vale 1 ponto no fácil, 2 no médio e 3 no difícil. Vencer uma pessoa on-line vale 3, e empate vale meio ponto. Só contam partidas com 15 lances ou mais, sem Voltar nem Dica, e até 2 por dia contra a mesma pessoa.'}):null,
     el('div',{className:'wk-acoes'},MODOS.some(([m])=>p[m]&&PER.some(([k])=>p[m][k].posicao))?botao('Compartilhar minha posição',()=>{dlg.close();window.WakoRanking.compartilhar()}):null,botao('Trocar personagem ou apelido',()=>tela('editar'),'claro'),
-      /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver ranking completo'})),
+      /\/ranking\//.test(location.pathname)?null:el('a',{className:'wk-b claro',href:RAIZ+'ranking/',textContent:'Ver o Salão dos Campeões'})),
     el('p',{className:'wk-mini wk-pe'},el('button',{type:'button',textContent:'Sair da conta',onclick:sair}),el('button',{type:'button',textContent:'Apagar minha conta',onclick:()=>tela('apagar')}))].filter(Boolean);
+}
+/* pontos que abrem cenário novo: só aparecem quando os cenários protegidos estão ligados (config.js) e ainda há um para abrir */
+const numero=n=>/^en/.test(document.documentElement.lang)?String(n):String(n).replace('.',',');
+const rumo=()=>CFG.cenarios&&pontos&&pontos.cenario?{...pontos,falta:Math.max(0,pontos.meta-pontos.pontos),nome:(CEN.find(c=>c[0]===pontos.cenario)||[,pontos.cenario])[1]}:null;
+function barraPontos(ganhou){
+  const r=rumo();if(!r)return null;
+  return el('div',{className:'wk-pontos'},el('p',{},ganhou?el('b',{textContent:ganhou===1?'Você ganhou 1 ponto.':'Você ganhou '+numero(ganhou)+(ganhou<1?' ponto.':' pontos.')}):null,ganhou?' ':null,
+      el('span',{textContent:numero(r.pontos)+' de '+r.meta+' pontos para abrir o cenário '+r.nome+'.'})),
+    el('div',{className:'wk-trilho',role:'progressbar','aria-valuemin':0,'aria-valuemax':r.meta,'aria-valuenow':Math.min(r.pontos,r.meta),'aria-label':T('Pontos para abrir o cenário')},el('span',{style:'width:'+Math.min(100,100*r.pontos/r.meta)+'%'})));
 }
 const vit=n=>n===1?'1 vitória':n+' vitórias';
 async function sair(){try{await pedir('sair',{chave:chave()})}catch(e){}try{await buscar('/auth/v1/logout?scope=local',{method:'POST'},ses&&ses.a)}catch(e){}esquecer();dlg.close()}
@@ -161,7 +200,7 @@ function telaApagar(){
 /* ---------- botão da conta no topo das páginas ---------- */
 function botaoTopo(){
   const b=el('button',{type:'button',className:'wk-topo-b',onclick:()=>abrir()});
-  const pinta=()=>{b.replaceChildren(...(perfil?[figura(perfil.avatar),el('span',{nome:perfil.apelido})]:[el('span',{textContent:ses?'Completar perfil':'Criar conta'})]));perfil?b.setAttribute('aria-label',T('Sua conta')):b.removeAttribute('aria-label')};
+  const pinta=()=>{b.replaceChildren(...(perfil?[figura(perfil.avatar),brasao(el('span',{nome:perfil.apelido}),perfil.apelido,true)]:[el('span',{textContent:ses?'Completar perfil':'Criar conta'})]));perfil?b.setAttribute('aria-label',T('Sua conta')):b.removeAttribute('aria-label')};
   addEventListener('wako-conta',pinta);pinta();return b;
 }
 if(ativo){
@@ -169,5 +208,26 @@ if(ativo){
   if(ses)atualizar().catch(()=>{});
   addEventListener('storage',e=>{if(e.key===SK||e.key===PK){try{ses=JSON.parse(ler(SK));perfil=ses&&JSON.parse(ler(PK))}catch(x){}mudou()}});
 }
-window.WakoConta={ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes}};
+// chave de entrada válida, para o servidor de cenários (jogar/premio.js)
+async function token(){if(!ses)throw new Falha('sem_login');if(ses.ate<Date.now()+30000)await renovar(ses.a);return ses.a}
+const provar=(acao,k)=>token().then(t=>buscar('/rest/v1/rpc/'+acao+'_prova',{method:'POST',body:JSON.stringify({k})},t)).then(r=>{if(!r.ok)throw new Falha('rede');return r.d});
+async function meusCenarios(){const r=await buscar('/rest/v1/rpc/meus_cenarios',{method:'POST',body:'{}'},await token());if(!r.ok)throw new Falha('rede');return r.d}
+// histórico do assinante, guardado na conta (tabela historico)
+async function historico(funcao,corpo){const r=await buscar('/rest/v1/rpc/'+funcao,{method:'POST',body:JSON.stringify(corpo)},await token());if(!r.ok)throw new Falha('rede');return r.d}
+// votação do próximo mundo (votar/): sem mundo só consulta; quem não entrou também pode ver
+async function votacao(rodada,mundo){let t;try{t=ses&&await token()}catch(e){if(e.cod!=='sem_login')throw e}const r=await buscar('/rest/v1/rpc/'+(mundo?'votar':'votacao'),{method:'POST',body:JSON.stringify(mundo?{rodada,mundo}:{})},t);if(!r.ok)throw new Falha(mundo&&!t?'sem_login':'rede');return r.d}
+// oficina dos mundos (oficina/): minhas_ideias, enviar_ideia e apagar_ideia
+const ideias=historico;
+// número da conta aberta, lido da chave de entrada
+const dono=()=>{try{return JSON.parse(atob(ses.a.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||null}catch(e){return null}};
+// assinante: o servidor diz até quando está pago; sem internet vale o último aviso, até vencer
+const lerAcessos=()=>{try{return JSON.parse(ler('wako-acessos'))||[]}catch(e){return[]}};
+const assinante=()=>!!ses&&lerAcessos().some(a=>a.cenario==='*'&&(!a.ate||Date.parse(a.ate)>Date.now()));
+async function verAcessos(){
+  if(!ativo||!CFG.assinar)return;const antes=assinante();
+  if(!ses)por('wako-acessos',null);else try{const l=await meusCenarios();por('wako-acessos',l.length?JSON.stringify(l):null)}catch(e){}
+  if(antes!==assinante())dispatchEvent(new Event('wako-assinante'));
+}
+if(ativo&&CFG.assinar){addEventListener('wako-conta',verAcessos);addEventListener('wako-assinatura',verAcessos)}
+window.WakoConta={token,meusCenarios,provar,historico,votacao,ideias,dono,assinante,ativo,RAIZ,T,el,botao,figura,nomeAv,vit,PER,MODOS,selo,brasao,botaoBrasao,guardiao,barraPontos,CEN,ERROS,abrir,pedir,ranking,chave,botaoTopo,get logado(){return!!ses},get perfil(){return perfil},get posicoes(){return posicoes},get pontos(){return pontos}};
 }

@@ -12,7 +12,7 @@ export const TROCA_APELIDO=7*864e5;
 const perfil=c=>c&&{apelido:c.apelido,avatar:c.avatar,desde:c.criada_em,apelidoLivreEm:Date.parse(c.apelido_em)+TROCA_APELIDO};
 const chaveHash=d=>{if(!UUID.test(d.chave||''))throw new Erro('pedido_invalido');return hash(d.chave)};
 
-export async function atender(req,{banco,usuario,relogio=Date.now}){
+export async function atender(req,{banco,usuario,relogio=Date.now,conferir=conferirAI}){
   if(req.method==='OPTIONS')return new Response(null,{headers:CORS});
   if(req.method!=='POST')return json({erro:'pedido_invalido'},405);
   try{
@@ -31,7 +31,7 @@ export async function atender(req,{banco,usuario,relogio=Date.now}){
     const c=await banco.conta(u.id);
     if(d.acao==='eu'){
       if(c&&d.chave)await banco.ligarAparelho(await chaveHash(d),u.id);
-      return json({perfil:perfil(c),posicoes:c?await banco.posicoes(u.id):null});
+      return json({perfil:perfil(c),...(c?await placar(u.id):{posicoes:null})});
     }
     if(d.acao==='salvar')return json({perfil:perfil(await salvar(u,c,d)),posicoes:await banco.posicoes(u.id)});
     if(d.acao==='sair'){await banco.soltarAparelho(await chaveHash(d),u.id);return json({ok:true})}
@@ -50,12 +50,12 @@ export async function atender(req,{banco,usuario,relogio=Date.now}){
       let r={conta:false,motivo:null};
       if(g.fim_em)r=await banco.registrar(g.id,g.resultado,g.lances,null,false);
       else{
-        const lances=d.lances.split(' '),v=conferirAI({lances,nivel:g.nivel,cor:g.cor,semente:g.semente});
+        const lances=d.lances.split(' '),v=await conferir({lances,nivel:g.nivel,cor:g.cor,semente:g.semente});
         if(!v)throw new Erro('partida_invalida');
-        const m=v.res!=='v'?null:v.motivo||(d.ajuda?'ajuda':relogio()-Date.parse(g.comecou_em)<TEMPO_MINIMO?'rapida':null);
+        const m=v.res==='d'?null:v.motivo||(d.ajuda?'ajuda':relogio()-Date.parse(g.comecou_em)<TEMPO_MINIMO?'rapida':null);
         r=await banco.registrar(g.id,v.res,d.lances,m,g.nivel===3);
       }
-      return json({...r,posicoes:await banco.posicoes(u.id),bilhete:await banco.bilhete(u.id)});
+      return json({...r,...await placar(u.id),bilhete:await banco.bilhete(u.id)});
     }
     if(d.acao==='online'){
       // qualquer um dos dois pode avisar que a partida acabou; quem decide é o que está gravado na sala
@@ -66,13 +66,13 @@ export async function atender(req,{banco,usuario,relogio=Date.now}){
       for(const l of['w','b']){
         const eu=donos[l],outro=donos[l==='w'?'b':'w'];if(!eu)continue;
         const res=!e.fim.w?'e':e.fim.w===l?'v':'d';
-        const motivo=res!=='v'?null:!outro?'amigo_sem_conta':outro.user_id===eu.user_id?'mesma_conta':Math.ceil(e.lances.length/2)<LANCES_MINIMOS?'curta':null;
+        const motivo=res==='d'?null:!outro?'amigo_sem_conta':outro.user_id===eu.user_id?'mesma_conta':Math.ceil(e.lances.length/2)<LANCES_MINIMOS?'curta':null;
         const id=await banco.partidaOnline(eu.user_id,{sala:codigo+'#'+e.partida,cor:l,adversario:outro&&outro.user_id!==eu.user_id?outro.user_id:null});
         const r=await banco.registrar(id,res,e.lances.join(' '),motivo,true);
         if(l===cor&&eu.user_id===u.id)meu={...r,res};
         if(outro&&outro.user_id===eu.user_id)break;
       }
-      return json({...(meu||{conta:false,motivo:'sem_conta'}),posicoes:await banco.posicoes(u.id)});
+      return json({...(meu||{conta:false,motivo:'sem_conta'}),...await placar(u.id)});
     }
     throw new Erro('pedido_invalido');
   }catch(x){
@@ -80,6 +80,8 @@ export async function atender(req,{banco,usuario,relogio=Date.now}){
     console.error(x);return json({erro:'falha'},500);
   }
 
+  // posição nos rankings e pontos para abrir cenário
+  async function placar(id){const[posicoes,pontos]=await Promise.all([banco.posicoes(id),banco.pontos(id)]);return{posicoes,pontos}}
   async function sala(d){
     const h=await chaveHash(d);if(!/^WK-[A-Z0-9]{5}$/.test(d.codigo||''))throw new Erro('pedido_invalido');
     const s=await banco.sala(d.codigo),e=s&&s.estado,cor=e&&(e.jog.w===h?'w':e.jog.b===h?'b':null);
